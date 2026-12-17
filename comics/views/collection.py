@@ -23,9 +23,10 @@ from django.views.decorators.http import require_GET
 
 from comics.decorators import admin_site_required
 from comics.helper import parse_date_or_none, parse_id_or_none
-from comics.models import Collection, Edition, Editorial, Signature
+from comics.models import Collection, Edition, Editorial, Publishing, Signature
 
-PAGE_LIMIT = 30
+# Four full rows of the eight-cover grid on wide screens (col-xl-eighth).
+PAGE_LIMIT = 32
 
 
 def _attach_sibling_editions(collections: Sequence[Collection], user: User) -> None:
@@ -61,7 +62,9 @@ def comics_view(request: HttpRequest) -> HttpResponse:
     # A search looks through every letter unless one is picked explicitly; without a search the
     # page opens on "A".
     letter = request.GET.get("letter", "" if query else "A")
-    selected_country = request.GET.get("country")
+    selected_language = request.GET.get("language", "")
+    if selected_language not in Publishing.LangAbbr.values:
+        selected_language = ""
 
     # Prefetch for the signing artists
     signed_artists = Prefetch(
@@ -113,8 +116,9 @@ def comics_view(request: HttpRequest) -> HttpResponse:
             | Q(edition__number__iexact=query)
         )
 
-    if selected_country:
-        collections = collections.filter(edition__publishing__editorials__country=selected_country).distinct()
+    # The language is a column of the publishing: no join through its editorials, no distinct().
+    if selected_language:
+        collections = collections.filter(edition__publishing__language=selected_language)
 
     paginator = Paginator(collections, PAGE_LIMIT)
     page_number = request.GET.get("page")
@@ -130,8 +134,8 @@ def comics_view(request: HttpRequest) -> HttpResponse:
             "elided_page_range": elided_page_range,
             "selected_letter": letter,
             "query": query,
-            "selected_country": selected_country,
-            "editorial_countries": Editorial.CountryAbbr.choices,
+            "selected_language": selected_language,
+            "language_choices": Publishing.LangAbbr.choices,
             "alphabet": [chr(i) for i in range(ord("A"), ord("Z") + 1)],
         },
     )

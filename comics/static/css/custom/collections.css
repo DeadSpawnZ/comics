@@ -38,8 +38,21 @@
   gap: 0.5rem;
 }
 
-.collection-search .md-field {
+.collection-search .md-field,
+.collection-toolbar > .md-field {
   min-width: min(100%, 16rem);
+}
+
+/* The search and the side filters (language, category) on one row, wrapping on narrow screens. */
+.collection-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.collection-filter .md-field {
+  min-width: 11rem;
 }
 
 /* Seven or eight cards per row from xl up (Bootstrap only has 12-based columns). */
