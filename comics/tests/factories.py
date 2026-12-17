@@ -14,11 +14,13 @@ from comics.models import (
     Achievement,
     AchievementCategory,
     Article,
+    Brand,
     Collectable,
     Collection,
     Dealer,
     Edition,
     Editorial,
+    ProductLine,
     Publishing,
     WantedEdition,
 )
@@ -77,6 +79,16 @@ def make_collection(*, collector: User, edition: Edition, **fields: Any) -> Coll
 
 def make_wanted_edition(*, collector: User, edition: Edition, notes: str = "") -> WantedEdition:
     return WantedEdition.objects.create(collector=collector, edition=edition, notes=notes)
+
+
+def make_brand(**fields: Any) -> Brand:
+    fields.setdefault("name", f"Brand {next(_sequence)}")
+    return Brand.objects.create(**fields)
+
+
+def make_product_line(*, brand: Brand | None = None, **fields: Any) -> ProductLine:
+    fields.setdefault("name", f"Line {next(_sequence)}")
+    return ProductLine.objects.create(brand=brand or make_brand(), **fields)
 
 
 def make_article(**fields: Any) -> Article:

@@ -93,8 +93,9 @@
           {% translate "Announcements" %}
         </a>
       </li>
-      {# Submenu: the article catalogue and the collectors' pieces of the Collectables module. #}
-      <li class="md-side-nav__group {% if 'manage_article' in url_name or 'manage_collectable' in url_name %}has-active{% endif %}">
+      {# Submenu: the article catalogue (with its brands and lines) and the collectors' pieces of the #}
+      {# Collectables module. The active checks match url_name prefixes (manage_brand*, manage_product_line*...). #}
+      <li class="md-side-nav__group {% if 'manage_article' in url_name or 'manage_brand' in url_name or 'manage_product_line' in url_name or 'manage_collectable' in url_name %}has-active{% endif %}">
         <span class="md-side-nav__group-title" id="manage-nav-collectables">
           <span class="material-symbols-outlined" aria-hidden="true">toys</span>
           Collectables
@@ -106,6 +107,22 @@
                href="{% url 'manage_articles' %}">
               <span class="material-symbols-outlined" aria-hidden="true">category</span>
               {% translate "Articles" %}
+            </a>
+          </li>
+          <li>
+            <a class="md-side-nav__link {% if 'manage_brand' in url_name %}is-active{% endif %}"
+               {% if 'manage_brand' in url_name %}aria-current="page"{% endif %}
+               href="{% url 'manage_brands' %}">
+              <span class="material-symbols-outlined" aria-hidden="true">sell</span>
+              {% translate "Brands" %}
+            </a>
+          </li>
+          <li>
+            <a class="md-side-nav__link {% if 'manage_product_line' in url_name %}is-active{% endif %}"
+               {% if 'manage_product_line' in url_name %}aria-current="page"{% endif %}
+               href="{% url 'manage_product_lines' %}">
+              <span class="material-symbols-outlined" aria-hidden="true">view_list</span>
+              {% translate "Lines" %}
             </a>
           </li>
           <li>

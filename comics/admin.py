@@ -24,6 +24,7 @@ from .models import (
     Announcement,
     Article,
     Artist,
+    Brand,
     ChangeRequest,
     Collectable,
     CollectedIssue,
@@ -38,6 +39,7 @@ from .models import (
     Issue,
     IssueCreator,
     Notification,
+    ProductLine,
     Profile,
     Publishing,
     ReadingArc,
@@ -495,12 +497,49 @@ class CollectionAdmin(admin.ModelAdmin):
         return TemplateResponse(request, "admin/collection_stats.html", context)
 
 
+@admin.register(Brand)
+class BrandAdmin(admin.ModelAdmin):
+    list_display = ["name", "line_count"]
+    # Explicit: the Meta ordering is ignored in the GROUP BY of the count, and the autocomplete of
+    # the ProductLine form does not add one of its own (unlike the changelist).
+    ordering = ["name"]
+    search_fields = ["name"]
+
+    def get_queryset(self, request: HttpRequest) -> QuerySet[Brand]:
+        return super().get_queryset(request).annotate(line_count=Count("lines"))
+
+    @admin.display(description="Lines", ordering="line_count")
+    def line_count(self, obj: Brand) -> int:
+        return obj.line_count
+
+
+@admin.register(ProductLine)
+class ProductLineAdmin(admin.ModelAdmin):
+    list_display = ["brand", "name", "article_count"]
+    list_display_links = ["name"]
+    list_filter = ["brand"]
+    ordering = ["brand__name", "name"]  # explicit for the same reason as in BrandAdmin
+    # Also what the Article form's line autocomplete searches.
+    search_fields = ["name", "brand__name"]
+    autocomplete_fields = ["brand"]
+
+    def get_queryset(self, request: HttpRequest) -> QuerySet[ProductLine]:
+        # ProductLine.__str__ reads the brand, also in the autocomplete results.
+        return super().get_queryset(request).select_related("brand").annotate(article_count=Count("articles"))
+
+    @admin.display(description="Articles", ordering="article_count")
+    def article_count(self, obj: ProductLine) -> int:
+        return obj.article_count
+
+
 @admin.register(Article)
 class ArticleAdmin(admin.ModelAdmin):
-    list_display = ["name", "category", "limited_to", "piece_count"]
+    list_display = ["name", "line", "code", "category", "limited_to", "piece_count"]
+    list_select_related = ["line__brand"]
     ordering = ["name"]
-    search_fields = ["name", "description"]
-    list_filter = ["category"]
+    search_fields = ["name", "description", "code"]
+    list_filter = ["category", "line__brand"]
+    autocomplete_fields = ["line"]
 
     def get_queryset(self, request: HttpRequest) -> QuerySet[Article]:
         return super().get_queryset(request).annotate(piece_count=Count("pieces"))

@@ -1,5 +1,6 @@
-"""Gestión of the Collectables module: the article catalogue (Article) and the pieces (Collectable)
-of every collector, laid out like the Gestión editions and collections."""
+"""Gestión of the Collectables module: the article catalogue (Article) with the brands and product
+lines its articles belong to (Brand, ProductLine), and the pieces (Collectable) of every collector,
+laid out like the Gestión editions and collections."""
 
 from __future__ import annotations
 
@@ -20,8 +21,15 @@ from django.utils.translation import ngettext
 from django.views.decorators.http import require_POST
 
 from comics.decorators import management_required
-from comics.forms import ArticleManageForm, CollectableEntryForm, article_choices
-from comics.models import Article, Collectable
+from comics.forms import (
+    ArticleManageForm,
+    BrandForm,
+    CollectableEntryForm,
+    ProductLineForm,
+    article_choices,
+    product_line_choices,
+)
+from comics.models import Article, Brand, Collectable, ProductLine
 from comics.views.collectables import CARRY_OVER, piece_form_context, save_piece
 from comics.views.collection_entries import TYPE_TABS
 from comics.views.manage_editions import PAGE_SIZE, RECENT_COUNT
@@ -38,13 +46,18 @@ def article_list(request: HttpRequest) -> HttpResponse:
     category_filter = request.GET.get("category", "")
     if category_filter not in Article.CategoryChoices.values:
         category_filter = ""
+    line_filter = request.GET.get("line", "")
+    if not line_filter.isdigit():
+        line_filter = ""
 
-    articles = Article.objects.annotate(piece_count=Count("pieces"))
-    filtered = query or category_filter
+    articles = Article.objects.select_related("line__brand").annotate(piece_count=Count("pieces"))
+    filtered = query or category_filter or line_filter
     if query:
         articles = articles.filter(Q(name__icontains=query) | Q(description__icontains=query))
     if category_filter:
         articles = articles.filter(category=category_filter)
+    if line_filter:
+        articles = articles.filter(line_id=line_filter)
 
     page_obj = Paginator(articles.order_by("name", "pk"), PAGE_SIZE).get_page(request.GET.get("page"))
     # The latest additions go first (only on the unfiltered first page), then the A-Z list.
@@ -59,6 +72,8 @@ def article_list(request: HttpRequest) -> HttpResponse:
             "query": query,
             "category_filter": category_filter,
             "category_choices": Article.CategoryChoices.choices,
+            "line_filter": line_filter,
+            "line_options": product_line_choices(),
         },
     )
 
@@ -111,6 +126,170 @@ def article_delete(request: HttpRequest, pk: int) -> HttpResponseRedirect:
         )
     else:
         messages.success(request, _("Article deleted: %(article)s") % {"article": label})
+    return redirect(back_url)
+
+
+# ---------- Brands ----------
+
+
+@management_required
+def brand_list(request: HttpRequest) -> HttpResponse:
+    query = request.GET.get("q", "").strip()
+    # Explicit order: Meta.ordering is ignored by aggregated queries.
+    brands = Brand.objects.annotate(line_count=Count("lines")).order_by("name", "pk")
+    if query:
+        brands = brands.filter(name__icontains=query)
+    page_obj = Paginator(brands, PAGE_SIZE).get_page(request.GET.get("page"))
+    return render(
+        request,
+        "manage/brand_list.html",
+        {
+            "page_obj": page_obj,
+            "elided_page_range": page_obj.paginator.get_elided_page_range(page_obj.number, on_each_side=1, on_ends=1),
+            "query": query,
+        },
+    )
+
+
+@management_required
+def brand_form(request: HttpRequest, pk: int | None = None) -> HttpResponse:
+    brand = get_object_or_404(Brand, pk=pk) if pk else None
+    # Read before validation: a rejected POST must not change the page's title.
+    title = str(brand) if brand else ""
+    back_url = safe_next_url(request, reverse("manage_brands"))
+    form = BrandForm(request.POST or None, instance=brand)
+    if request.method == "POST" and form.is_valid():
+        created = brand is None
+        with transaction.atomic():
+            saved = form.save()
+            label = "Creado" if created else "Modificado"
+            log_action(request, saved, ADDITION if created else CHANGE, f"{label} desde {ORIGIN}.")
+        message = _("Brand created: %(brand)s") if created else _("Brand saved: %(brand)s")
+        messages.success(request, message % {"brand": saved})
+        if "save_continue" in request.POST:
+            return redirect(f"{reverse('manage_brand_edit', args=[saved.pk])}?{urlencode({'next': back_url})}")
+        return redirect(back_url)
+    line_count = brand.lines.count() if brand else 0
+    return render(
+        request,
+        "manage/brand_form.html",
+        {"brand": brand, "title": title, "form": form, "back_url": back_url, "line_count": line_count},
+    )
+
+
+@management_required
+@require_POST
+def brand_delete(request: HttpRequest, pk: int) -> HttpResponseRedirect:
+    brand = get_object_or_404(Brand, pk=pk)
+    label = str(brand)
+    back_url = safe_next_url(request, reverse("manage_brands"))
+    try:
+        with transaction.atomic():
+            log_action(request, brand, DELETION, f"Eliminado desde {ORIGIN}.")
+            brand.delete()
+    except ProtectedError:
+        # ProductLine.brand is PROTECT: the lines have to be deleted (or moved) first.
+        lines = brand.lines.count()
+        messages.error(
+            request,
+            ngettext(
+                "“%(name)s” cannot be deleted: it has %(count)d line.",
+                "“%(name)s” cannot be deleted: it has %(count)d lines.",
+                lines,
+            )
+            % {"name": label, "count": lines},
+        )
+    else:
+        messages.success(request, _("Brand deleted: %(brand)s") % {"brand": label})
+    return redirect(back_url)
+
+
+# ---------- Product lines ----------
+
+
+@management_required
+def product_line_list(request: HttpRequest) -> HttpResponse:
+    query = request.GET.get("q", "").strip()
+    brand_filter = request.GET.get("brand", "")
+    if not brand_filter.isdigit():
+        brand_filter = ""
+
+    lines = (
+        ProductLine.objects.select_related("brand")
+        .annotate(article_count=Count("articles"))
+        .order_by("brand__name", "name", "pk")
+    )
+    if query:
+        lines = lines.filter(Q(name__icontains=query) | Q(brand__name__icontains=query))
+    if brand_filter:
+        lines = lines.filter(brand_id=brand_filter)
+    page_obj = Paginator(lines, PAGE_SIZE).get_page(request.GET.get("page"))
+    return render(
+        request,
+        "manage/product_line_list.html",
+        {
+            "page_obj": page_obj,
+            "elided_page_range": page_obj.paginator.get_elided_page_range(page_obj.number, on_each_side=1, on_ends=1),
+            "query": query,
+            "brand_filter": brand_filter,
+            "brands": Brand.objects.order_by("name"),
+        },
+    )
+
+
+@management_required
+def product_line_form(request: HttpRequest, pk: int | None = None) -> HttpResponse:
+    line = get_object_or_404(ProductLine.objects.select_related("brand"), pk=pk) if pk else None
+    # Read before validation: a rejected POST must not change the page's title.
+    title = str(line) if line else ""
+    back_url = safe_next_url(request, reverse("manage_product_lines"))
+    # `?brand=` (the "New line" link of a brand) preselects the brand of a new line.
+    initial = initial_from_query(request, ("brand",)) if line is None else {}
+    form = ProductLineForm(request.POST or None, instance=line, initial=initial)
+    if request.method == "POST" and form.is_valid():
+        created = line is None
+        with transaction.atomic():
+            saved = form.save()
+            label = "Creado" if created else "Modificado"
+            log_action(request, saved, ADDITION if created else CHANGE, f"{label} desde {ORIGIN}.")
+        message = _("Line created: %(line)s") if created else _("Line saved: %(line)s")
+        messages.success(request, message % {"line": saved})
+        if "save_continue" in request.POST:
+            edit_url = reverse("manage_product_line_edit", args=[saved.pk])
+            return redirect(f"{edit_url}?{urlencode({'next': back_url})}")
+        return redirect(back_url)
+    article_count = line.articles.count() if line else 0
+    return render(
+        request,
+        "manage/product_line_form.html",
+        {"line": line, "title": title, "form": form, "back_url": back_url, "article_count": article_count},
+    )
+
+
+@management_required
+@require_POST
+def product_line_delete(request: HttpRequest, pk: int) -> HttpResponseRedirect:
+    line = get_object_or_404(ProductLine.objects.select_related("brand"), pk=pk)
+    label = str(line)
+    back_url = safe_next_url(request, reverse("manage_product_lines"))
+    try:
+        with transaction.atomic():
+            log_action(request, line, DELETION, f"Eliminado desde {ORIGIN}.")
+            line.delete()
+    except ProtectedError:
+        # Article.line is PROTECT: the articles have to be moved to another line (or left without) first.
+        articles = line.articles.count()
+        messages.error(
+            request,
+            ngettext(
+                "“%(name)s” cannot be deleted: %(count)d article belongs to it.",
+                "“%(name)s” cannot be deleted: %(count)d articles belong to it.",
+                articles,
+            )
+            % {"name": label, "count": articles},
+        )
+    else:
+        messages.success(request, _("Line deleted: %(line)s") % {"line": label})
     return redirect(back_url)
 
 
