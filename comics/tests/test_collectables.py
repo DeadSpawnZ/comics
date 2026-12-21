@@ -268,6 +268,14 @@ class CollectablesCollectionPageTests(CollectablesPagesTestCase):
     def test_empty_state(self) -> None:
         self.assertContains(self.get(self.url), "No pieces match these filters.")
 
+    def test_the_filters_sit_above_the_grid_not_in_the_side_column(self) -> None:
+        page = self.get(self.url, letter="B").content.decode()
+        self.assertNotIn("filtersPanel", page)
+        toolbar = page.index('class="collection-toolbar"')
+        self.assertLess(toolbar, page.index('<div class="row g-3">'))
+        # The search and category form keeps the picked letter.
+        self.assertIn('<input type="hidden" name="letter" value="B">', page[toolbar:])
+
     def test_is_paginated(self) -> None:
         article = make_article()
         for _ in range(collectables_views.PAGE_LIMIT + 1):
