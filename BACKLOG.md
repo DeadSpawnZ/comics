@@ -205,26 +205,17 @@ Excepciones (no necesitan sección propia en Gestión):
   connectings, issues recopilados y artistas de portada (formulario de la edición).
 - **Lotes de importación:** no están en el admin; viven en Gestión → Importaciones.
 
-Menores de la revisión de Participantes (`feat/manage-dealers`, APPROVED en 1 ronda), sin probar aún
-en el navegador:
+Pendientes de la revisión del refactor de los CRUD (`comics/views/manage_crud.py`, APPROVED en 1 ronda):
 
-- `comics/views/manage_dealers.py`: el mensaje de borrado bloqueado pluraliza con `%(count)d … piece`
-  y `dealer_usage_chips.html` con `%(counter)s … piece` (mismo texto, cuatro entradas en el `.po`);
-  unificar en `%(counter)s` y quitar los pares `%(count)d` del `.po` y de `NEW_PLURALS`.
-- `dealer_usage_chips.html`: el chip de colecciones enlaza al filtro aunque el conteo sea 0 (lista
-  vacía y el desplegable no muestra el participante); con 0, `<span>` sin enlace.
-- `blocked_delete_message` → `_blocked_delete_message` (helper interno).
-
-Menores de la revisión de Títulos (APPROVED en 1 ronda):
-
-- `manage_titles.py` (`title_form`) y `manage_dealers.py` no capturan `IntegrityError` al guardar: dos
-  altas simultáneas con el mismo nombre dan 500 (`title_create_api` sí lo maneja en `_create`).
-  Capturarlo y mostrar el error de nombre duplicado en el formulario.
-- Los CRUD de Participantes y Títulos son casi copias: al llegar el tercero, sacar helpers comunes
-  (guardar + `log_action` + mensaje + "guardar y seguir"; borrar o explicar el `ProtectedError`).
-- Tests repetidos: el lápiz del diálogo se prueba en `test_edition_form_buttons.py` y en
-  `test_manage_titles.py` (dejar solo el segundo); `test_manage_titles.py` repite la comprobación del
-  enlace activo de `test_manage_side_nav.py`.
+- Borrar un participante o un título no captura `IntegrityError` (`delete_or_explain` con
+  `refused=(ProtectedError, IntegrityError)`, como Artistas): si alguien añade una pieza o un publishing
+  entre la comprobación PROTECT y el DELETE, MySQL lo rechaza y sale un 500. Es una línea por vista.
+- Participantes y Títulos pasan al formulario la instancia original y no una copia (Artistas y
+  Editoriales sí): en un POST rechazado la cabecera muestra el nombre enviado, no el guardado.
+- Menores: el texto de nombre duplicado de `DealerForm` está repetido (sacar una constante);
+  `dealer_usage_chips.html` repite el mismo `blocktranslate` en las dos ramas (`asvar` antes del
+  `if`); el test de guardado simultáneo de Títulos solo cubre el alta (añadir la edición);
+  `save_logged` devuelve `Model | None` (hacerlo genérico o `cast` en quien lo llama).
 
 ### Solicitudes de cambio, siguientes iteraciones
 - Solicitudes para **Connectings**.

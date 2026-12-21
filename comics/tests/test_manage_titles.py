@@ -3,6 +3,7 @@ delete, which Publishing.title (PROTECT) blocks while publishings use it. Also t
 "Create publishing" dialog, which opens a title's Gestión page."""
 
 import re
+from unittest import mock
 from urllib.parse import quote, urlencode
 
 from django.contrib.admin.models import ADDITION, CHANGE, DELETION, LogEntry
@@ -12,6 +13,7 @@ from django.http import HttpResponse
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse, reverse_lazy
 
+from comics.forms import TitleForm
 from comics.models import Publishing, Title
 from comics.roles import ADMINISTRATORS
 from comics.views.manage_editions import PAGE_SIZE
@@ -126,6 +128,12 @@ class ManageTitleListTests(ManageTitlesTestCase):
         self.assertEqual((used[1], used[2]), ("span", " md-assist-chip--primary"))
         self.assertEqual((unused[1], unused[2]), ("span", ""))
 
+    def test_rows_leave_no_room_for_a_thumbnail(self) -> None:
+        make_title(name="Batman")
+        content = self.get(self.url).content.decode()
+        self.assertIn('<li class="manage-row manage-row--no-thumb">', content)
+        self.assertNotIn("manage-row__thumb", content)
+
     def test_rows_link_to_the_edit_page_back_to_the_list(self) -> None:
         batman = make_title(name="Batman")
         response = self.get(self.url, q="bat")
@@ -158,11 +166,6 @@ class ManageTitleListTests(ManageTitlesTestCase):
         with CaptureQueriesContext(connection) as many:
             self.get(self.url)
         self.assertEqual(len(many), len(few))
-
-    def test_side_nav_marks_only_titles_as_current(self) -> None:
-        content = self.get(self.url).content.decode()
-        self.assertEqual(content.count("md-side-nav__link is-active"), 1)
-        self.assertRegex(content, rf'md-side-nav__link is-active"[^>]*href="{re.escape(str(self.url))}"')
 
 
 class ManageTitleFormTests(ManageTitlesTestCase):
@@ -235,6 +238,25 @@ class ManageTitleFormTests(ManageTitlesTestCase):
                     self.assertContains(response, "A title with that name already exists.")
         self.assertEqual(sorted(Title.objects.values_list("name", flat=True)), ["Batman", "Spawn"])
         self.assertFalse(LogEntry.objects.filter(content_type__model="title").exists())
+
+    def test_a_name_saved_by_another_request_meanwhile_is_a_form_error(self) -> None:
+        # Two simultaneous saves of the same name: both pass the form's check, the database refuses the
+        # second one (unique name). Here the "other request" inserts the name just before the save.
+        real_save = TitleForm.save
+
+        def racing_save(form: TitleForm, *args: object, **kwargs: object) -> Title:
+            Title.objects.create(name="Batman")
+            return real_save(form, *args, **kwargs)
+
+        with mock.patch.object(TitleForm, "save", racing_save):
+            response = self.client.post(self.new_url, {"name": "Batman"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["form"].errors["name"], ["A title with that name already exists."])
+        self.assertContains(response, "A title with that name already exists.")
+        # The other request's row is rolled back with the refused save in this test.
+        self.assertFalse(Title.objects.exists())
+        self.assertFalse(LogEntry.objects.filter(content_type__model="title").exists())
+        self.assertEqual(self.messages(response), [])
 
     def test_a_missing_name_redisplays_the_form(self) -> None:
         response = self.client.post(self.new_url, {"name": "  "})

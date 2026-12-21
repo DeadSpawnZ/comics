@@ -10,7 +10,7 @@ from comics.models import Artist
 from comics.roles import ADMINISTRATORS
 
 from .base import ComiTestCase
-from .factories import make_edition, make_editorial, make_publishing, make_title, make_user
+from .factories import make_dealer, make_edition, make_editorial, make_publishing, make_title, make_user
 from .test_import_batches import make_batch
 
 
@@ -135,6 +135,26 @@ class ManageSideNavArtistsTests(ManageSideNavTestCase):
         for url in [artists, reverse("manage_artist_new"), reverse("manage_artist_edit", args=[artist.pk])]:
             with self.subTest(url=url):
                 self.assertEqual(self.active_links(url), [artists])
+                nav = self.nav(url)
+                self.assertEqual(nav.count('aria-current="page"'), 1)
+                self.assertNotIn("has-active", nav)
+
+
+class ManageSideNavParticipantsTests(ManageSideNavTestCase):
+    def test_participants_follow_collections(self) -> None:
+        nav = self.nav(reverse("manage_home"))
+        collections = nav.index(f'href="{reverse("manage_collections")}"')
+        participants = nav.index(f'href="{reverse("manage_dealers")}"')
+        editions = nav.index('id="manage-nav-editions"')
+        self.assertLess(collections, participants)
+        self.assertLess(participants, editions)
+
+    def test_active_on_its_pages_with_no_group_marked(self) -> None:
+        dealer = make_dealer()
+        dealers = reverse("manage_dealers")
+        for url in [dealers, reverse("manage_dealer_new"), reverse("manage_dealer_edit", args=[dealer.pk])]:
+            with self.subTest(url=url):
+                self.assertEqual(self.active_links(url), [dealers])
                 nav = self.nav(url)
                 self.assertEqual(nav.count('aria-current="page"'), 1)
                 self.assertNotIn("has-active", nav)

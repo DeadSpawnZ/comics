@@ -6,13 +6,11 @@ editorial_alias_create_api) create them too."""
 from __future__ import annotations
 
 import copy
-from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.admin.models import ADDITION, CHANGE, DELETION
-from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
-from django.db.models import Q
+from django.db.models import Q, QuerySet
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -23,31 +21,16 @@ from django.views.decorators.http import require_POST
 from comics.decorators import management_required
 from comics.forms import BaseEditorialAliasFormSet, EditorialAliasFormSet, EditorialForm
 from comics.models import Editorial, EditorialAlias
-from comics.views.manage_editions import PAGE_SIZE
+from comics.views.manage_crud import ORIGIN, list_context, saved_redirect
 from comics.views.utils import log_action, safe_next_url
 
-ORIGIN = "Gestión"  # where the history entries say the change was made
 ALIASES_PREFIX = "aliases"
 
 
 @management_required
 def editorial_list(request: HttpRequest) -> HttpResponse:
-    query = request.GET.get("q", "").strip()
-    editorials = Editorial.objects.with_usage_counts().prefetch_related("aliases")
-    if query:
-        # A subquery instead of a join: an editorial with several matching aliases is listed once.
-        aliased = EditorialAlias.objects.filter(name__icontains=query).values("editorial")
-        editorials = editorials.filter(Q(name__icontains=query) | Q(pk__in=aliased))
-    page_obj = Paginator(editorials.order_by("name", "pk"), PAGE_SIZE).get_page(request.GET.get("page"))
-    return render(
-        request,
-        "manage/editorial_list.html",
-        {
-            "page_obj": page_obj,
-            "elided_page_range": page_obj.paginator.get_elided_page_range(page_obj.number, on_each_side=1, on_ends=1),
-            "query": query,
-        },
-    )
+    editorials = Editorial.objects.with_usage_counts().prefetch_related("aliases").order_by("name", "pk")
+    return render(request, "manage/editorial_list.html", list_context(request, editorials, _search))
 
 
 @management_required
@@ -69,11 +52,13 @@ def editorial_form(request: HttpRequest, pk: int | None = None) -> HttpResponse:
                     message = _("Editorial created: %(editorial)s")
                 else:
                     message = _("Editorial saved: %(editorial)s")
-                messages.success(request, message % {"editorial": saved})
-                if "save_continue" in request.POST:
-                    edit_url = reverse("manage_editorial_edit", args=[saved.pk])
-                    return redirect(f"{edit_url}?{urlencode({'next': back_url})}")
-                return redirect(back_url)
+                return saved_redirect(
+                    request,
+                    saved,
+                    message % {"editorial": saved},
+                    edit_url_name="manage_editorial_edit",
+                    back_url=back_url,
+                )
     return render(
         request,
         "manage/editorial_form.html",
@@ -103,6 +88,13 @@ def editorial_delete(request: HttpRequest, pk: int) -> HttpResponseRedirect:
     return redirect(back_url)
 
 
+def _search(editorials: QuerySet[Editorial], query: str) -> QuerySet[Editorial]:
+    """The editorials whose name or one of whose aliases contains `query`. A subquery instead of a
+    join: an editorial with several matching aliases is listed once."""
+    aliased = EditorialAlias.objects.filter(name__icontains=query).values("editorial")
+    return editorials.filter(Q(name__icontains=query) | Q(pk__in=aliased))
+
+
 def _save(request: HttpRequest, form: EditorialForm, aliases: BaseEditorialAliasFormSet) -> Editorial | None:
     """Save the editorial, its aliases and the history entry, atomically; None (with the error on the
     form) when the database refuses a name: another request saved the same one since the forms
@@ -130,7 +122,7 @@ def _change_message(created: bool, aliases: BaseEditorialAliasFormSet) -> str:
     """The history text of a save (in Spanish, like every Gestión entry): where it was made and, when
     the aliases changed, which ones were added, renamed (by their new name) or deleted. Call after
     aliases.save()."""
-    changes = []
+    changes: list[str] = []
     if aliases.new_objects:
         changes.append(f"alias añadidos: {', '.join(alias.name for alias in aliases.new_objects)}")
     if aliases.changed_objects:

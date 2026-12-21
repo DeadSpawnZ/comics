@@ -4563,6 +4563,7 @@ msgid "See its collection pieces"
 msgstr "Ver sus piezas de colección"
 
 #: comics/templates/manage/includes/dealer_usage_chips.html
+#: comics/views/manage_dealers.py
 #, python-format
 msgid "%(counter)s collection piece"
 msgid_plural "%(counter)s collection pieces"
@@ -4570,6 +4571,7 @@ msgstr[0] "%(counter)s pieza de colección"
 msgstr[1] "%(counter)s piezas de colección"
 
 #: comics/templates/manage/includes/dealer_usage_chips.html
+#: comics/views/manage_dealers.py
 #, python-format
 msgid "%(counter)s collectable piece"
 msgid_plural "%(counter)s collectable pieces"
@@ -4603,20 +4605,6 @@ msgstr "Participante guardado: %(dealer)s"
 #, python-format
 msgid "Participant deleted: %(dealer)s"
 msgstr "Participante eliminado: %(dealer)s"
-
-#: comics/views/manage_dealers.py
-#, python-format
-msgid "%(count)d collection piece"
-msgid_plural "%(count)d collection pieces"
-msgstr[0] "%(count)d pieza de colección"
-msgstr[1] "%(count)d piezas de colección"
-
-#: comics/views/manage_dealers.py
-#, python-format
-msgid "%(count)d collectable piece"
-msgid_plural "%(count)d collectable pieces"
-msgstr[0] "%(count)d pieza de collectables"
-msgstr[1] "%(count)d piezas de collectables"
 
 #: comics/views/manage_dealers.py
 #, python-format

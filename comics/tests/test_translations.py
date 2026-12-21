@@ -943,14 +943,6 @@ NEW_PLURALS = {
         "%(counter)s pieza de collectables",
         "%(counter)s piezas de collectables",
     ),
-    ("%(count)d collection piece", "%(count)d collection pieces"): (
-        "%(count)d pieza de colección",
-        "%(count)d piezas de colección",
-    ),
-    ("%(count)d collectable piece", "%(count)d collectable pieces"): (
-        "%(count)d pieza de collectables",
-        "%(count)d piezas de collectables",
-    ),
     # Gestión of the titles (Title). The publishing count reuses the publishing list's entry.
     ("%(counter)s title", "%(counter)s titles"): ("%(counter)s título", "%(counter)s títulos"),
     ("%(counter)s publishing", "%(counter)s publishings"): ("%(counter)s publishing", "%(counter)s publishings"),

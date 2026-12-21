@@ -2,6 +2,7 @@
 which Collection.participant and Collectable.participant (PROTECT) block while pieces use it."""
 
 import re
+from unittest import mock
 from urllib.parse import quote, urlencode
 
 from django.contrib.admin.models import ADDITION, CHANGE, DELETION, LogEntry
@@ -11,6 +12,7 @@ from django.http import HttpResponse
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse, reverse_lazy
 
+from comics.forms import DealerForm
 from comics.models import Collectable, Collection, Dealer
 from comics.roles import ADMINISTRATORS
 from comics.views.manage_editions import PAGE_SIZE
@@ -116,6 +118,26 @@ class ManageDealerListTests(ManageDealersTestCase):
         self.assertContains(response, f"{reverse('manage_collections')}?participant={shop.pk}")
         self.assertContains(response, reverse("manage_dealer_delete", args=[shop.pk]))
 
+    def test_rows_leave_no_room_for_a_thumbnail(self) -> None:
+        make_dealer(name="Toy Shop")
+        content = self.get(self.url).content.decode()
+        self.assertIn('<li class="manage-row manage-row--no-thumb">', content)
+        self.assertNotIn("manage-row__thumb", content)
+
+    def test_the_collection_chip_only_links_when_there_are_pieces(self) -> None:
+        # With no collection pieces the filtered collection list would be empty: plain text instead.
+        used = make_dealer(name="Toy Shop")
+        self.add_pieces(used, collections=1)
+        unused = make_dealer(name="Unused")
+        content = self.get(self.url).content.decode()
+        chip = r'<(\w+) class="md-assist-chip([^"]*)"[^>]*>\s*<span[^>]*>inventory_2</span>\s*{}'
+        linked = re.search(chip.format("1 collection piece"), content)
+        plain = re.search(chip.format("0 collection pieces"), content)
+        self.assertEqual((linked[1], linked[2]), ("a", " text-decoration-none md-assist-chip--primary"))
+        self.assertEqual((plain[1], plain[2]), ("span", ""))
+        self.assertIn(f"?participant={used.pk}", content)
+        self.assertNotIn(f"?participant={unused.pk}", content)
+
     def test_rows_link_to_the_edit_page_back_to_the_list(self) -> None:
         shop = make_dealer(name="Toy Shop")
         response = self.get(self.url, q="toy")
@@ -149,12 +171,6 @@ class ManageDealerListTests(ManageDealersTestCase):
         with CaptureQueriesContext(connection) as many:
             self.get(self.url)
         self.assertEqual(len(many), len(few))
-
-    def test_side_nav_marks_only_participants_as_current(self) -> None:
-        response = self.get(self.url)
-        content = response.content.decode()
-        self.assertEqual(content.count("md-side-nav__link is-active"), 1)
-        self.assertRegex(content, rf'md-side-nav__link is-active"[^>]*href="{re.escape(str(self.url))}"')
 
 
 class ManageDealerFormTests(ManageDealersTestCase):
@@ -230,6 +246,30 @@ class ManageDealerFormTests(ManageDealersTestCase):
                 )
                 self.assertContains(response, "A participant with that name already exists.")
         self.assertEqual(Dealer.objects.filter(name="Toy Shop").count(), 1)
+        self.assertFalse(LogEntry.objects.filter(content_type__model="dealer").exists())
+
+    def test_a_name_saved_by_another_request_meanwhile_is_a_form_error(self) -> None:
+        # Two simultaneous saves of the same name: both pass the form's check, the database refuses the
+        # second one (unique name). Here the "other request" inserts the name just before the save.
+        real_save = DealerForm.save
+
+        def racing_save(form: DealerForm, *args: object, **kwargs: object) -> Dealer:
+            Dealer.objects.create(name="Toy Shop")
+            return real_save(form, *args, **kwargs)
+
+        dealer = make_dealer(name="Comic Store")
+        for url in [self.new_url, reverse("manage_dealer_edit", args=[dealer.pk])]:
+            with self.subTest(url=url):
+                with mock.patch.object(DealerForm, "save", racing_save):
+                    response = self.client.post(url, self.data())
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(
+                    response.context["form"].errors["name"], ["A participant with that name already exists."]
+                )
+                self.assertContains(response, "A participant with that name already exists.")
+                self.assertEqual(self.messages(response), [])
+        # The other request's row is rolled back with the refused save in this test.
+        self.assertEqual(list(Dealer.objects.values_list("name", flat=True)), ["Comic Store"])
         self.assertFalse(LogEntry.objects.filter(content_type__model="dealer").exists())
 
     def test_a_missing_name_redisplays_the_form(self) -> None:

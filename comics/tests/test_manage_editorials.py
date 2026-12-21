@@ -3,6 +3,7 @@ names and aliases and publishing counts, create and edit with the aliases inline
 Gestión blocks while publishings list the editorial (Publishing.editorials has no database protection)."""
 
 import re
+from types import SimpleNamespace
 from unittest import mock
 from urllib.parse import quote, urlencode
 
@@ -10,6 +11,7 @@ from django.contrib.admin.models import ADDITION, CHANGE, DELETION, LogEntry
 from django.contrib.messages import get_messages
 from django.db import connection
 from django.http import HttpResponse
+from django.template.loader import render_to_string
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse, reverse_lazy
 
@@ -202,6 +204,13 @@ class ManageEditorialListTests(ManageEditorialsTestCase):
         self.assertIn('data-delete-note="It has 2 aliases, which are deleted with it."', content)
         self.assertEqual(content.count("data-delete-note="), 2)
         self.assertIn('id="deleteDialogNote"', content)
+
+    def test_the_delete_note_is_escaped_for_its_attribute(self) -> None:
+        # A translation with quotes or ampersands must not break out of the double-quoted attribute.
+        editorial = SimpleNamespace(alias_count=1)
+        with mock.patch("django.utils.translation.ngettext", return_value='It has "%(counter)s" alias & more.'):
+            html = render_to_string("manage/includes/editorial_delete_note.html", {"editorial": editorial})
+        self.assertEqual(html.strip(), 'data-delete-note="It has &quot;1&quot; alias &amp; more."')
 
     def test_rows_link_to_the_edit_page_back_to_the_list(self) -> None:
         marvel = make_editorial(name="Marvel")
@@ -506,7 +515,8 @@ class ManageEditorialEditTests(ManageEditorialsTestCase):
 
     def test_catalogue_matching_follows_a_rename_and_new_aliases(self) -> None:
         editorial = make_editorial(name="Marvel")
-        self.client.post(self.edit_url(editorial), form_data("Marvel Comics", new=["Marvel"]))
+        response = self.client.post(self.edit_url(editorial), form_data("Marvel Comics", new=["Marvel"]))
+        self.assertEqual(response.status_code, 302)
         self.assertEqual(Editorial.objects.matching("  marvel CÓMICS "), editorial)
         self.assertEqual(Editorial.objects.matching("MARVEL"), editorial)
         self.assertIsNone(Editorial.objects.matching("Marvel Worldwide"))
