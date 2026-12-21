@@ -33,6 +33,7 @@ from comics.views import (
     manage_achievements,
     manage_announcements,
     manage_arcs,
+    manage_artists,
     manage_collectables,
     manage_dealers,
     manage_editions,
@@ -148,6 +149,10 @@ urlpatterns = [
     path("gestion/titulos/nuevo/", manage_titles.title_form, name="manage_title_new"),
     path("gestion/titulos/<int:pk>/", manage_titles.title_form, name="manage_title_edit"),
     path("gestion/titulos/<int:pk>/eliminar/", manage_titles.title_delete, name="manage_title_delete"),
+    path("gestion/artistas/", manage_artists.artist_list, name="manage_artists"),
+    path("gestion/artistas/nuevo/", manage_artists.artist_form, name="manage_artist_new"),
+    path("gestion/artistas/<int:pk>/", manage_artists.artist_form, name="manage_artist_edit"),
+    path("gestion/artistas/<int:pk>/eliminar/", manage_artists.artist_delete, name="manage_artist_delete"),
     path("gestion/api/issues/", manage_editions.publishing_issues, name="manage_publishing_issues"),
     path("gestion/api/catalogo/", manage_editions.catalog_lookup, name="manage_catalog_lookup"),
     path(

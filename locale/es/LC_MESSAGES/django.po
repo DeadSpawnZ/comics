@@ -4678,3 +4678,119 @@ msgstr "Título eliminado: %(title)s"
 #, python-format
 msgid "“%(name)s” cannot be deleted: it is the title of %(publishings)s."
 msgstr "“%(name)s” no se puede eliminar: es el título de %(publishings)s."
+
+#: comics/templates/manage/base_manage.html
+#: comics/templates/manage/artist_list.html
+#: comics/templates/manage/artist_form.html
+msgid "Artists"
+msgstr "Artistas"
+
+#: comics/templates/manage/artist_list.html
+#, python-format
+msgid "%(counter)s artist"
+msgid_plural "%(counter)s artists"
+msgstr[0] "%(counter)s artista"
+msgstr[1] "%(counter)s artistas"
+
+#: comics/templates/manage/artist_list.html
+msgid "Search artist"
+msgstr "Buscar artista"
+
+#: comics/templates/manage/artist_list.html
+msgid "No artists match this search."
+msgstr "Ningún artista coincide con esta búsqueda."
+
+#: comics/templates/manage/artist_list.html
+#: comics/templates/manage/artist_form.html
+msgid "Delete artist?"
+msgstr "¿Eliminar artista?"
+
+#: comics/templates/manage/artist_form.html
+msgid "Back to artists"
+msgstr "Volver a artistas"
+
+#: comics/templates/manage/artist_form.html
+msgid "Edit artist"
+msgstr "Editar artista"
+
+#: comics/forms/catalog.py
+#: comics/templates/manage/artist_form.html
+msgid "Photo"
+msgstr "Foto"
+
+#: comics/templates/manage/artist_form.html
+msgid "Current photo"
+msgstr "Foto actual"
+
+#: comics/templates/manage/artist_form.html
+msgid "Photo (JPEG, PNG or WebP, up to 5 MB)"
+msgstr "Foto (JPEG, PNG o WebP, hasta 5 MB)"
+
+#: comics/templates/manage/includes/artist_usage_chips.html
+#: comics/views/manage_artists.py
+#, python-format
+msgid "%(counter)s story credit"
+msgid_plural "%(counter)s story credits"
+msgstr[0] "%(counter)s crédito de historia"
+msgstr[1] "%(counter)s créditos de historia"
+
+#: comics/templates/manage/includes/artist_usage_chips.html
+#: comics/views/manage_artists.py
+#, python-format
+msgid "%(counter)s cover credit"
+msgid_plural "%(counter)s cover credits"
+msgstr[0] "%(counter)s crédito de portada"
+msgstr[1] "%(counter)s créditos de portada"
+
+#: comics/templates/manage/includes/artist_usage_chips.html
+#: comics/views/manage_artists.py
+#, python-format
+msgid "%(counter)s signature"
+msgid_plural "%(counter)s signatures"
+msgstr[0] "%(counter)s firma"
+msgstr[1] "%(counter)s firmas"
+
+#: comics/forms/catalog.py
+#: comics/views/manage_artists.py
+msgid "An artist with that name already exists."
+msgstr "Ya existe un artista con ese nombre."
+
+#: comics/forms/catalog.py
+#, python-format
+msgid "“%(name)s” already exists: artist names are compared ignoring case, accents and spaces."
+msgstr "“%(name)s” ya existe: los nombres de artista se comparan sin distinguir mayúsculas, acentos ni espacios."
+
+#: comics/views/manage_artists.py
+#, python-format
+msgid "Artist created: %(artist)s"
+msgstr "Artista creado: %(artist)s"
+
+#: comics/views/manage_artists.py
+#, python-format
+msgid "Artist saved: %(artist)s"
+msgstr "Artista guardado: %(artist)s"
+
+#: comics/views/manage_artists.py
+#, python-format
+msgid "Artist deleted: %(artist)s"
+msgstr "Artista eliminado: %(artist)s"
+
+#: comics/views/manage_artists.py
+#, python-format
+msgid "“%(name)s” cannot be deleted: it has %(first)s."
+msgstr "“%(name)s” no se puede eliminar: tiene %(first)s."
+
+#: comics/views/manage_artists.py
+#, python-format
+msgid "“%(name)s” cannot be deleted: it has %(first)s and %(second)s."
+msgstr "“%(name)s” no se puede eliminar: tiene %(first)s y %(second)s."
+
+#: comics/views/manage_artists.py
+#, python-format
+msgid "“%(name)s” cannot be deleted: it has %(first)s, %(second)s and %(third)s."
+msgstr "“%(name)s” no se puede eliminar: tiene %(first)s, %(second)s y %(third)s."
+
+#: comics/views/manage_artists.py
+#, python-format
+msgid "“%(name)s” could not be deleted. Try again."
+msgstr "“%(name)s” no se pudo eliminar. Inténtalo de nuevo."

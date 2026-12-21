@@ -21,6 +21,7 @@ from ..catalog_sources import service as catalog_service
 from ..catalog_sources.batches import NameAction
 from ..catalog_sources.errors import CoverRejected, series_required_message
 from ..catalog_sources.http import MAX_COVER_BYTES, download_cover, is_allowed_cover_url
+from ..helper import name_key
 from ..models import Artist, Edition, Editorial, Issue, Publishing, Title
 from .base import LimitedImageField, MaterialFieldsMixin, PlaceholderSelect, RequiredHintsMixin, UniqueNameMixin
 
@@ -861,6 +862,47 @@ class ArtistCreateForm(RequiredHintsMixin, MaterialFieldsMixin, forms.Form):
         super().__init__(*args, **kwargs)
         self.style_fields()
         self.mark_required()
+
+
+class ArtistForm(MaterialFieldsMixin, forms.ModelForm):
+    """An artist as its Gestión page edits it: the name and an optional photo. The name's inner spaces
+    are collapsed, and it may not match another artist's ignoring case, accents and repeated spaces
+    (comics.helper.name_key, the comparison of ArtistQuerySet.ensure_named and the catalogue import),
+    so those never find two artists for one name. Changing only the case or accents of the artist's
+    own name is allowed. The photo is limited like the other Gestión pictures (LimitedImageField);
+    Artist.save re-encodes it (PictureModel)."""
+
+    duplicate_message = _("An artist with that name already exists.")
+
+    photo = LimitedImageField(
+        label=_("Photo"),
+        required=False,
+        widget=forms.ClearableFileInput(attrs={"accept": "image/png,image/jpeg,image/webp"}),
+    )
+
+    class Meta:
+        model = Artist
+        fields = ["name", "photo"]
+        labels = {"name": _("Name")}
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.style_fields()
+
+    def clean_name(self) -> str:
+        name = " ".join(self.cleaned_data["name"].split())
+        key = name_key(name)
+        others = Artist.objects.exclude(pk=self.instance.pk).values_list("name", flat=True)
+        # Compared here: name_key (accents, repeated spaces) has no portable SQL equivalent. It reads
+        # every name, as ensure_named does.
+        clash = next((other for other in others.iterator() if name_key(other) == key), None) if key else None
+        if clash is not None:
+            raise ValidationError(
+                _("“%(name)s” already exists: artist names are compared ignoring case, accents and spaces."),
+                code="unique",
+                params={"name": clash},
+            )
+        return name
 
 
 class RevertForm(forms.Form):

@@ -1,0 +1,18 @@
+{% load i18n %}
+{% comment %}
+  What credits `artist` (with story_credit_count, cover_credit_count and signature_count). Plain text:
+  no Gestión list filters by artist to link to. The plural texts are the ones of the blocked-delete
+  message (manage_artists._blocked_delete_message).
+{% endcomment %}
+<span class="md-assist-chip{% if artist.story_credit_count %} md-assist-chip--primary{% endif %}">
+  <span class="material-symbols-outlined" aria-hidden="true">auto_stories</span>
+  {% blocktranslate count counter=artist.story_credit_count %}{{ counter }} story credit{% plural %}{{ counter }} story credits{% endblocktranslate %}
+</span>
+<span class="md-assist-chip{% if artist.cover_credit_count %} md-assist-chip--primary{% endif %}">
+  <span class="material-symbols-outlined" aria-hidden="true">image</span>
+  {% blocktranslate count counter=artist.cover_credit_count %}{{ counter }} cover credit{% plural %}{{ counter }} cover credits{% endblocktranslate %}
+</span>
+<span class="md-assist-chip{% if artist.signature_count %} md-assist-chip--primary{% endif %}">
+  <span class="material-symbols-outlined" aria-hidden="true">draw</span>
+  {% blocktranslate count counter=artist.signature_count %}{{ counter }} signature{% plural %}{{ counter }} signatures{% endblocktranslate %}
+</span>

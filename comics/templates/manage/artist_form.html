@@ -1,0 +1,85 @@
+{% extends 'manage/base_manage.html' %}
+{% load i18n %}
+
+{% block breadcrumb %}
+<a href="{{ back_url }}">{% translate "Artists" %}</a>
+<span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+<span class="is-current">{% if artist %}{{ artist.name }}{% else %}{% translate "New artist" %}{% endif %}</span>
+{% endblock %}
+
+{% block manage_content %}
+<form method="post" enctype="multipart/form-data" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ back_url }}">
+  <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+    <div class="d-flex align-items-center gap-2">
+      <a class="md-icon-btn" href="{{ back_url }}" aria-label="{% translate 'Back to artists' %}" title="{% translate 'Back to artists' %}">
+        <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+      </a>
+      <h1 class="md-headline-small mb-0">{% if artist %}{% translate "Edit artist" %}{% else %}{% translate "New artist" %}{% endif %}</h1>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      {% if artist %}
+        <button type="button" class="md-btn md-btn--danger-outlined" data-bs-toggle="modal" data-bs-target="#deleteDialog"
+                data-delete-url="{% url 'manage_artist_delete' artist.pk %}" data-delete-name="{{ artist.name }}">
+          <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+          {% translate "Delete" %}
+        </button>
+      {% endif %}
+      <button type="submit" name="save_continue" class="md-btn md-btn--tonal">{% if artist %}{% translate "Update and continue editing" %}{% else %}{% translate "Save and continue editing" %}{% endif %}</button>
+      <button type="submit" class="md-btn md-btn--filled">
+        <span class="material-symbols-outlined" aria-hidden="true">{% if artist %}sync{% else %}save{% endif %}</span>
+        {% if artist %}{% translate "Update" context "save button" %}{% else %}{% translate "Save" %}{% endif %}
+      </button>
+    </div>
+  </div>
+
+  {% if form.errors %}
+    <div class="editor-errors mb-3" role="alert">
+      <span class="material-symbols-outlined" aria-hidden="true">error</span>
+      <ul>
+        {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+        {% if not form.non_field_errors %}<li>{% translate "Check the highlighted fields." %}</li>{% endif %}
+      </ul>
+    </div>
+  {% endif %}
+
+  <div class="row g-3">
+    <div class="col-12 col-xl-8">
+      <div class="md-surface-card h-100">
+        <h2 class="md-title-medium mb-3">{% translate "Artist" %}</h2>
+        <div class="row g-3">
+          <div class="col-12">{% include 'manage/includes/field.html' with field=form.name %}</div>
+        </div>
+        {% if artist %}
+          <div class="d-flex flex-wrap gap-2 mt-3">
+            {% include 'manage/includes/artist_usage_chips.html' %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="col-12 col-xl-4">
+      <div class="md-surface-card h-100">
+        <h2 class="md-title-medium mb-3">{% translate "Photo" %}</h2>
+        {# The stored photo (`artist` is never changed by a rejected post); the widget offers to clear or replace it. #}
+        <div class="edition-cover-preview mb-3">
+          {% if artist and artist.photo %}
+            <img src="{{ artist.photo.url }}" alt="{% translate 'Current photo' %}">
+          {% else %}
+            <span class="material-symbols-outlined" aria-hidden="true">person</span>
+          {% endif %}
+        </div>
+        <label class="md-section-label d-block" for="{{ form.photo.id_for_label }}">{% translate "Photo (JPEG, PNG or WebP, up to 5 MB)" %}</label>
+        {{ form.photo }}
+        {% for error in form.photo.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+      </div>
+    </div>
+  </div>
+</form>
+
+{% if artist %}
+  {% translate "Delete artist?" as delete_title %}
+  {% include 'manage/includes/delete_dialog.html' with delete_next=back_url delete_title=delete_title %}
+{% endif %}
+{% endblock %}

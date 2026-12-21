@@ -381,6 +381,7 @@ class EditionAdmin(admin.ModelAdmin):
 
 @admin.register(Artist)
 class ArtistAdmin(admin.ModelAdmin):
+    # Day-to-day editing happens in Gestión; the admin is the superusers' fallback.
     search_fields = ["name"]
 
 

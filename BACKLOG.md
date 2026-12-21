@@ -179,8 +179,14 @@ Pendiente, por prioridad:
 3. ~~**Títulos** (alta)~~: resuelto en `feat/manage-dealers` (Gestión → Publishings → Títulos, CRUD
    con conteo de publishings; el lápiz del diálogo abre esa página para todo usuario de Gestión).
    Pendiente menor: el conteo no enlaza porque la lista de publishings no tiene filtro por título.
-4. **Artistas** (alta): Gestión solo los crea (en lote, `manage_artists_create_api`). Renombrar y borrar
-   solo en el admin; fusionar duplicados no existe en ningún lado.
+4. ~~**Artistas** (alta)~~: resuelto en `feat/manage-dealers` (Gestión → Artistas, CRUD con foto y
+   conteo de créditos de historia, de portada y firmas; el nombre no puede coincidir con otro ignorando
+   mayúsculas, acentos y espacios). Pendiente: **fusionar duplicados** no existe en ningún lado; los
+   chips no enlazan porque ninguna lista de Gestión filtra por artista; el selector de artistas del
+   formulario de la edición no tiene lápiz de edición (sus chips los crea también `edition_form.js`).
+   Fotos: las subidas antes de pasar a `PictureModel` conservan su nombre y su EXIF hasta que
+   se reemplacen; borrar un artista desde el admin de Django deja el archivo en disco (igual que en
+   perfiles y logros).
 5. **Estadísticas de colección** (media): la página `admin/comics/collection/stats/`
    (`CollectionAdmin.stats_view`) no tiene equivalente en Gestión.
 6. **Logros otorgados** (`UserAchievement`, baja): otorgar o quitar uno a mano solo en el admin. Los

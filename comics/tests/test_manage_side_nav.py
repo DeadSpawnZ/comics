@@ -1,10 +1,12 @@
 """The submenus of the Gestión side nav: "Editions" (the editions and the import batches, a tool to
-create editions in bulk) and "Publishings" (the publishings and their titles)."""
+create editions in bulk) and "Publishings" (the publishings and their titles); and the "Artists" item
+that follows them."""
 
 from __future__ import annotations
 
 from django.urls import reverse
 
+from comics.models import Artist
 from comics.roles import ADMINISTRATORS
 
 from .base import ComiTestCase
@@ -102,3 +104,26 @@ class ManageSideNavPublishingsTests(ManageSideNavTestCase):
                 nav = self.nav(url)
                 self.assert_only_active_group(nav, "manage-nav-publishings")
                 self.assertEqual(nav.count('aria-current="page"'), 1)
+
+
+class ManageSideNavArtistsTests(ManageSideNavTestCase):
+    def test_artists_follow_the_publishings_submenu(self) -> None:
+        nav = self.nav(reverse("manage_home"))
+        titles = nav.index(f'href="{reverse("manage_titles")}"')
+        artists = nav.index(f'href="{reverse("manage_artists")}"')
+        arcs = nav.index(f'href="{reverse("manage_arcs")}"')
+        self.assertLess(titles, artists)
+        self.assertLess(artists, arcs)
+        # A top-level item, after the submenu's list has closed.
+        self.assertIn("</ul>", nav[titles:artists])
+        self.assertIn(">brush</span>", nav[artists:arcs])
+
+    def test_active_on_its_pages_with_no_group_marked(self) -> None:
+        artist = Artist.objects.create(name="Jim Lee")
+        artists = reverse("manage_artists")
+        for url in [artists, reverse("manage_artist_new"), reverse("manage_artist_edit", args=[artist.pk])]:
+            with self.subTest(url=url):
+                self.assertEqual(self.active_links(url), [artists])
+                nav = self.nav(url)
+                self.assertEqual(nav.count('aria-current="page"'), 1)
+                self.assertNotIn("has-active", nav)

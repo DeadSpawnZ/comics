@@ -688,6 +688,25 @@ NEW_TRANSLATIONS = {
     "Title saved: %(title)s": "Título guardado: %(title)s",
     "Title deleted: %(title)s": "Título eliminado: %(title)s",
     "“%(name)s” cannot be deleted: it is the title of %(publishings)s.": "“%(name)s” no se puede eliminar: es el título de %(publishings)s.",
+    # Gestión of the artists (Artist).
+    "Artists": "Artistas",
+    "Search artist": "Buscar artista",
+    "No artists match this search.": "Ningún artista coincide con esta búsqueda.",
+    "Delete artist?": "¿Eliminar artista?",
+    "Back to artists": "Volver a artistas",
+    "Edit artist": "Editar artista",
+    "Photo": "Foto",
+    "Current photo": "Foto actual",
+    "Photo (JPEG, PNG or WebP, up to 5 MB)": "Foto (JPEG, PNG o WebP, hasta 5 MB)",
+    "An artist with that name already exists.": "Ya existe un artista con ese nombre.",
+    "“%(name)s” already exists: artist names are compared ignoring case, accents and spaces.": "“%(name)s” ya existe: los nombres de artista se comparan sin distinguir mayúsculas, acentos ni espacios.",
+    "Artist created: %(artist)s": "Artista creado: %(artist)s",
+    "Artist saved: %(artist)s": "Artista guardado: %(artist)s",
+    "Artist deleted: %(artist)s": "Artista eliminado: %(artist)s",
+    "“%(name)s” cannot be deleted: it has %(first)s.": "“%(name)s” no se puede eliminar: tiene %(first)s.",
+    "“%(name)s” cannot be deleted: it has %(first)s and %(second)s.": "“%(name)s” no se puede eliminar: tiene %(first)s y %(second)s.",
+    "“%(name)s” cannot be deleted: it has %(first)s, %(second)s and %(third)s.": "“%(name)s” no se puede eliminar: tiene %(first)s, %(second)s y %(third)s.",
+    "“%(name)s” could not be deleted. Try again.": "“%(name)s” no se pudo eliminar. Inténtalo de nuevo.",
 }
 
 
@@ -918,6 +937,17 @@ NEW_PLURALS = {
     # Gestión of the titles (Title). The publishing count reuses the publishing list's entry.
     ("%(counter)s title", "%(counter)s titles"): ("%(counter)s título", "%(counter)s títulos"),
     ("%(counter)s publishing", "%(counter)s publishings"): ("%(counter)s publishing", "%(counter)s publishings"),
+    # Gestión of the artists (Artist).
+    ("%(counter)s artist", "%(counter)s artists"): ("%(counter)s artista", "%(counter)s artistas"),
+    ("%(counter)s story credit", "%(counter)s story credits"): (
+        "%(counter)s crédito de historia",
+        "%(counter)s créditos de historia",
+    ),
+    ("%(counter)s cover credit", "%(counter)s cover credits"): (
+        "%(counter)s crédito de portada",
+        "%(counter)s créditos de portada",
+    ),
+    ("%(counter)s signature", "%(counter)s signatures"): ("%(counter)s firma", "%(counter)s firmas"),
 }
 
 

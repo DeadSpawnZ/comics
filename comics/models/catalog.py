@@ -30,10 +30,12 @@ from django.db.models import (
     ManyToManyField,
     Min,
     Model,
+    OuterRef,
     PositiveIntegerField,
     PositiveSmallIntegerField,
     Q,
     QuerySet,
+    Subquery,
     TextChoices,
     TextField,
     UniqueConstraint,
@@ -46,8 +48,9 @@ from django.utils.functional import Promise
 from django.utils.translation import gettext_lazy as _
 from PIL import Image
 
-from ..helper import name_key
+from ..helper import name_key, square_jpeg
 from ..history import TrackedHistory, record_change
+from .base import PictureModel, _random_name
 
 logger = logging.getLogger(__name__)
 
@@ -404,8 +407,43 @@ class ArtistQuerySet(QuerySet["Artist"]):
             result.append((artist, True))
         return result
 
+    def with_credit_counts(self) -> Self:
+        """Annotate `story_credit_count` (IssueCreator), `cover_credit_count` (EditionCoverArtist) and
+        `signature_count` (Signature): the rows that credit the artist. All three are PROTECT, so an
+        artist with any of them cannot be deleted. Each count is its own subquery, so the relations do
+        not multiply each other's rows as joins would."""
+        return self.annotate(
+            story_credit_count=_artist_use_count("issue_credits"),
+            cover_credit_count=_artist_use_count("cover_credits"),
+            signature_count=_artist_use_count("signature"),
+        )
 
-class Artist(Model):
+
+def _artist_use_count(relation: str) -> Coalesce:
+    """Number of rows of Artist's reverse relation `relation` that point to the outer artist row (0
+    when there are none). The model is read from the relation, so Signature (comics.models.collections,
+    which imports this module) needs no import here."""
+    rel = Artist._meta.get_field(relation)
+    artist_field = rel.field.name
+    rows = (
+        rel.related_model._default_manager.filter(**{artist_field: OuterRef("pk")})
+        .order_by()
+        .values(artist_field)
+        .annotate(total=Count("pk"))
+        .values("total")
+    )
+    return Coalesce(Subquery(rows), 0)
+
+
+class Artist(PictureModel):
+    """A person credited on issues (IssueCreator), edition covers (EditionCoverArtist) and signatures.
+    A new photo is re-encoded as a square JPEG with a random name (no original file name nor EXIF
+    survives) and the file it replaces is deleted once the save is committed (PictureModel). Photos
+    stored before that keep their names until they are replaced."""
+
+    PHOTO_SIZE = 512  # pixels, square
+    PICTURE_FIELD = "photo"
+
     name = CharField(max_length=100, unique=True)
     photo = ImageField(upload_to="artists/photos/", null=True, blank=True)
 
@@ -413,6 +451,9 @@ class Artist(Model):
 
     def __str__(self) -> str:
         return self.name
+
+    def normalize_picture(self, upload: Any) -> InMemoryUploadedFile:
+        return square_jpeg(_random_name("artist"), upload, self.PHOTO_SIZE)
 
 
 class IssueQuerySet(QuerySet):
