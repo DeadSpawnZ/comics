@@ -229,7 +229,9 @@ class ManageTitleFormTests(ManageTitlesTestCase):
                 with self.subTest(url=url, name=name):
                     response = self.client.post(url, {"name": name})
                     self.assertEqual(response.status_code, 200)
-                    self.assertEqual(response.context["form"].errors["name"], ["A title with that name already exists."])
+                    self.assertEqual(
+                        response.context["form"].errors["name"], ["A title with that name already exists."]
+                    )
                     self.assertContains(response, "A title with that name already exists.")
         self.assertEqual(sorted(Title.objects.values_list("name", flat=True)), ["Batman", "Spawn"])
         self.assertFalse(LogEntry.objects.filter(content_type__model="title").exists())
