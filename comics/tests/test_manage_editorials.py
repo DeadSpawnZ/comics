@@ -361,7 +361,9 @@ class ManageEditorialEditTests(ManageEditorialsTestCase):
     def test_saving_without_alias_changes_logs_a_plain_message(self) -> None:
         editorial = make_editorial(name="Marvel")
         alias = alias_of(editorial, "Marvel Comics Group")
-        response = self.client.post(self.edit_url(editorial), form_data("Marvel", existing=[(alias, alias.name, False)]))
+        response = self.client.post(
+            self.edit_url(editorial), form_data("Marvel", existing=[(alias, alias.name, False)])
+        )
         self.assertEqual(response.status_code, 302)
         self.assertEqual(self.log(editorial).change_message, "Modificada desde Gestión.")
         self.assertEqual(self.alias_names(editorial), ["Marvel Comics Group"])

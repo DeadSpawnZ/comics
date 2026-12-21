@@ -153,9 +153,7 @@ urlpatterns = [
     path("gestion/editoriales/", manage_editorials.editorial_list, name="manage_editorials"),
     path("gestion/editoriales/nueva/", manage_editorials.editorial_form, name="manage_editorial_new"),
     path("gestion/editoriales/<int:pk>/", manage_editorials.editorial_form, name="manage_editorial_edit"),
-    path(
-        "gestion/editoriales/<int:pk>/eliminar/", manage_editorials.editorial_delete, name="manage_editorial_delete"
-    ),
+    path("gestion/editoriales/<int:pk>/eliminar/", manage_editorials.editorial_delete, name="manage_editorial_delete"),
     path("gestion/artistas/", manage_artists.artist_list, name="manage_artists"),
     path("gestion/artistas/nuevo/", manage_artists.artist_form, name="manage_artist_new"),
     path("gestion/artistas/<int:pk>/", manage_artists.artist_form, name="manage_artist_edit"),
