@@ -275,6 +275,13 @@ Implementado (ver `PRODUCT.md`) y en `develop` con el PR #5. Falta:
     en la sinopsis.
   - "48 pages, full color. Rated Teen" se queda al final de la sinopsis.
   - Una exclusiva conjunta de varias tiendas que pase de 60 caracteres se descarta con aviso.
+  - **Bug (2026-12-20): sufijo de impresión como variante.** En los TPB/HC MyComicShop etiqueta la
+    edición como "1-1ST" y `split_label` toma todo lo que sigue al número como variante, así que la
+    edición queda con variante `-1ST` (la impresión ya se rellena aparte). Pasó en las ediciones
+    1078 (Marvel vs. DC, 1996, TPB) y 1094 (Superman vs. Predator, 2001, TPB); el usuario las
+    corrige a mano. Arreglo: reconocer un sufijo de impresión (`-1ST`, `-2ND`, `-3RD`…) en
+    la etiqueta, quitarlo de la variante y usarlo como impresión si la nota no la da. Si no queda
+    nada, la variante va vacía (una edición sin otras variantes no lleva letra).
 - **Menores:** re-importar en una edición su propio IVID avisa de que ya existe una edición con ese
   ID (la consulta no sabe qué edición está abierta); el panel "Identification numbers" no muestra el
   IVID; la caché de la serie y el `throttle` usan la `LocMemCache` por proceso (sin `CACHES`
