@@ -662,6 +662,22 @@ NEW_TRANSLATIONS = {
     "Series type": "Tipo de serie",
     "Magazine": "Revista",
     "A publishing with that title, year, series and language already exists for this kind of series.": "Ya existe un publishing con ese título, año, serie e idioma para este tipo de serie.",
+    # Gestión of the participants (Dealer).
+    "Participants": "Participantes",
+    "New participant": "Nuevo participante",
+    "Search name, real name or Facebook": "Buscar nombre, nombre real o Facebook",
+    "No participants match this search.": "Ningún participante coincide con esta búsqueda.",
+    "Delete participant?": "¿Eliminar participante?",
+    "Back to participants": "Volver a participantes",
+    "Edit participant": "Editar participante",
+    "See its collection pieces": "Ver sus piezas de colección",
+    "Real name": "Nombre real",
+    "A participant with that name already exists.": "Ya existe un participante con ese nombre.",
+    "Participant created: %(dealer)s": "Participante creado: %(dealer)s",
+    "Participant saved: %(dealer)s": "Participante guardado: %(dealer)s",
+    "Participant deleted: %(dealer)s": "Participante eliminado: %(dealer)s",
+    "“%(name)s” cannot be deleted: it is the participant of %(pieces)s.": "“%(name)s” no se puede eliminar: es el participante de %(pieces)s.",
+    "“%(name)s” cannot be deleted: it is the participant of %(collections)s and %(collectables)s.": "“%(name)s” no se puede eliminar: es el participante de %(collections)s y %(collectables)s.",
 }
 
 
@@ -870,6 +886,24 @@ NEW_PLURALS = {
     ("Cover: %(counter)s variant", "Cover: %(counter)s variants"): (
         "Portada: %(counter)s variante",
         "Portada: %(counter)s variantes",
+    ),
+    # Gestión of the participants (Dealer).
+    ("%(counter)s participant", "%(counter)s participants"): ("%(counter)s participante", "%(counter)s participantes"),
+    ("%(counter)s collection piece", "%(counter)s collection pieces"): (
+        "%(counter)s pieza de colección",
+        "%(counter)s piezas de colección",
+    ),
+    ("%(counter)s collectable piece", "%(counter)s collectable pieces"): (
+        "%(counter)s pieza de collectables",
+        "%(counter)s piezas de collectables",
+    ),
+    ("%(count)d collection piece", "%(count)d collection pieces"): (
+        "%(count)d pieza de colección",
+        "%(count)d piezas de colección",
+    ),
+    ("%(count)d collectable piece", "%(count)d collectable pieces"): (
+        "%(count)d pieza de collectables",
+        "%(count)d piezas de collectables",
     ),
 }
 

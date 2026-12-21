@@ -34,6 +34,7 @@ from comics.views import (
     manage_announcements,
     manage_arcs,
     manage_collectables,
+    manage_dealers,
     manage_editions,
     manage_history,
     manage_home,
@@ -132,6 +133,10 @@ urlpatterns = [
     path(
         "gestion/colecciones/<int:pk>/eliminar/", collection_entries.collection_delete, name="manage_collection_delete"
     ),
+    path("gestion/participantes/", manage_dealers.dealer_list, name="manage_dealers"),
+    path("gestion/participantes/nuevo/", manage_dealers.dealer_form, name="manage_dealer_new"),
+    path("gestion/participantes/<int:pk>/", manage_dealers.dealer_form, name="manage_dealer_edit"),
+    path("gestion/participantes/<int:pk>/eliminar/", manage_dealers.dealer_delete, name="manage_dealer_delete"),
     path("gestion/publishings/", manage_publishings.publishing_list, name="manage_publishings"),
     path("gestion/publishings/nuevo/", manage_publishings.publishing_form, name="manage_publishing_new"),
     path("gestion/publishings/<int:pk>/", manage_publishings.publishing_form, name="manage_publishing_edit"),

@@ -29,6 +29,14 @@
         </a>
       </li>
       <li>
+        <a class="md-side-nav__link {% if 'manage_dealer' in url_name %}is-active{% endif %}"
+           {% if 'manage_dealer' in url_name %}aria-current="page"{% endif %}
+           href="{% url 'manage_dealers' %}">
+          <span class="material-symbols-outlined" aria-hidden="true">storefront</span>
+          {% translate "Participants" %}
+        </a>
+      </li>
+      <li>
         <a class="md-side-nav__link {% if 'edition' in url_name %}is-active{% endif %}"
            {% if 'edition' in url_name %}aria-current="page"{% endif %}
            href="{% url 'manage_editions' %}">

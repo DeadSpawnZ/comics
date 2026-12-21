@@ -4518,3 +4518,112 @@ msgstr "Buscas %(hunted)s de %(missing)s"
 #: comics/forms/catalog.py
 msgid "Series type"
 msgstr "Tipo de serie"
+
+#: comics/templates/manage/base_manage.html
+#: comics/templates/manage/dealer_list.html
+#: comics/templates/manage/dealer_form.html
+msgid "Participants"
+msgstr "Participantes"
+
+#: comics/templates/manage/dealer_list.html
+#, python-format
+msgid "%(counter)s participant"
+msgid_plural "%(counter)s participants"
+msgstr[0] "%(counter)s participante"
+msgstr[1] "%(counter)s participantes"
+
+#: comics/templates/manage/dealer_list.html
+#: comics/templates/manage/dealer_form.html
+msgid "New participant"
+msgstr "Nuevo participante"
+
+#: comics/templates/manage/dealer_list.html
+msgid "Search name, real name or Facebook"
+msgstr "Buscar nombre, nombre real o Facebook"
+
+#: comics/templates/manage/dealer_list.html
+msgid "No participants match this search."
+msgstr "Ningún participante coincide con esta búsqueda."
+
+#: comics/templates/manage/dealer_list.html
+#: comics/templates/manage/dealer_form.html
+msgid "Delete participant?"
+msgstr "¿Eliminar participante?"
+
+#: comics/templates/manage/dealer_form.html
+msgid "Back to participants"
+msgstr "Volver a participantes"
+
+#: comics/templates/manage/dealer_form.html
+msgid "Edit participant"
+msgstr "Editar participante"
+
+#: comics/templates/manage/includes/dealer_usage_chips.html
+msgid "See its collection pieces"
+msgstr "Ver sus piezas de colección"
+
+#: comics/templates/manage/includes/dealer_usage_chips.html
+#, python-format
+msgid "%(counter)s collection piece"
+msgid_plural "%(counter)s collection pieces"
+msgstr[0] "%(counter)s pieza de colección"
+msgstr[1] "%(counter)s piezas de colección"
+
+#: comics/templates/manage/includes/dealer_usage_chips.html
+#, python-format
+msgid "%(counter)s collectable piece"
+msgid_plural "%(counter)s collectable pieces"
+msgstr[0] "%(counter)s pieza de collectables"
+msgstr[1] "%(counter)s piezas de collectables"
+
+#: comics/forms/collections.py
+msgid "Real name"
+msgstr "Nombre real"
+
+#: comics/forms/collections.py
+#: comics/templates/manage/includes/dealer_row.html
+msgid "Facebook"
+msgstr "Facebook"
+
+#: comics/forms/collections.py
+msgid "A participant with that name already exists."
+msgstr "Ya existe un participante con ese nombre."
+
+#: comics/views/manage_dealers.py
+#, python-format
+msgid "Participant created: %(dealer)s"
+msgstr "Participante creado: %(dealer)s"
+
+#: comics/views/manage_dealers.py
+#, python-format
+msgid "Participant saved: %(dealer)s"
+msgstr "Participante guardado: %(dealer)s"
+
+#: comics/views/manage_dealers.py
+#, python-format
+msgid "Participant deleted: %(dealer)s"
+msgstr "Participante eliminado: %(dealer)s"
+
+#: comics/views/manage_dealers.py
+#, python-format
+msgid "%(count)d collection piece"
+msgid_plural "%(count)d collection pieces"
+msgstr[0] "%(count)d pieza de colección"
+msgstr[1] "%(count)d piezas de colección"
+
+#: comics/views/manage_dealers.py
+#, python-format
+msgid "%(count)d collectable piece"
+msgid_plural "%(count)d collectable pieces"
+msgstr[0] "%(count)d pieza de collectables"
+msgstr[1] "%(count)d piezas de collectables"
+
+#: comics/views/manage_dealers.py
+#, python-format
+msgid "“%(name)s” cannot be deleted: it is the participant of %(pieces)s."
+msgstr "“%(name)s” no se puede eliminar: es el participante de %(pieces)s."
+
+#: comics/views/manage_dealers.py
+#, python-format
+msgid "“%(name)s” cannot be deleted: it is the participant of %(collections)s and %(collectables)s."
+msgstr "“%(name)s” no se puede eliminar: es el participante de %(collections)s y %(collectables)s."

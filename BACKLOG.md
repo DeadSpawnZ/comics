@@ -159,6 +159,56 @@ desplegado en local. Falta:
 
 ## Próximas features
 
+### Paridad Gestión ↔ Admin (catálogo del 2026-12-20)
+
+Objetivo del usuario: que todo el trabajo del día a día sea posible desde Gestión y el admin quede
+como respaldo de superusuarios. Criterio: cada entidad que una persona edita tiene su sección (CRUD)
+en Gestión; las tablas hijas se editan dentro del formulario de su padre y lo que genera la app no
+necesita CRUD. Participantes (`Dealer`) se resuelve en `feat/manage-dealers`; Marcas y Líneas en
+`feat/collectable-lines`.
+
+Pendiente, por prioridad:
+
+1. **Usuarios y roles** (alta): asignar Revisores/Administradores y activar/desactivar cuentas solo se
+   puede en el admin (`User`/`Group` de `django.contrib.auth`). Dar superusuario o tocar los permisos de
+   los grupos se queda en el admin a propósito (ver `comics/roles.py`).
+2. **Editoriales y sus alias** (alta): Gestión solo las crea desde el diálogo del publishing
+   (`manage_editorial_create_api`, `manage_editorial_alias_create_api`). Renombrar, borrar y editar o
+   borrar alias solo en el admin (`EditorialAdmin` con `EditorialAliasInline`). Los alias irían dentro
+   del formulario de la editorial.
+3. **Títulos** (alta): Gestión solo los crea; el lápiz del diálogo abre el admin y solo lo ven
+   superusuarios (`manage/includes/publishing_dialogs.html`). Renombrar y borrar solo en el admin.
+4. **Artistas** (alta): Gestión solo los crea (en lote, `manage_artists_create_api`). Renombrar y borrar
+   solo en el admin; fusionar duplicados no existe en ningún lado.
+5. **Estadísticas de colección** (media): la página `admin/comics/collection/stats/`
+   (`CollectionAdmin.stats_view`) no tiene equivalente en Gestión.
+6. **Logros otorgados** (`UserAchievement`, baja): otorgar o quitar uno a mano solo en el admin. Los
+   calculan las reglas; sirve solo para corregir.
+
+Excepciones (no necesitan sección propia en Gestión):
+
+- **Issues:** se editan desde el formulario de la edición y su historial (ver "Renombrar un issue
+  desde el admin" en Deuda técnica).
+- **Solicitudes de cambio:** se mueven en el área de revisión; el admin es de solo lectura.
+- **Notificaciones:** las crea la app; el admin no deja crearlas.
+- **Cacería (`WantedEdition`) y perfiles (`Profile`):** son datos de cada usuario y los maneja él mismo.
+- **Tablas hijas:** firmas (formulario de colección), niveles de logro, entradas de arcos, piezas de
+  connectings, issues recopilados y artistas de portada (formulario de la edición).
+- **Lotes de importación:** no están en el admin; viven en Gestión → Importaciones.
+
+Menores de la revisión de Participantes (`feat/manage-dealers`, APPROVED en 1 ronda), sin probar aún
+en el navegador:
+
+- `comics/views/manage_dealers.py`: el mensaje de borrado bloqueado pluraliza con `%(count)d … piece`
+  y `dealer_usage_chips.html` con `%(counter)s … piece` (mismo texto, cuatro entradas en el `.po`);
+  unificar en `%(counter)s` y quitar los pares `%(count)d` del `.po` y de `NEW_PLURALS`.
+- `dealer_usage_chips.html`: el chip de colecciones enlaza al filtro aunque el conteo sea 0 (lista
+  vacía y el desplegable no muestra el participante); con 0, `<span>` sin enlace.
+- `blocked_delete_message` → `_blocked_delete_message` (helper interno).
+
+Decisión abierta: agrupar Importaciones dentro de Ediciones en el menú de Gestión (como el grupo
+Collectables), porque es una herramienta de alta de ediciones y no una entidad propia.
+
 ### Solicitudes de cambio, siguientes iteraciones
 - Solicitudes para **Connectings**.
 - **Strikes** para los usuarios cuyas solicitudes se rechacen por infundadas (cada solicitud guarda

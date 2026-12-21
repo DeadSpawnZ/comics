@@ -85,6 +85,7 @@ from .collectables import (
 from .collections import (
     CollectionEntryForm,
     CollectionForm,
+    DealerForm,
     HuntMarkForm,
     ReadingArcForm,
     SignatureForm,
@@ -156,6 +157,7 @@ __all__ = [
     # collections
     "CollectionEntryForm",
     "CollectionForm",
+    "DealerForm",
     "HuntMarkForm",
     "ReadingArcForm",
     "SignatureForm",

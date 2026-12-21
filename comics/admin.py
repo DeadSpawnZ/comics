@@ -149,6 +149,7 @@ class ProfileAdmin(admin.ModelAdmin):
 
 @admin.register(Dealer)
 class DealerAdmin(admin.ModelAdmin):
+    # Day-to-day editing happens in Gestión; the admin is the superusers' fallback.
     list_display = ["name"]
     search_fields = ["name"]
 
