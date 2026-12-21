@@ -36,21 +36,30 @@
           {% translate "Participants" %}
         </a>
       </li>
-      <li>
-        <a class="md-side-nav__link {% if 'edition' in url_name %}is-active{% endif %}"
-           {% if 'edition' in url_name %}aria-current="page"{% endif %}
-           href="{% url 'manage_editions' %}">
+      {# Submenu: the editions and the import batches, a tool to create editions in bulk. #}
+      <li class="md-side-nav__group {% if 'edition' in url_name or 'import_batch' in url_name %}has-active{% endif %}">
+        <span class="md-side-nav__group-title" id="manage-nav-editions">
           <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
           {% translate "Editions" %}
-        </a>
-      </li>
-      <li>
-        <a class="md-side-nav__link {% if 'import_batch' in url_name %}is-active{% endif %}"
-           {% if 'import_batch' in url_name %}aria-current="page"{% endif %}
-           href="{% url 'manage_import_batches' %}">
-          <span class="material-symbols-outlined" aria-hidden="true">download</span>
-          {% translate "Imports" %}
-        </a>
+        </span>
+        <ul class="md-side-nav__sublist" aria-labelledby="manage-nav-editions">
+          <li>
+            <a class="md-side-nav__link {% if 'edition' in url_name %}is-active{% endif %}"
+               {% if 'edition' in url_name %}aria-current="page"{% endif %}
+               href="{% url 'manage_editions' %}">
+              <span class="material-symbols-outlined" aria-hidden="true">book</span>
+              {% translate "Editions" %}
+            </a>
+          </li>
+          <li>
+            <a class="md-side-nav__link {% if 'import_batch' in url_name %}is-active{% endif %}"
+               {% if 'import_batch' in url_name %}aria-current="page"{% endif %}
+               href="{% url 'manage_import_batches' %}">
+              <span class="material-symbols-outlined" aria-hidden="true">download</span>
+              {% translate "Imports" %}
+            </a>
+          </li>
+        </ul>
       </li>
       <li>
         <a class="md-side-nav__link {% if 'publishing' in url_name %}is-active{% endif %}"

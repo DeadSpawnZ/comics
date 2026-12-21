@@ -205,10 +205,6 @@ en el navegador:
 - `dealer_usage_chips.html`: el chip de colecciones enlaza al filtro aunque el conteo sea 0 (lista
   vacía y el desplegable no muestra el participante); con 0, `<span>` sin enlace.
 - `blocked_delete_message` → `_blocked_delete_message` (helper interno).
-
-Decisión abierta: agrupar Importaciones dentro de Ediciones en el menú de Gestión (como el grupo
-Collectables), porque es una herramienta de alta de ediciones y no una entidad propia.
-
 ### Solicitudes de cambio, siguientes iteraciones
 - Solicitudes para **Connectings**.
 - **Strikes** para los usuarios cuyas solicitudes se rechacen por infundadas (cada solicitud guarda
