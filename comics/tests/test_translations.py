@@ -707,6 +707,23 @@ NEW_TRANSLATIONS = {
     "“%(name)s” cannot be deleted: it has %(first)s and %(second)s.": "“%(name)s” no se puede eliminar: tiene %(first)s y %(second)s.",
     "“%(name)s” cannot be deleted: it has %(first)s, %(second)s and %(third)s.": "“%(name)s” no se puede eliminar: tiene %(first)s, %(second)s y %(third)s.",
     "“%(name)s” could not be deleted. Try again.": "“%(name)s” no se pudo eliminar. Inténtalo de nuevo.",
+    # Gestión of the editorials (Editorial) and their aliases.
+    "Editorials": "Editoriales",
+    "Aliases": "Alias",
+    "No aliases": "Sin alias",
+    "Search editorial or alias": "Buscar editorial o alias",
+    "New editorial": "Nueva editorial",
+    "No editorials match this search.": "Ninguna editorial coincide con esta búsqueda.",
+    "Delete editorial?": "¿Eliminar editorial?",
+    "Back to editorials": "Volver a editoriales",
+    "Edit editorial": "Editar editorial",
+    "Other names of this editorial in the external catalogues: an import matches a publisher by the editorial's name or by one of its aliases. To add an alias, fill in the empty row; to add more, save and continue editing.": "Otros nombres de esta editorial en los catálogos externos: una importación reconoce a una editorial por su nombre o por uno de sus alias. Para añadir un alias, llena la fila vacía; para añadir más, guarda y sigue editando.",
+    "“%(name)s” is repeated: aliases are compared ignoring case, accents and spaces.": "“%(name)s” está repetido: los alias se comparan sin distinguir mayúsculas, acentos ni espacios.",
+    "Editorial created: %(editorial)s": "Editorial creada: %(editorial)s",
+    "Editorial saved: %(editorial)s": "Editorial guardada: %(editorial)s",
+    "Editorial deleted: %(editorial)s": "Editorial eliminada: %(editorial)s",
+    "“%(name)s” cannot be deleted: it is the editorial of %(publishings)s.": "“%(name)s” no se puede eliminar: es la editorial de %(publishings)s.",
+    "The aliases could not be saved: one of them matches another alias. Check them and try again.": "No se pudieron guardar los alias: uno de ellos coincide con otro alias. Revísalos e inténtalo de nuevo.",
 }
 
 
@@ -948,6 +965,15 @@ NEW_PLURALS = {
         "%(counter)s créditos de portada",
     ),
     ("%(counter)s signature", "%(counter)s signatures"): ("%(counter)s firma", "%(counter)s firmas"),
+    # Gestión of the editorials (Editorial). The publishing count reuses the publishing list's entry.
+    ("%(counter)s editorial", "%(counter)s editorials"): ("%(counter)s editorial", "%(counter)s editoriales"),
+    (
+        "It has %(counter)s alias, which is deleted with it.",
+        "It has %(counter)s aliases, which are deleted with it.",
+    ): (
+        "Tiene %(counter)s alias, que se elimina con ella.",
+        "Tiene %(counter)s alias, que se eliminan con ella.",
+    ),
 }
 
 

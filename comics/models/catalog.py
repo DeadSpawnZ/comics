@@ -69,6 +69,27 @@ class EditorialQuerySet(QuerySet["Editorial"]):
         alias = EditorialAlias.objects.filter(key=key, editorial__in=self).select_related("editorial").first()
         return alias.editorial if alias else None
 
+    def with_usage_counts(self) -> Self:
+        """Annotate `publishing_count` (the publishings that list the editorial; Publishing.editorials is
+        a ManyToManyField, so nothing in the database stops deleting a used editorial) and
+        `alias_count` (its EditorialAlias rows, deleted with it). Each count is its own subquery, so
+        the two relations do not multiply each other's rows as joins would."""
+        links = (
+            Publishing.editorials.through.objects.filter(editorial=OuterRef("pk"))
+            .order_by()
+            .values("editorial")
+            .annotate(total=Count("pk"))
+            .values("total")
+        )
+        aliases = (
+            EditorialAlias.objects.filter(editorial=OuterRef("pk"))
+            .order_by()
+            .values("editorial")
+            .annotate(total=Count("pk"))
+            .values("total")
+        )
+        return self.annotate(publishing_count=Coalesce(Subquery(links), 0), alias_count=Coalesce(Subquery(aliases), 0))
+
 
 class Editorial(Model):
     class CountryAbbr(TextChoices):

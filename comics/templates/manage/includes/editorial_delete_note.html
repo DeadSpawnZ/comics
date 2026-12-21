@@ -1,0 +1,4 @@
+{% load i18n %}{% comment %}
+  The data-delete-note attribute of an editorial's delete button (see delete_dialog.html) when it has
+  aliases, which are deleted with it. Included inside the button tag; needs `editorial` (with alias_count).
+{% endcomment %}{% if editorial.alias_count %} data-delete-note="{% blocktranslate count counter=editorial.alias_count %}It has {{ counter }} alias, which is deleted with it.{% plural %}It has {{ counter }} aliases, which are deleted with it.{% endblocktranslate %}"{% endif %}

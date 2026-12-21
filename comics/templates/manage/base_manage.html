@@ -61,8 +61,8 @@
           </li>
         </ul>
       </li>
-      {# Submenu: the publishings and the catalogue data they point to (their titles). #}
-      <li class="md-side-nav__group {% if 'publishing' in url_name or 'manage_title' in url_name %}has-active{% endif %}">
+      {# Submenu: the publishings and the catalogue data they point to (their titles and editorials). #}
+      <li class="md-side-nav__group {% if 'publishing' in url_name or 'manage_title' in url_name or 'manage_editorial' in url_name %}has-active{% endif %}">
         <span class="md-side-nav__group-title" id="manage-nav-publishings">
           <span class="material-symbols-outlined" aria-hidden="true">library_books</span>
           Publishings
@@ -82,6 +82,14 @@
                href="{% url 'manage_titles' %}">
               <span class="material-symbols-outlined" aria-hidden="true">title</span>
               {% translate "Titles" %}
+            </a>
+          </li>
+          <li>
+            <a class="md-side-nav__link {% if 'manage_editorial' in url_name %}is-active{% endif %}"
+               {% if 'manage_editorial' in url_name %}aria-current="page"{% endif %}
+               href="{% url 'manage_editorials' %}">
+              <span class="material-symbols-outlined" aria-hidden="true">domain</span>
+              {% translate "Editorials" %}
             </a>
           </li>
         </ul>

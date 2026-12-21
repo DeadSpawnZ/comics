@@ -1,6 +1,6 @@
 """The submenus of the Gestión side nav: "Editions" (the editions and the import batches, a tool to
-create editions in bulk) and "Publishings" (the publishings and their titles); and the "Artists" item
-that follows them."""
+create editions in bulk) and "Publishings" (the publishings, their titles and their editorials); and
+the "Artists" item that follows them."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from comics.models import Artist
 from comics.roles import ADMINISTRATORS
 
 from .base import ComiTestCase
-from .factories import make_edition, make_publishing, make_title, make_user
+from .factories import make_edition, make_editorial, make_publishing, make_title, make_user
 from .test_import_batches import make_batch
 
 
@@ -72,24 +72,31 @@ class ManageSideNavEditionsTests(ManageSideNavTestCase):
 
 
 class ManageSideNavPublishingsTests(ManageSideNavTestCase):
-    def test_submenu_holds_publishings_then_titles(self) -> None:
+    def test_submenu_holds_publishings_then_titles_then_editorials(self) -> None:
         nav = self.nav(reverse("manage_home"))
         imports = nav.index(f'href="{reverse("manage_import_batches")}"')
         group = nav.index('id="manage-nav-publishings"')
         publishings = nav.index(f'href="{reverse("manage_publishings")}"')
         titles = nav.index(f'href="{reverse("manage_titles")}"')
+        editorials = nav.index(f'href="{reverse("manage_editorials")}"')
         arcs = nav.index(f'href="{reverse("manage_arcs")}"')
         self.assertLess(imports, group)
         self.assertLess(group, publishings)
         self.assertLess(publishings, titles)
-        self.assertLess(titles, arcs)
+        self.assertLess(titles, editorials)
+        self.assertLess(editorials, arcs)
+        # Inside the submenu: its list closes after the editorials.
+        self.assertNotIn("</ul>", nav[group:editorials])
+        self.assertIn(">domain</span>", nav[editorials : nav.index("</ul>", editorials)])
         self.assertIn('aria-labelledby="manage-nav-publishings"', nav)
         self.assertNotIn("has-active", nav)
 
     def test_children_are_active_on_their_pages(self) -> None:
         publishing = make_publishing()
         title = make_title()
+        editorial = make_editorial()
         publishings, titles = reverse("manage_publishings"), reverse("manage_titles")
+        editorials = reverse("manage_editorials")
         cases = {
             publishings: publishings,
             reverse("manage_publishing_new"): publishings,
@@ -97,6 +104,10 @@ class ManageSideNavPublishingsTests(ManageSideNavTestCase):
             titles: titles,
             reverse("manage_title_new"): titles,
             reverse("manage_title_edit", args=[title.pk]): titles,
+            # "editorial" holds "edit" but not "edition": the editions item stays inactive.
+            editorials: editorials,
+            reverse("manage_editorial_new"): editorials,
+            reverse("manage_editorial_edit", args=[editorial.pk]): editorials,
         }
         for url, active in cases.items():
             with self.subTest(url=url):

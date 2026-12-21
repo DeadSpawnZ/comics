@@ -1,0 +1,10 @@
+{% load i18n %}
+{% comment %}
+  How many publishings list `editorial` (with publishing_count). Plain text: the Gestión publishing list
+  has no filter by editorial to link to. The plural text is the one of the blocked-delete message
+  (manage_editorials._blocked_delete_message).
+{% endcomment %}
+<span class="md-assist-chip{% if editorial.publishing_count %} md-assist-chip--primary{% endif %}">
+  <span class="material-symbols-outlined" aria-hidden="true">collections_bookmark</span>
+  {% blocktranslate count counter=editorial.publishing_count %}{{ counter }} publishing{% plural %}{{ counter }} publishings{% endblocktranslate %}
+</span>

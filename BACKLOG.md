@@ -172,10 +172,12 @@ Pendiente, por prioridad:
 1. **Usuarios y roles** (alta): asignar Revisores/Administradores y activar/desactivar cuentas solo se
    puede en el admin (`User`/`Group` de `django.contrib.auth`). Dar superusuario o tocar los permisos de
    los grupos se queda en el admin a propósito (ver `comics/roles.py`).
-2. **Editoriales y sus alias** (alta): Gestión solo las crea desde el diálogo del publishing
-   (`manage_editorial_create_api`, `manage_editorial_alias_create_api`). Renombrar, borrar y editar o
-   borrar alias solo en el admin (`EditorialAdmin` con `EditorialAliasInline`). Los alias irían dentro
-   del formulario de la editorial.
+2. ~~**Editoriales y sus alias** (alta)~~: resuelto en `feat/manage-dealers` (Gestión → Publishings →
+   Editoriales, CRUD con los alias dentro del formulario de la editorial y conteo de publishings; borrar
+   una editorial que algún publishing usa se bloquea, porque `Publishing.editorials` es M2M y la base de
+   datos no lo protege). Pendiente menor: el conteo no enlaza porque la lista de publishings no tiene
+   filtro por editorial; el selector de editoriales del diálogo del publishing no tiene lápiz de edición
+   (es de selección múltiple con chips y `related_links.js` solo sigue un valor).
 3. ~~**Títulos** (alta)~~: resuelto en `feat/manage-dealers` (Gestión → Publishings → Títulos, CRUD
    con conteo de publishings; el lápiz del diálogo abre esa página para todo usuario de Gestión).
    Pendiente menor: el conteo no enlaza porque la lista de publishings no tiene filtro por título.
@@ -443,9 +445,12 @@ evaluar las reglas por fecha en la primera visita del día de cada usuario (reco
   editoriales con `Editorial.objects.filter(...)` e ignora el prefetch (N+1 en listas); la etiqueta
   `<dt>Publishing</dt>` de `my_comics/edition_detail.html` no está traducida.
 - Admin: dos alias nuevos en el mismo guardado que se normalizan igual (o que la intercalación de
-  MySQL considera iguales) dan un `IntegrityError` (500); añadir un `clean()` al formset del inline
-  que rechace `name_key` repetidos. Renombrar una editorial a uno de sus alias, borrando ese alias en
-  el mismo guardado, requiere dos guardados.
+  MySQL considera iguales) dan un `IntegrityError` (500). Gestión ya lo resuelve
+  (`BaseEditorialAliasFormSet.clean` rechaza `name_key` repetidos y el `IntegrityError` se muestra como
+  error del formulario); el inline del admin (`EditorialAliasInline`) podría usar ese mismo formset.
+  En ambos, renombrar una editorial a uno de sus alias borrando ese alias en el mismo guardado requiere
+  dos guardados, y borrar un alias y escribirlo de nuevo en una fila nueva del mismo guardado se
+  rechaza como alias ya usado.
 - Un artista creado con el "+" del selector no se refleja en el resumen de la importación (sigue como
   "no encontrado" hasta reimportar); emitir un evento `comi:artists-created` que
   `catalog_import.js` escuche.
