@@ -3546,6 +3546,10 @@ msgid "Print run, when the article is limited."
 msgstr "Tirada, cuando el artículo es limitado."
 
 #: comics/models/collections.py
+msgid "Number or code inside its line, e.g. GX-01."
+msgstr "Número o código dentro de su línea, p. ej. GX-01."
+
+#: comics/models/collections.py
 msgid "Only a sale can have a previous trade."
 msgstr "Solo una venta puede tener una operación anterior."
 
@@ -4518,3 +4522,195 @@ msgstr "Buscas %(hunted)s de %(missing)s"
 #: comics/forms/catalog.py
 msgid "Series type"
 msgstr "Tipo de serie"
+
+#: comics/models/collections.py
+msgid "A code needs a line: choose the line or leave the code empty."
+msgstr "Un código necesita una línea: elige la línea o deja el código vacío."
+
+#: comics/forms/collectables.py
+msgid "This brand already has a line with that name."
+msgstr "Esta marca ya tiene una línea con ese nombre."
+
+#: comics/forms/collectables.py
+msgid "A brand with that name already exists."
+msgstr "Ya existe una marca con ese nombre."
+
+#: comics/forms/collectables.py
+msgid "Brand"
+msgstr "Marca"
+
+#: comics/forms/collectables.py
+msgid "Line"
+msgstr "Línea"
+
+#: comics/forms/collectables.py
+msgid "Code"
+msgstr "Código"
+
+#: comics/forms/collectables.py
+msgid "No line"
+msgstr "Sin línea"
+
+#: comics/views/manage_collectables.py
+#, python-format
+msgid "Brand created: %(brand)s"
+msgstr "Marca creada: %(brand)s"
+
+#: comics/views/manage_collectables.py
+#, python-format
+msgid "Brand saved: %(brand)s"
+msgstr "Marca guardada: %(brand)s"
+
+#: comics/views/manage_collectables.py
+#, python-format
+msgid "Brand deleted: %(brand)s"
+msgstr "Marca eliminada: %(brand)s"
+
+#: comics/views/manage_collectables.py
+#, python-format
+msgid "Line created: %(line)s"
+msgstr "Línea creada: %(line)s"
+
+#: comics/views/manage_collectables.py
+#, python-format
+msgid "Line saved: %(line)s"
+msgstr "Línea guardada: %(line)s"
+
+#: comics/views/manage_collectables.py
+#, python-format
+msgid "Line deleted: %(line)s"
+msgstr "Línea eliminada: %(line)s"
+
+#: comics/templates/manage/base_manage.html
+msgid "Brands"
+msgstr "Marcas"
+
+#: comics/templates/manage/base_manage.html
+msgid "Lines"
+msgstr "Líneas"
+
+#: comics/templates/manage/brand_list.html
+msgid "New brand"
+msgstr "Nueva marca"
+
+#: comics/templates/manage/brand_list.html
+msgid "Search name"
+msgstr "Buscar nombre"
+
+#: comics/templates/manage/brand_list.html
+msgid "No brands match these filters."
+msgstr "Ninguna marca coincide con estos filtros."
+
+#: comics/templates/manage/brand_list.html
+msgid "See its lines"
+msgstr "Ver sus líneas"
+
+#: comics/templates/manage/brand_list.html
+msgid "Delete brand?"
+msgstr "¿Eliminar marca?"
+
+#: comics/templates/manage/brand_form.html
+msgid "Back to brands"
+msgstr "Volver a marcas"
+
+#: comics/templates/manage/brand_form.html
+msgid "Edit brand"
+msgstr "Editar marca"
+
+#: comics/templates/manage/brand_form.html
+msgid "New line"
+msgstr "Nueva línea"
+
+#: comics/templates/manage/product_line_list.html
+msgid "Search line or brand"
+msgstr "Buscar línea o marca"
+
+#: comics/templates/manage/product_line_list.html
+msgid "No lines match these filters."
+msgstr "Ninguna línea coincide con estos filtros."
+
+#: comics/templates/manage/product_line_list.html
+msgid "See its articles"
+msgstr "Ver sus artículos"
+
+#: comics/templates/manage/product_line_list.html
+msgid "Delete line?"
+msgstr "¿Eliminar línea?"
+
+#: comics/templates/manage/product_line_form.html
+msgid "Back to lines"
+msgstr "Volver a líneas"
+
+#: comics/templates/manage/product_line_form.html
+msgid "Edit line"
+msgstr "Editar línea"
+
+#: comics/templates/manage/article_list.html
+msgctxt "lines"
+msgid "All"
+msgstr "Todas"
+
+#: comics/templates/manage/product_line_list.html
+msgctxt "brands"
+msgid "All"
+msgstr "Todas"
+
+#: comics/templates/manage/brand_list.html
+#, python-format
+msgid "%(counter)s brand"
+msgid_plural "%(counter)s brands"
+msgstr[0] "%(counter)s marca"
+msgstr[1] "%(counter)s marcas"
+
+#: comics/templates/manage/brand_list.html
+#, python-format
+msgid "%(counter)s line"
+msgid_plural "%(counter)s lines"
+msgstr[0] "%(counter)s línea"
+msgstr[1] "%(counter)s líneas"
+
+#: comics/views/manage_collectables.py
+#, python-format
+msgid "“%(name)s” cannot be deleted: it has %(count)d line."
+msgid_plural "“%(name)s” cannot be deleted: it has %(count)d lines."
+msgstr[0] "“%(name)s” no se puede eliminar: tiene %(count)d línea."
+msgstr[1] "“%(name)s” no se puede eliminar: tiene %(count)d líneas."
+
+#: comics/views/manage_collectables.py
+#, python-format
+msgid "“%(name)s” cannot be deleted: %(count)d article belongs to it."
+msgid_plural "“%(name)s” cannot be deleted: %(count)d articles belong to it."
+msgstr[0] "“%(name)s” no se puede eliminar: tiene %(count)d artículo."
+msgstr[1] "“%(name)s” no se puede eliminar: tiene %(count)d artículos."
+
+#: comics/templates/collectables/line_list.html
+msgid "All brands"
+msgstr "Todas las marcas"
+
+#: comics/templates/collectables/line_list.html
+msgid "There are no lines with articles yet."
+msgstr "Todavía no hay líneas con artículos."
+
+#: comics/templates/collectables/line_detail.html
+#: comics/templates/collectables/line_list.html
+#, python-format
+msgid "You have %(owned)s of %(total)s"
+msgstr "Tienes %(owned)s de %(total)s"
+
+#: comics/templates/collectables/line_detail.html
+msgid "This line has no articles yet."
+msgstr "Esta línea todavía no tiene artículos."
+
+#: comics/templates/manage/brand_list.html
+#, python-format
+msgid "It has %(counter)s line: delete it or move it to another brand first."
+msgid_plural "It has %(counter)s lines: delete them or move them to another brand first."
+msgstr[0] "Tiene %(counter)s línea: elimínala o muévela a otra marca primero."
+msgstr[1] "Tiene %(counter)s líneas: elimínalas o muévelas a otra marca primero."
+
+#: comics/templates/manage/product_line_list.html
+#, python-format
+msgid "%(counter)s article belongs to it: move it to another line first."
+msgid_plural "%(counter)s articles belong to it: move them to another line first."
+msgstr[0] "Tiene %(counter)s artículo: muévelo a otra línea primero."
+msgstr[1] "Tiene %(counter)s artículos: muévelos a otra línea primero."

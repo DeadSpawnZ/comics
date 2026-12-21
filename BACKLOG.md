@@ -13,6 +13,21 @@ base real). Quitar el punto de este archivo en el mismo commit que lo resuelve.
 
 ## Primera tarea de la próxima sesión
 
+### Probar en el navegador las líneas de collectables (marca → línea)
+
+Rama `feat/collectable-lines` (sale de `feat/collection-search`: fusionar primero ese PR), 2026-12-16,
+commiteado. Tres tareas, todas APPROVED en 1 ronda: 1 modelos `Brand` y `ProductLine`, `Article.line`
+(opcional, PROTECT) y `Article.code` (opcional; `Article.clean()` exige línea si hay código), migración
+`0125_article_product_lines` (solo añade) y admin; 2 Gestión → Marcas y Líneas (lista, alta, edición,
+borrado bloqueado si tiene líneas o artículos), línea y código en el formulario y la lista de artículos
+de Gestión con filtro por línea; 3 Collectables: filtro por línea (y por marca, desde las páginas de
+líneas) en Colección y Artículos, página Líneas con "tienes X de Y" agrupada por marca, detalle de
+línea con cuadrícula (lo que no tienes al 50 %), línea y código en el detalle del artículo. Suite en
+MySQL: 1407 tests OK; Ruff limpio. `0125` aplicada en la base real el 2026-12-16 (copia previa en
+`backups/comic-pre-0125-20261216_212232.sql`; ensayada antes en `comic_refactor`: aplicar con un artículo
+en una línea, revertir con esos datos, aplicar). Falta **ver las páginas en el navegador** (nadie las
+ha visto) y dar de alta las primeras marcas y líneas.
+
 ### Probar en el navegador: filtros arriba en Colección (comics y collectables)
 
 Rama `feat/collection-search` (2026-12-16), sin commit. Mis comics → Colección: 32 piezas por página
@@ -333,6 +348,19 @@ evaluar las reglas por fecha en la primera visita del día de cada usuario (reco
 `scheduler` en `docker-compose`. Al hacerlo, actualizar la sección "Logros" de `PRODUCT.md`.
 
 ## Deuda técnica
+
+### Líneas de collectables (menores de revisión)
+- El detalle de línea ordena por `code` como texto: los artículos sin código salen primero y "GX-10"
+  va antes que "GX-2". Orden natural o una clave de orden si molesta.
+- `line_list` (`comics/views/collectables.py`) no valida `?brand=`: un id inexistente muestra "aún no
+  hay líneas" con "Todas las marcas"; ignorarlo como hace `_filter_context`.
+- Con el filtro de marca activo, el selector de línea sigue ofreciendo las líneas de todas las marcas
+  (elegir otra da una cuadrícula vacía); limitar `line_options` a la marca elegida.
+- Los botones de borrar de `manage/brand_form.html` y `product_line_form.html` no llevan
+  `data-delete-blocked` (las listas sí); el servidor igual rechaza el borrado.
+- `brand_form` / `product_line_form` / `article_form` (y sus `*_delete`) repiten el bloque guardar →
+  historial → mensaje → redirección; extraer helpers en `views/utils.py`.
+- La búsqueda de artículos de Gestión no mira `code` (la del admin sí).
 
 ### Historial (de la revisión de la tarea 1)
 - Revertir una edición puede restaurar un issue borrado; si uno de los creadores de ese issue ya no

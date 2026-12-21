@@ -1,0 +1,70 @@
+{% extends 'manage/base_manage.html' %}
+{% load i18n %}
+
+{% block breadcrumb %}
+<a href="{{ back_url }}">{% translate "Brands" %}</a>
+<span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+<span class="is-current">{% if brand %}{{ title }}{% else %}{% translate "New brand" %}{% endif %}</span>
+{% endblock %}
+
+{% block manage_content %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ back_url }}">
+  <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+    <div class="d-flex align-items-center gap-2">
+      <a class="md-icon-btn" href="{{ back_url }}" aria-label="{% translate 'Back to brands' %}" title="{% translate 'Back to brands' %}">
+        <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+      </a>
+      <h1 class="md-headline-small mb-0">{% if brand %}{% translate "Edit brand" %}{% else %}{% translate "New brand" %}{% endif %}</h1>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      {% if brand %}
+        <button type="button" class="md-btn md-btn--danger-outlined" data-bs-toggle="modal" data-bs-target="#deleteDialog"
+                data-delete-url="{% url 'manage_brand_delete' brand.pk %}" data-delete-name="{{ title }}">
+          <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+          {% translate "Delete" %}
+        </button>
+      {% endif %}
+      <button type="submit" name="save_continue" class="md-btn md-btn--tonal">{% if brand %}{% translate "Update and continue editing" %}{% else %}{% translate "Save and continue editing" %}{% endif %}</button>
+      <button type="submit" class="md-btn md-btn--filled">
+        <span class="material-symbols-outlined" aria-hidden="true">{% if brand %}sync{% else %}save{% endif %}</span>
+        {% if brand %}{% translate "Update" context "save button" %}{% else %}{% translate "Save" %}{% endif %}
+      </button>
+    </div>
+  </div>
+
+  {% if form.errors %}
+    <div class="editor-errors mb-3" role="alert">
+      <span class="material-symbols-outlined" aria-hidden="true">error</span>
+      <ul>
+        {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+        {% if not form.non_field_errors %}<li>{% translate "Check the highlighted fields." %}</li>{% endif %}
+      </ul>
+    </div>
+  {% endif %}
+
+  <div class="md-surface-card">
+    <h2 class="md-title-medium mb-3">{% translate "Brand" %}</h2>
+    <div class="row g-3">
+      <div class="col-12 col-md-8">{% include 'manage/includes/field.html' with field=form.name %}</div>
+    </div>
+    {% if brand %}
+      <div class="d-flex align-items-center gap-3 flex-wrap mt-3">
+        <a class="md-body-medium" href="{% url 'manage_product_lines' %}?brand={{ brand.pk }}">
+          {% blocktranslate count counter=line_count %}{{ counter }} line{% plural %}{{ counter }} lines{% endblocktranslate %}
+        </a>
+        <a class="md-btn md-btn--outlined" href="{% url 'manage_product_line_new' %}?brand={{ brand.pk }}&amp;next={{ request.get_full_path|urlencode }}">
+          <span class="material-symbols-outlined" aria-hidden="true">add</span>
+          {% translate "New line" %}
+        </a>
+      </div>
+    {% endif %}
+  </div>
+</form>
+
+{% if brand %}
+  {% translate "Delete brand?" as delete_title %}
+  {% include 'manage/includes/delete_dialog.html' with delete_next=back_url delete_title=delete_title %}
+{% endif %}
+{% endblock %}

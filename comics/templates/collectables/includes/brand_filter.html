@@ -1,0 +1,13 @@
+{% load i18n %}
+{% comment %}
+  The brand filter of the Collectables pages, inside their filter form. It has no select (the Lines
+  pages link to it): a hidden field keeps it when another filter changes, and a chip names the brand.
+  Params: selected_brand (a Brand, or None).
+{% endcomment %}
+{% if selected_brand %}
+  <input type="hidden" name="brand" value="{{ selected_brand.pk }}">
+  <span class="md-assist-chip" title="{% translate 'Brand' %}">
+    <span class="material-symbols-outlined" aria-hidden="true">sell</span>
+    {{ selected_brand.name }}
+  </span>
+{% endif %}

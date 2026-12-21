@@ -39,8 +39,12 @@
               <label for="filter-category">{% translate "Category" %}</label>
             </div>
           </div>
-          {% if query or selected_category %}
-            <a class="md-btn md-btn--text" href="{% querystring q=None category=None page=None %}">{% translate "Clear" %}</a>
+          <div class="collection-filter">
+            {% include 'collectables/includes/line_select.html' %}
+          </div>
+          {% include 'collectables/includes/brand_filter.html' %}
+          {% if query or selected_category or selected_line or selected_brand %}
+            <a class="md-btn md-btn--text" href="{% querystring q=None category=None line=None brand=None page=None %}">{% translate "Clear" %}</a>
           {% endif %}
         </form>
         {% include 'includes/letter_chips.html' %}
@@ -67,7 +71,7 @@
               {% endif %}
 
               <div class="overlay-info">
-                <div class="fw-bold">{{ piece.article.name }}</div>
+                <div class="fw-bold">{{ piece.article.name }}{% if piece.article.code %} <span class="fw-normal">· {{ piece.article.code }}</span>{% endif %}</div>
                 <small>{{ piece.article.get_category_display }} · ${{ piece.amount }} MXN</small>
               </div>
             </div>

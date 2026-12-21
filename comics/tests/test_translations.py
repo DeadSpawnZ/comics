@@ -462,6 +462,43 @@ NEW_TRANSLATIONS = {
     "Article created: %(article)s": "Artículo creado: %(article)s",
     "Article saved: %(article)s": "Artículo guardado: %(article)s",
     "Article deleted: %(article)s": "Artículo eliminado: %(article)s",
+    # Product lines of a brand (Article.line / Article.code).
+    "Number or code inside its line, e.g. GX-01.": "Número o código dentro de su línea, p. ej. GX-01.",
+    # Gestión of brands and product lines.
+    "A code needs a line: choose the line or leave the code empty.": "Un código necesita una línea: elige la línea o deja el código vacío.",
+    "This brand already has a line with that name.": "Esta marca ya tiene una línea con ese nombre.",
+    "A brand with that name already exists.": "Ya existe una marca con ese nombre.",
+    "Brand": "Marca",
+    "Line": "Línea",
+    "Code": "Código",
+    "No line": "Sin línea",
+    "Brand created: %(brand)s": "Marca creada: %(brand)s",
+    "Brand saved: %(brand)s": "Marca guardada: %(brand)s",
+    "Brand deleted: %(brand)s": "Marca eliminada: %(brand)s",
+    "Line created: %(line)s": "Línea creada: %(line)s",
+    "Line saved: %(line)s": "Línea guardada: %(line)s",
+    "Line deleted: %(line)s": "Línea eliminada: %(line)s",
+    "Brands": "Marcas",
+    "Lines": "Líneas",
+    "New brand": "Nueva marca",
+    "Search name": "Buscar nombre",
+    "No brands match these filters.": "Ninguna marca coincide con estos filtros.",
+    "See its lines": "Ver sus líneas",
+    "Delete brand?": "¿Eliminar marca?",
+    "Back to brands": "Volver a marcas",
+    "Edit brand": "Editar marca",
+    "New line": "Nueva línea",
+    "Search line or brand": "Buscar línea o marca",
+    "No lines match these filters.": "Ninguna línea coincide con estos filtros.",
+    "See its articles": "Ver sus artículos",
+    "Delete line?": "¿Eliminar línea?",
+    "Back to lines": "Volver a líneas",
+    "Edit line": "Editar línea",
+    # Collectables: product lines with the user's progress.
+    "All brands": "Todas las marcas",
+    "There are no lines with articles yet.": "Todavía no hay líneas con artículos.",
+    "You have %(owned)s of %(total)s": "Tienes %(owned)s de %(total)s",
+    "This line has no articles yet.": "Esta línea todavía no tiene artículos.",
     # Linking a MyComicShop cover to an existing edition (catalog_mycomicshop_link).
     "Choose the edition to link.": "Elige la edición que quieres vincular.",
     "The MyComicShop cover is missing.": "Falta la portada de MyComicShop.",
@@ -826,6 +863,37 @@ NEW_PLURALS = {
         "“%(name)s” no se puede eliminar: tiene %(count)d pieza registrada.",
         "“%(name)s” no se puede eliminar: tiene %(count)d piezas registradas.",
     ),
+    ("%(counter)s brand", "%(counter)s brands"): ("%(counter)s marca", "%(counter)s marcas"),
+    ("%(counter)s line", "%(counter)s lines"): ("%(counter)s línea", "%(counter)s líneas"),
+    (
+        "“%(name)s” cannot be deleted: it has %(count)d line.",
+        "“%(name)s” cannot be deleted: it has %(count)d lines.",
+    ): (
+        "“%(name)s” no se puede eliminar: tiene %(count)d línea.",
+        "“%(name)s” no se puede eliminar: tiene %(count)d líneas.",
+    ),
+    (
+        "“%(name)s” cannot be deleted: %(count)d article belongs to it.",
+        "“%(name)s” cannot be deleted: %(count)d articles belong to it.",
+    ): (
+        "“%(name)s” no se puede eliminar: tiene %(count)d artículo.",
+        "“%(name)s” no se puede eliminar: tiene %(count)d artículos.",
+    ),
+    # Why a brand or line of the Gestión lists cannot be deleted (data-delete-blocked).
+    (
+        "It has %(counter)s line: delete it or move it to another brand first.",
+        "It has %(counter)s lines: delete them or move them to another brand first.",
+    ): (
+        "Tiene %(counter)s línea: elimínala o muévela a otra marca primero.",
+        "Tiene %(counter)s líneas: elimínalas o muévelas a otra marca primero.",
+    ),
+    (
+        "%(counter)s article belongs to it: move it to another line first.",
+        "%(counter)s articles belong to it: move them to another line first.",
+    ): (
+        "Tiene %(counter)s artículo: muévelo a otra línea primero.",
+        "Tiene %(counter)s artículos: muévelos a otra línea primero.",
+    ),
     # Reverting an issue's series or number while editions follow it.
     (
         "it changes the series or number, and %(count)d edition that shares them would no longer match "
@@ -895,6 +963,8 @@ NEW_CONTEXT_TRANSLATIONS = {
     ("categories", "All"): "Todas",
     ("article", "Limited to"): "Limitado a",
     ("articles", "All"): "Todos",
+    ("lines", "All"): "Todas",
+    ("brands", "All"): "Todas",
     # MyComicShop import batches.
     ("import batch", "Open"): "Abierto",
     ("import batch", "Closed"): "Cerrado",

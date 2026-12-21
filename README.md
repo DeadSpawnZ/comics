@@ -136,7 +136,7 @@ Cada caja es un módulo de `comics/models/`; una flecha indica que los modelos d
 ```mermaid
 flowchart LR
     catalog["<b>Catálogo</b><br/>Artist, CollectedIssue, Edition, EditionCoverArtist, Editorial, EditorialAlias, Issue, IssueCreator, Publishing, Title"]
-    collections["<b>Colecciones</b><br/>Article, Collectable, Collection, Connecting, ConnectingPiece, Dealer, ReadingArc, ReadingArcEntry, Signature, WantedEdition"]
+    collections["<b>Colecciones</b><br/>Article, Brand, Collectable, Collection, Connecting, ConnectingPiece, Dealer, ProductLine, ReadingArc, ReadingArcEntry, Signature, WantedEdition"]
     change_requests["<b>Solicitudes de cambio</b><br/>ChangeRequest"]
     imports["<b>Lotes de importación</b><br/>ImportBatch, ImportBatchNumber, ImportBatchRow"]
     achievements["<b>Logros</b><br/>Achievement, AchievementCategory, AchievementTier, UserAchievement"]
@@ -310,6 +310,16 @@ erDiagram
         PositiveSmallIntegerField row
         PositiveSmallIntegerField column
     }
+    Brand {
+        BigAutoField id PK
+        CharField name UK
+    }
+    ProductLine {
+        BigAutoField id PK
+        ForeignKey brand FK
+        CharField name
+        TextField description
+    }
     Article {
         BigAutoField id PK
         CharField name
@@ -317,6 +327,8 @@ erDiagram
         CharField category
         PositiveIntegerField limited_to "null"
         ImageField image "null"
+        ForeignKey line FK "null"
+        CharField code
     }
     Collectable {
         BigAutoField id PK
@@ -348,6 +360,8 @@ erDiagram
     Issue ||--o{ ReadingArcEntry : "issue"
     Connecting ||--o{ ConnectingPiece : "connecting"
     Edition ||--o{ ConnectingPiece : "edition"
+    Brand ||--o{ ProductLine : "brand"
+    ProductLine |o--o{ Article : "line"
     User ||--o{ Collectable : "collector"
     Article ||--o{ Collectable : "article"
     Dealer |o--o{ Collectable : "participant"

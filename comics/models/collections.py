@@ -461,6 +461,63 @@ class ConnectingPiece(Model):
             raise ValidationError(errors)
 
 
+class Brand(Model):
+    """A maker of collectables (Bandai, Hot Toys, Funko...), the owner of product lines."""
+
+    name = CharField(max_length=60, unique=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class ProductLineQuerySet(QuerySet):
+    """Product lines (ProductLine)."""
+
+    def with_progress(self, user: User) -> Self:
+        """Annotate `article_count` (articles in the line) and `owned_count` (distinct articles of the
+        line `user` currently owns, by the rule of TradeQuerySet.owned_by: several pieces of the same
+        article count once). One query, whatever the number of lines."""
+        owned_articles = Collectable.objects.owned_by(user).values("article_id")
+        return self.annotate(
+            article_count=Count("articles", distinct=True),
+            owned_count=Count("articles", filter=Q(articles__in=owned_articles), distinct=True),
+        )
+
+
+class ProductLine(Model):
+    """A collection of articles of one brand (a figure line, a print series). Unlike a Connecting it
+    has no grid: an article simply belongs to it, optionally with its code inside the line."""
+
+    # PROTECT: a brand cannot be deleted while it still has lines.
+    brand = ForeignKey(Brand, on_delete=PROTECT, related_name="lines")
+    name = CharField(max_length=100)
+    description = TextField(max_length=500, blank=True)
+
+    objects = ProductLineQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["brand__name", "name"]
+        constraints = [
+            UniqueConstraint(fields=["brand", "name"], name="unique_product_line_brand_name"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.brand} · {self.name}"
+
+
+class ArticleQuerySet(QuerySet):
+    """Articles of the shared catalogue (Article)."""
+
+    def with_owned_flag(self, user: User) -> Self:
+        """Annotate `is_owned`: whether `user` currently owns a piece of the article (the rule of
+        TradeQuerySet.owned_by), as a subquery of the same query."""
+        owned = Collectable.objects.owned_by(user).filter(article=OuterRef("pk"))
+        return self.annotate(is_owned=Exists(owned))
+
+
 class Article(Model):
     """A collectable object of the shared catalogue (figure, print, pin...), the way Edition is for
     comics; what each collector bought or sold of it is a Collectable."""
@@ -485,6 +542,11 @@ class Article(Model):
         help_text=_("Print run, when the article is limited."),
     )
     image = ImageField(upload_to="articles/", null=True, blank=True)
+    # PROTECT: a line cannot be deleted while articles belong to it.
+    line = ForeignKey(ProductLine, on_delete=PROTECT, null=True, blank=True, related_name="articles")
+    code = CharField(max_length=20, blank=True, help_text=_("Number or code inside its line, e.g. GX-01."))
+
+    objects = ArticleQuerySet.as_manager()
 
     class Meta:
         ordering = ["name"]
@@ -496,6 +558,12 @@ class Article(Model):
         self.process_image()
 
         super().save(*args, **kwargs)
+
+    def clean(self) -> None:
+        # The code is the article's number inside its line: without a line it means nothing. Shared by
+        # the admin and the Gestión form (both edit `line` and `code`).
+        if self.code and self.line_id is None:
+            raise ValidationError({"code": _("A code needs a line: choose the line or leave the code empty.")})
 
     def process_image(self) -> None:
         """Convert a newly uploaded image to JPEG. An image that did not change was already converted
