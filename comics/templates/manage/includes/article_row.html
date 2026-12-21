@@ -1,5 +1,5 @@
 {% load i18n %}
-{# One row of the Gestión article list. Needs `article` (with piece_count). #}
+{# One row of the Gestión article list. Needs `article` (with piece_count and line__brand). #}
 <li class="manage-row">
   <div class="manage-row__thumb">
     {% if article.image %}
@@ -15,6 +15,11 @@
     <div class="md-body-medium">
       {{ article.get_category_display }}{% if article.limited_to %} · {% blocktranslate with count=article.limited_to %}Limited to {{ count }}{% endblocktranslate %}{% endif %}
     </div>
+    {% if article.line or article.code %}
+      <div class="md-body-medium">
+        {% if article.line %}{{ article.line }}{% endif %}{% if article.line and article.code %} · {% endif %}{% if article.code %}{{ article.code }}{% endif %}
+      </div>
+    {% endif %}
   </div>
   <div class="manage-row__chips">
     <a class="md-assist-chip text-decoration-none{% if article.piece_count %} md-assist-chip--primary{% endif %}"

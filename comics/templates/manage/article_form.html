@@ -55,6 +55,11 @@
             {% include 'manage/includes/field.html' with field=form.limited_to %}
             <div class="md-body-medium mt-1">{{ form.limited_to.help_text }}</div>
           </div>
+          <div class="col-12 col-md-8">{% include 'manage/includes/field.html' with field=form.line %}</div>
+          <div class="col-12 col-md-4">
+            {% include 'manage/includes/field.html' with field=form.code %}
+            <div class="md-body-medium mt-1">{{ form.code.help_text }}</div>
+          </div>
           <div class="col-12">{% include 'manage/includes/field.html' with field=form.description %}</div>
         </div>
         {% if article %}

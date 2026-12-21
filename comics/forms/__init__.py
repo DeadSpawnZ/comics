@@ -82,11 +82,15 @@ from .catalog import (
 from .change_requests import EditionProposalForm, IssueProposalForm, ProposalForm, ReviewNoteForm
 from .collectables import (
     DUPLICATE_COLLECTABLE,
+    DUPLICATE_PRODUCT_LINE,
     ArticleManageForm,
+    BrandForm,
     CollectableEntryForm,
+    ProductLineForm,
     article_choices,
     article_images,
     available_collectable_purchases,
+    product_line_choices,
 )
 from .collections import (
     CollectionEntryForm,
@@ -156,11 +160,15 @@ __all__ = [
     "recent_publishings",
     # collectables
     "DUPLICATE_COLLECTABLE",
+    "DUPLICATE_PRODUCT_LINE",
     "ArticleManageForm",
+    "BrandForm",
     "CollectableEntryForm",
+    "ProductLineForm",
     "article_choices",
     "article_images",
     "available_collectable_purchases",
+    "product_line_choices",
     # change_requests
     "EditionProposalForm",
     "IssueProposalForm",

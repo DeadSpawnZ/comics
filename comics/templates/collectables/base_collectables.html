@@ -24,6 +24,15 @@
           {% translate "Articles" %}
         </a>
       </li>
+      <li>
+        {# Exact names: a substring check like the one above would also match unrelated pages. #}
+        <a class="md-side-nav__link {% if url_name == 'collectables_lines' or url_name == 'collectables_line_detail' %}is-active{% endif %}"
+           {% if url_name == 'collectables_lines' or url_name == 'collectables_line_detail' %}aria-current="page"{% endif %}
+           href="{% url 'collectables_lines' %}">
+          <span class="material-symbols-outlined" aria-hidden="true">view_list</span>
+          {% translate "Lines" %}
+        </a>
+      </li>
     </ul>
   </nav>
   {% block side_panels %}{% endblock %}

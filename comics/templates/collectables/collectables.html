@@ -3,53 +3,6 @@
 
 {% block breadcrumb %}<span class="is-current">{% translate "Collection" %}</span>{% endblock %}
 
-{% block side_panels %}
-      <!-- FILTERS -->
-      <button
-        class="md-btn md-btn--tonal w-100 d-lg-none"
-        type="button"
-        data-bs-toggle="collapse"
-        data-bs-target="#filtersPanel"
-        aria-expanded="false"
-        aria-controls="filtersPanel"
-      >
-        <span class="material-symbols-outlined" aria-hidden="true">filter_list</span>
-        {% translate "Filters" %}
-      </button>
-
-      <div class="filters-panel collapse d-lg-block" id="filtersPanel">
-        <div class="md-surface-card">
-          <h2 class="md-title-medium mb-3 d-flex align-items-center gap-2">
-            <span class="material-symbols-outlined" aria-hidden="true">tune</span>
-            {% translate "Filters" %}
-          </h2>
-
-          <form method="get" class="mb-4 d-flex flex-column gap-3" role="search">
-            <input type="hidden" name="letter" value="{{ selected_letter }}">
-            <div class="form-floating md-field">
-              <input type="search" class="form-control" id="filter-q" name="q" value="{{ query }}" placeholder="{% translate 'Search' %}">
-              <label for="filter-q">{% translate "Search name or description" %}</label>
-            </div>
-            <div class="form-floating md-field">
-              <select name="category" id="filter-category" class="form-select" onchange="this.form.submit()">
-                <option value="">{% translate "All" context "categories" %}</option>
-                {% for value, label in category_choices %}
-                  <option value="{{ value }}" {% if value == selected_category %}selected{% endif %}>{{ label }}</option>
-                {% endfor %}
-              </select>
-              <label for="filter-category">{% translate "Category" %}</label>
-            </div>
-            {% if query or selected_category %}
-              <a class="md-btn md-btn--text align-self-start" href="{% querystring q=None category=None page=None %}">{% translate "Clear" %}</a>
-            {% endif %}
-          </form>
-
-          <div class="md-section-label">{% translate "Letter" %}</div>
-          {% include 'includes/letter_chips.html' %}
-        </div>
-      </div>
-{% endblock %}
-
 {% block collectables_content %}
     <!-- CONTENT -->
     <div>
@@ -62,6 +15,39 @@
           <span class="material-symbols-outlined" aria-hidden="true">add</span>
           {% translate "New piece" %}
         </a>
+      </div>
+
+      <div class="collection-browse mb-3">
+        <form method="get" class="collection-toolbar" role="search">
+          <input type="hidden" name="letter" value="{{ selected_letter }}">
+          <div class="form-floating md-field flex-grow-1">
+            <input type="search" class="form-control" id="filter-q" name="q" value="{{ query }}" placeholder="{% translate 'Search' %}">
+            <label for="filter-q">{% translate "Search name or description" %}</label>
+          </div>
+          <button type="submit" class="md-btn md-btn--tonal">
+            <span class="material-symbols-outlined" aria-hidden="true">search</span>
+            {% translate "Search" %}
+          </button>
+          <div class="collection-filter">
+            <div class="form-floating md-field">
+              <select name="category" id="filter-category" class="form-select" onchange="this.form.submit()">
+                <option value="">{% translate "All" context "categories" %}</option>
+                {% for value, label in category_choices %}
+                  <option value="{{ value }}" {% if value == selected_category %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              <label for="filter-category">{% translate "Category" %}</label>
+            </div>
+          </div>
+          <div class="collection-filter">
+            {% include 'collectables/includes/line_select.html' %}
+          </div>
+          {% include 'collectables/includes/brand_filter.html' %}
+          {% if query or selected_category or selected_line or selected_brand %}
+            <a class="md-btn md-btn--text" href="{% querystring q=None category=None line=None brand=None page=None %}">{% translate "Clear" %}</a>
+          {% endif %}
+        </form>
+        {% include 'includes/letter_chips.html' %}
       </div>
 
       {% if not page_obj.object_list %}
@@ -85,7 +71,7 @@
               {% endif %}
 
               <div class="overlay-info">
-                <div class="fw-bold">{{ piece.article.name }}</div>
+                <div class="fw-bold">{{ piece.article.name }}{% if piece.article.code %} <span class="fw-normal">· {{ piece.article.code }}</span>{% endif %}</div>
                 <small>{{ piece.article.get_category_display }} · ${{ piece.amount }} MXN</small>
               </div>
             </div>

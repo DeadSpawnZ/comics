@@ -1,0 +1,75 @@
+{% extends 'collectables/base_collectables.html' %}
+{% load i18n %}
+
+{% block breadcrumb %}
+<a href="{% url 'collectables_lines' %}">{% translate "Lines" %}</a>
+<span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+<span class="is-current">{{ line }}</span>
+{% endblock %}
+
+{% block collectables_content %}
+<div class="d-flex align-items-center gap-2 mb-3">
+  <a class="md-icon-btn" href="{% url 'collectables_lines' %}" aria-label="{% translate 'Back to lines' %}" title="{% translate 'Back to lines' %}">
+    <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+  </a>
+  <div>
+    <h1 class="md-headline-small mb-0">{{ line.name }}</h1>
+    <a class="md-body-medium" href="{% url 'collectables_lines' %}?brand={{ line.brand_id }}">{{ line.brand.name }}</a>
+  </div>
+</div>
+
+{% widthratio owned total 100 as percent %}
+<div class="md-surface-card mb-3">
+  {% if line.description %}<p class="md-body-medium">{{ line.description|linebreaksbr }}</p>{% endif %}
+  <div class="d-flex align-items-baseline justify-content-between flex-wrap gap-2 mb-2">
+    <span class="md-title-medium">{% blocktranslate with owned=owned total=total %}You have {{ owned }} of {{ total }}{% endblocktranslate %}</span>
+    <span class="md-body-medium">{{ percent }}%</span>
+  </div>
+  <div class="md-progress" role="progressbar" aria-valuenow="{{ percent }}" aria-valuemin="0" aria-valuemax="100"
+       aria-label="{% translate 'Progress' %}">
+    <div class="md-progress__bar" style="width: {{ percent }}%"></div>
+  </div>
+</div>
+
+{% if not articles %}
+  <div class="md-surface-card text-center py-5">
+    <span class="material-symbols-outlined d-block mb-2 empty-state-icon" aria-hidden="true">toys</span>
+    <p class="md-body-medium mb-0">{% translate "This line has no articles yet." %}</p>
+  </div>
+{% endif %}
+
+{% comment %}
+  The Collection card look; an article the user does not own is faded like the editions of the Hunt
+  page (hunt-card), and an owned one carries the "You own it" marker.
+{% endcomment %}
+<div class="row g-3">
+  {% for article in articles %}
+  <div class="col-12 col-sm-6 col-lg-4 col-xxl-3">
+    <a class="md-card hunt-card text-decoration-none{% if article.is_owned %} is-owned{% endif %}"
+       href="{% url 'collectables_article_detail' article.pk %}?next={{ request.get_full_path|urlencode }}">
+      <span class="card-img-container card-img-container--landscape">
+        {% if article.image %}
+          <img src="{{ article.image.url }}" class="comic-img" alt="{{ article.name }}" loading="lazy">
+        {% else %}
+          <span class="comic-img img-placeholder">
+            <span class="material-symbols-outlined" aria-hidden="true">image</span>
+          </span>
+        {% endif %}
+
+        <span class="overlay-info">
+          <span class="fw-bold">{{ article.name }}</span>
+          {% if article.code %}<small>{{ article.code }}</small>{% endif %}
+        </span>
+
+        {% if article.is_owned %}
+          <span class="hunt-card__owned">
+            <span class="material-symbols-outlined trophy-icon" aria-hidden="true">emoji_events</span>
+            {% translate "You own it" %}
+          </span>
+        {% endif %}
+      </span>
+    </a>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

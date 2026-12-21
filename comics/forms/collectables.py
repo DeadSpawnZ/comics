@@ -1,5 +1,5 @@
-"""Collectables: the article catalogue (Article, edited in Gestión) and a collector's purchases and
-sales of its articles (Collectable)."""
+"""Collectables: the article catalogue (Article, with its brands and product lines, edited in Gestión)
+and a collector's purchases and sales of its articles (Collectable)."""
 
 from __future__ import annotations
 
@@ -13,11 +13,54 @@ from django.db.models import QuerySet
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import pgettext_lazy
 
-from ..models import Article, Collectable, Dealer
-from .base import LimitedImageField, MaterialFieldsMixin
+from ..models import Article, Brand, Collectable, Dealer, ProductLine
+from .base import LimitedImageField, MaterialFieldsMixin, UniqueNameMixin
 from .collections import CurrentValuesMixin, purchase_label
 
 DUPLICATE_COLLECTABLE = _("That piece is already registered (same article, date, amount, type and participant).")
+DUPLICATE_PRODUCT_LINE = _("This brand already has a line with that name.")
+
+
+class BrandForm(UniqueNameMixin, MaterialFieldsMixin, forms.ModelForm):
+    """A brand of collectables, edited in Gestión. The name is unique ignoring case (UniqueNameMixin)."""
+
+    duplicate_message = _("A brand with that name already exists.")
+
+    class Meta:
+        model = Brand
+        fields = ["name"]
+        labels = {"name": _("Name")}
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.style_fields()
+
+
+class ProductLineForm(MaterialFieldsMixin, forms.ModelForm):
+    """A product line of a brand, edited in Gestión. Its name is unique within the brand, compared
+    ignoring case like MySQL's collation does, so a duplicate is a form error instead of an
+    IntegrityError."""
+
+    class Meta:
+        model = ProductLine
+        fields = ["brand", "name", "description"]
+        labels = {"brand": _("Brand"), "name": _("Name"), "description": _("Description")}
+        widgets = {"description": forms.Textarea(attrs={"rows": 4})}
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.fields["brand"].queryset = Brand.objects.order_by("name")
+        self.style_fields()
+        self.fields["description"].widget.attrs["style"] = "height: 120px"
+
+    def clean(self) -> dict[str, Any]:
+        cleaned = super().clean()
+        brand, name = cleaned.get("brand"), cleaned.get("name")
+        if brand and name:
+            others = ProductLine.objects.filter(brand=brand, name__iexact=name).exclude(pk=self.instance.pk)
+            if others.exists():
+                self.add_error("name", ValidationError(DUPLICATE_PRODUCT_LINE, code="unique"))
+        return cleaned
 
 
 class ArticleManageForm(MaterialFieldsMixin, forms.ModelForm):
@@ -32,17 +75,21 @@ class ArticleManageForm(MaterialFieldsMixin, forms.ModelForm):
 
     class Meta:
         model = Article
-        fields = ["name", "category", "limited_to", "description", "image"]
+        fields = ["name", "category", "limited_to", "line", "code", "description", "image"]
         labels = {
             "name": _("Name"),
             "category": _("Category"),
             "limited_to": pgettext_lazy("article", "Limited to"),
+            "line": _("Line"),
+            "code": _("Code"),
             "description": _("Description"),
         }
         widgets = {"description": forms.Textarea(attrs={"rows": 4})}
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
+        # Rendered from product_line_choices (one query, grouped by brand); the queryset only validates.
+        self.fields["line"].widget.choices = [("", _("No line")), *product_line_choices()]
         self.style_fields()
         self.fields["description"].widget.attrs["style"] = "height: 120px"
 
@@ -54,6 +101,15 @@ def article_choices() -> list[tuple[str, list[tuple[int, str]]]]:
     for article in Article.objects.order_by("name", "pk").only("id", "name", "category"):
         grouped.setdefault(article.category, []).append((article.pk, article.name))
     return [(label, grouped[value]) for value, label in Article.CategoryChoices.choices if grouped[value]]
+
+
+def product_line_choices() -> list[tuple[str, list[tuple[int, str]]]]:
+    """The product lines for a select: grouped by brand (optgroups) and both sorted by name, in one
+    query."""
+    grouped: dict[str, list[tuple[int, str]]] = {}
+    for line in ProductLine.objects.select_related("brand").order_by("brand__name", "name", "pk"):
+        grouped.setdefault(line.brand.name, []).append((line.pk, line.name))
+    return list(grouped.items())
 
 
 def article_images() -> dict[str, str]:
