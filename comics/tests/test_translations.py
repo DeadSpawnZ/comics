@@ -963,6 +963,7 @@ NEW_JS_PLURALS = {
 }
 
 NEW_CONTEXT_TRANSLATIONS = {
+    ("pieces", "All (newest trade first)"): "Todas (más recientes primero)",
     ("rarities", "All"): "Todas",
     ("challenge", "Earned"): "Conseguido",
     ("challenge", "Not earned yet"): "Aún no conseguido",

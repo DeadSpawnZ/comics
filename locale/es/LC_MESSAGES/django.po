@@ -4794,3 +4794,8 @@ msgstr "“%(name)s” no se puede eliminar: tiene %(first)s, %(second)s y %(thi
 #, python-format
 msgid "“%(name)s” could not be deleted. Try again."
 msgstr "“%(name)s” no se pudo eliminar. Inténtalo de nuevo."
+
+#: comics/templates/manage/collection_list.html
+msgctxt "pieces"
+msgid "All (newest trade first)"
+msgstr "Todas (más recientes primero)"

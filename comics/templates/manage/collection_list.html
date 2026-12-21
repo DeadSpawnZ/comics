@@ -90,7 +90,7 @@
         {% include 'manage/includes/collection_row.html' %}
         {% endfor %}
       </ul>
-      <div class="list-section-label">{% translate "All (A–Z)" context "pieces" %}</div>
+      <div class="list-section-label">{% translate "All (newest trade first)" context "pieces" %}</div>
     {% endif %}
     <ul class="manage-rows">
       {% for piece in page_obj %}

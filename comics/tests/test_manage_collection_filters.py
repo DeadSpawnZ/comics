@@ -162,8 +162,8 @@ class SortTests(CollectionListFilterTestCase):
             return (piece.edition.publishing.publishing_title, piece.trade_date, piece.pk)
 
         orders = {
-            "": self.expected(title),
-            "date_desc": self.expected(lambda piece: (-piece.trade_date.toordinal(), -piece.pk)),
+            "": self.expected(lambda piece: (-piece.trade_date.toordinal(), -piece.pk)),
+            "title": self.expected(title),
             "date_asc": self.expected(lambda piece: (piece.trade_date, piece.pk)),
             "amount_desc": self.expected(lambda piece: (-piece.amount, -piece.pk)),
             "amount_asc": self.expected(lambda piece: (piece.amount, piece.pk)),
@@ -173,8 +173,18 @@ class SortTests(CollectionListFilterTestCase):
             with self.subTest(sort=sort):
                 self.assertEqual(self.listed(sort=sort), expected)
 
-    def test_an_unknown_sort_falls_back_to_title(self) -> None:
+    def test_an_unknown_sort_falls_back_to_the_newest_trade_first(self) -> None:
         self.assertEqual(self.listed(sort="price"), self.listed())
+        # "date_desc" was the explicit newest-first option before it became the default.
+        self.assertEqual(self.listed(sort="date_desc"), self.listed())
+
+    def test_default_is_the_newest_trade_first_and_filters_keep_it(self) -> None:
+        response = self.get()
+        self.assertContains(response, '<option value="" selected>Trade date: newest first</option>', html=True)
+        newest_first = self.expected(lambda piece: (-piece.trade_date.toordinal(), -piece.pk))
+        narrowed = self.listed(participant="none")
+        self.assertTrue(narrowed)
+        self.assertEqual(narrowed, [pk for pk in newest_first if pk in narrowed])
 
     def test_select_is_tied_to_the_filters_form(self) -> None:
         response = self.get(sort="amount_asc")
@@ -202,13 +212,13 @@ class TabCounterTests(CollectionListFilterTestCase):
                 self.assertEqual(self.counts(**params), expected)
 
     def test_tab_links_keep_the_active_params(self) -> None:
-        response = self.get(status="sold", sort="date_desc", participant="none")
+        response = self.get(status="sold", sort="title", participant="none")
         links = re.findall(r'class="manage-tab[^"]*"[^>]*?href="([^"]+)"', response.content.decode(), re.S)
         self.assertEqual(len(links), 3)
         for link in links:
             params = parse_qs(urlsplit(html.unescape(link)).query)
             self.assertEqual(params["status"], ["sold"])
-            self.assertEqual(params["sort"], ["date_desc"])
+            self.assertEqual(params["sort"], ["title"])
             self.assertEqual(params["participant"], ["none"])
 
     def test_paginator_keeps_the_active_params(self) -> None:
@@ -257,12 +267,12 @@ class ClearLinkTests(CollectionListFilterTestCase):
             participant="none",
             status="owned",
             tipo="buying",
-            sort="date_desc",
+            sort="title",
             page="1",
         )
         link = self.clear_link(response)
         self.assertIsNotNone(link)
-        self.assertEqual(parse_qs(urlsplit(link).query), {"tipo": ["buying"], "sort": ["date_desc"]})
+        self.assertEqual(parse_qs(urlsplit(link).query), {"tipo": ["buying"], "sort": ["title"]})
 
     def test_shown_for_each_filter(self) -> None:
         for params in [{"q": "bat"}, {"collector": str(self.bob.pk)}, {"participant": "none"}, {"status": "sold"}]:
