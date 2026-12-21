@@ -61,13 +61,30 @@
           </li>
         </ul>
       </li>
-      <li>
-        <a class="md-side-nav__link {% if 'publishing' in url_name %}is-active{% endif %}"
-           {% if 'publishing' in url_name %}aria-current="page"{% endif %}
-           href="{% url 'manage_publishings' %}">
-          <span class="material-symbols-outlined" aria-hidden="true">collections_bookmark</span>
+      {# Submenu: the publishings and the catalogue data they point to (their titles). #}
+      <li class="md-side-nav__group {% if 'publishing' in url_name or 'manage_title' in url_name %}has-active{% endif %}">
+        <span class="md-side-nav__group-title" id="manage-nav-publishings">
+          <span class="material-symbols-outlined" aria-hidden="true">library_books</span>
           Publishings
-        </a>
+        </span>
+        <ul class="md-side-nav__sublist" aria-labelledby="manage-nav-publishings">
+          <li>
+            <a class="md-side-nav__link {% if 'publishing' in url_name %}is-active{% endif %}"
+               {% if 'publishing' in url_name %}aria-current="page"{% endif %}
+               href="{% url 'manage_publishings' %}">
+              <span class="material-symbols-outlined" aria-hidden="true">collections_bookmark</span>
+              Publishings
+            </a>
+          </li>
+          <li>
+            <a class="md-side-nav__link {% if 'manage_title' in url_name %}is-active{% endif %}"
+               {% if 'manage_title' in url_name %}aria-current="page"{% endif %}
+               href="{% url 'manage_titles' %}">
+              <span class="material-symbols-outlined" aria-hidden="true">title</span>
+              {% translate "Titles" %}
+            </a>
+          </li>
+        </ul>
       </li>
       <li>
         <a class="md-side-nav__link {% if 'arc' in url_name %}is-active{% endif %}"

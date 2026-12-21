@@ -18,6 +18,7 @@ from django.db.models import (
     PROTECT,
     Case,
     CharField,
+    Count,
     DateField,
     DecimalField,
     ExpressionWrapper,
@@ -185,8 +186,17 @@ class EditorialAlias(Model):
                 )
 
 
+class TitleQuerySet(QuerySet["Title"]):
+    def with_publishing_counts(self) -> Self:
+        """Annotate `publishing_count`: how many publishings the title groups (Publishing.title, which
+        is PROTECT, so a title with publishings cannot be deleted)."""
+        return self.annotate(publishing_count=Count("publishing"))
+
+
 class Title(Model):
     name = CharField(max_length=100, unique=True)
+
+    objects = TitleQuerySet.as_manager()
 
     def __str__(self) -> str:
         return self.name

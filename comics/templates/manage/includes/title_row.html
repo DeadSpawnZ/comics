@@ -1,0 +1,23 @@
+{% load i18n %}
+{# One row of the Gestión title list. Needs `title` (with publishing_count). #}
+<li class="manage-row">
+  <div class="manage-row__main">
+    <a class="manage-row__title" href="{% url 'manage_title_edit' title.pk %}?next={{ request.get_full_path|urlencode }}">
+      {{ title.name }}
+    </a>
+  </div>
+  <div class="manage-row__chips">
+    {% include 'manage/includes/title_usage_chip.html' %}
+  </div>
+  <div class="manage-row__actions">
+    <a class="md-icon-btn" href="{% url 'manage_title_edit' title.pk %}?next={{ request.get_full_path|urlencode }}"
+       aria-label="{% blocktranslate with name=title.name %}Edit {{ name }}{% endblocktranslate %}" title="{% translate 'Edit' %}">
+      <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+    </a>
+    <button type="button" class="md-btn md-btn--danger-outlined" data-bs-toggle="modal" data-bs-target="#deleteDialog"
+            data-delete-url="{% url 'manage_title_delete' title.pk %}" data-delete-name="{{ title.name }}">
+      <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+      {% translate "Delete" %}
+    </button>
+  </div>
+</li>

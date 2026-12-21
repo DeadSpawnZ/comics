@@ -4627,3 +4627,54 @@ msgstr "“%(name)s” no se puede eliminar: es el participante de %(pieces)s."
 #, python-format
 msgid "“%(name)s” cannot be deleted: it is the participant of %(collections)s and %(collectables)s."
 msgstr "“%(name)s” no se puede eliminar: es el participante de %(collections)s y %(collectables)s."
+
+#: comics/templates/manage/base_manage.html
+#: comics/templates/manage/title_list.html
+#: comics/templates/manage/title_form.html
+msgid "Titles"
+msgstr "Títulos"
+
+#: comics/templates/manage/title_list.html
+#, python-format
+msgid "%(counter)s title"
+msgid_plural "%(counter)s titles"
+msgstr[0] "%(counter)s título"
+msgstr[1] "%(counter)s títulos"
+
+#: comics/templates/manage/title_list.html
+#: comics/templates/manage/title_form.html
+msgid "New title"
+msgstr "Nuevo título"
+
+#: comics/templates/manage/title_list.html
+msgid "No titles match this search."
+msgstr "Ningún título coincide con esta búsqueda."
+
+#: comics/templates/manage/title_list.html
+#: comics/templates/manage/title_form.html
+msgid "Delete title?"
+msgstr "¿Eliminar título?"
+
+#: comics/templates/manage/title_form.html
+msgid "Back to titles"
+msgstr "Volver a títulos"
+
+#: comics/views/manage_titles.py
+#, python-format
+msgid "Title created: %(title)s"
+msgstr "Título creado: %(title)s"
+
+#: comics/views/manage_titles.py
+#, python-format
+msgid "Title saved: %(title)s"
+msgstr "Título guardado: %(title)s"
+
+#: comics/views/manage_titles.py
+#, python-format
+msgid "Title deleted: %(title)s"
+msgstr "Título eliminado: %(title)s"
+
+#: comics/views/manage_titles.py
+#, python-format
+msgid "“%(name)s” cannot be deleted: it is the title of %(publishings)s."
+msgstr "“%(name)s” no se puede eliminar: es el título de %(publishings)s."

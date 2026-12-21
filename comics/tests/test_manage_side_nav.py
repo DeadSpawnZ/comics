@@ -1,5 +1,5 @@
-"""The "Editions" submenu of the Gestión side nav: the editions and the import batches, a tool to
-create editions in bulk."""
+"""The submenus of the Gestión side nav: "Editions" (the editions and the import batches, a tool to
+create editions in bulk) and "Publishings" (the publishings and their titles)."""
 
 from __future__ import annotations
 
@@ -8,11 +8,13 @@ from django.urls import reverse
 from comics.roles import ADMINISTRATORS
 
 from .base import ComiTestCase
-from .factories import make_edition, make_user
+from .factories import make_edition, make_publishing, make_title, make_user
 from .test_import_batches import make_batch
 
 
-class ManageSideNavEditionsTests(ComiTestCase):
+class ManageSideNavTestCase(ComiTestCase):
+    """An administrator signed in, and helpers that read the side nav of a Gestión page."""
+
     def setUp(self) -> None:
         self.client.force_login(make_user(role=ADMINISTRATORS))
 
@@ -27,6 +29,14 @@ class ManageSideNavEditionsTests(ComiTestCase):
         chunks = self.nav(url).split('class="md-side-nav__link is-active"')[1:]
         return [chunk.split('href="', 1)[1].split('"', 1)[0] for chunk in chunks]
 
+    def assert_only_active_group(self, nav: str, group_id: str) -> None:
+        """The submenu titled `group_id` is the only one marked as holding the current page."""
+        self.assertEqual(nav.count("has-active"), 1)
+        opening = nav[: nav.index(f'id="{group_id}"')].rsplit('<li class="md-side-nav__group', 1)[1]
+        self.assertTrue(opening.startswith(" has-active"), opening)
+
+
+class ManageSideNavEditionsTests(ManageSideNavTestCase):
     def test_submenu_holds_editions_then_imports(self) -> None:
         nav = self.nav(reverse("manage_home"))
         group = nav.index('id="manage-nav-editions"')
@@ -56,4 +66,39 @@ class ManageSideNavEditionsTests(ComiTestCase):
                 nav = self.nav(url)
                 group = nav.index('id="manage-nav-editions"')
                 self.assertIn("md-side-nav__group has-active", nav[:group])
+                self.assertEqual(nav.count('aria-current="page"'), 1)
+
+
+class ManageSideNavPublishingsTests(ManageSideNavTestCase):
+    def test_submenu_holds_publishings_then_titles(self) -> None:
+        nav = self.nav(reverse("manage_home"))
+        imports = nav.index(f'href="{reverse("manage_import_batches")}"')
+        group = nav.index('id="manage-nav-publishings"')
+        publishings = nav.index(f'href="{reverse("manage_publishings")}"')
+        titles = nav.index(f'href="{reverse("manage_titles")}"')
+        arcs = nav.index(f'href="{reverse("manage_arcs")}"')
+        self.assertLess(imports, group)
+        self.assertLess(group, publishings)
+        self.assertLess(publishings, titles)
+        self.assertLess(titles, arcs)
+        self.assertIn('aria-labelledby="manage-nav-publishings"', nav)
+        self.assertNotIn("has-active", nav)
+
+    def test_children_are_active_on_their_pages(self) -> None:
+        publishing = make_publishing()
+        title = make_title()
+        publishings, titles = reverse("manage_publishings"), reverse("manage_titles")
+        cases = {
+            publishings: publishings,
+            reverse("manage_publishing_new"): publishings,
+            reverse("manage_publishing_edit", args=[publishing.pk]): publishings,
+            titles: titles,
+            reverse("manage_title_new"): titles,
+            reverse("manage_title_edit", args=[title.pk]): titles,
+        }
+        for url, active in cases.items():
+            with self.subTest(url=url):
+                self.assertEqual(self.active_links(url), [active])
+                nav = self.nav(url)
+                self.assert_only_active_group(nav, "manage-nav-publishings")
                 self.assertEqual(nav.count('aria-current="page"'), 1)

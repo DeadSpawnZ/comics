@@ -678,6 +678,16 @@ NEW_TRANSLATIONS = {
     "Participant deleted: %(dealer)s": "Participante eliminado: %(dealer)s",
     "“%(name)s” cannot be deleted: it is the participant of %(pieces)s.": "“%(name)s” no se puede eliminar: es el participante de %(pieces)s.",
     "“%(name)s” cannot be deleted: it is the participant of %(collections)s and %(collectables)s.": "“%(name)s” no se puede eliminar: es el participante de %(collections)s y %(collectables)s.",
+    # Gestión of the titles (Title).
+    "Titles": "Títulos",
+    "New title": "Nuevo título",
+    "No titles match this search.": "Ningún título coincide con esta búsqueda.",
+    "Delete title?": "¿Eliminar título?",
+    "Back to titles": "Volver a títulos",
+    "Title created: %(title)s": "Título creado: %(title)s",
+    "Title saved: %(title)s": "Título guardado: %(title)s",
+    "Title deleted: %(title)s": "Título eliminado: %(title)s",
+    "“%(name)s” cannot be deleted: it is the title of %(publishings)s.": "“%(name)s” no se puede eliminar: es el título de %(publishings)s.",
 }
 
 
@@ -905,6 +915,9 @@ NEW_PLURALS = {
         "%(count)d pieza de collectables",
         "%(count)d piezas de collectables",
     ),
+    # Gestión of the titles (Title). The publishing count reuses the publishing list's entry.
+    ("%(counter)s title", "%(counter)s titles"): ("%(counter)s título", "%(counter)s títulos"),
+    ("%(counter)s publishing", "%(counter)s publishings"): ("%(counter)s publishing", "%(counter)s publishings"),
 }
 
 

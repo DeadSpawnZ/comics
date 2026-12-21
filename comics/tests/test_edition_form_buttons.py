@@ -6,7 +6,7 @@ from django.urls import reverse
 from comics.roles import ADMINISTRATORS
 
 from .base import ComiTestCase
-from .factories import make_collection, make_edition, make_superuser, make_user
+from .factories import make_collection, make_edition, make_user
 
 
 class EditionFormButtonsTests(ComiTestCase):
@@ -31,11 +31,11 @@ class EditionFormButtonsTests(ComiTestCase):
         self.assertIn('data-for="id_publishing"', html)
         self.assertIn(f'data-url-template="{reverse("manage_publishing_edit", args=[0])}"', html)
 
-    def test_title_edit_link_only_for_superusers(self) -> None:
-        title_change = reverse("admin:comics_title_change", args=[0])
-        self.assertNotIn(title_change, self.client.get(reverse("manage_edition_new")).content.decode())
-        self.client.force_login(make_superuser())
-        self.assertIn(title_change, self.client.get(reverse("manage_edition_new")).content.decode())
+    def test_title_edit_link_opens_gestion_for_every_manager(self) -> None:
+        # self.manager is an administrator, not a superuser: the pencil no longer needs the Django admin.
+        html = self.client.get(reverse("manage_edition_new")).content.decode()
+        self.assertIn(f'data-url-template="{reverse("manage_title_edit", args=[0])}"', html)
+        self.assertNotIn(reverse("admin:comics_title_change", args=[0]), html)
 
 
 class CollectionFormButtonsTests(ComiTestCase):

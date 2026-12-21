@@ -40,6 +40,7 @@ from comics.views import (
     manage_home,
     manage_imports,
     manage_publishings,
+    manage_titles,
     my_comics,
     notifications,
     profiles,
@@ -143,6 +144,10 @@ urlpatterns = [
     path(
         "gestion/publishings/<int:pk>/eliminar/", manage_publishings.publishing_delete, name="manage_publishing_delete"
     ),
+    path("gestion/titulos/", manage_titles.title_list, name="manage_titles"),
+    path("gestion/titulos/nuevo/", manage_titles.title_form, name="manage_title_new"),
+    path("gestion/titulos/<int:pk>/", manage_titles.title_form, name="manage_title_edit"),
+    path("gestion/titulos/<int:pk>/eliminar/", manage_titles.title_delete, name="manage_title_delete"),
     path("gestion/api/issues/", manage_editions.publishing_issues, name="manage_publishing_issues"),
     path("gestion/api/catalogo/", manage_editions.catalog_lookup, name="manage_catalog_lookup"),
     path(

@@ -156,6 +156,7 @@ class DealerAdmin(admin.ModelAdmin):
 
 @admin.register(Title)
 class TitleAdmin(admin.ModelAdmin):
+    # Day-to-day editing happens in Gestión; the admin is the superusers' fallback.
     list_display = ["name"]
     ordering = ["name"]
     search_fields = ["name"]

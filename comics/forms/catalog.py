@@ -738,10 +738,11 @@ class PublishingDialogForm(RequiredHintsMixin, PublishingManageForm):
         return self.cleaned_data["title"]
 
 
-class TitleDialogForm(UniqueNameMixin, RequiredHintsMixin, MaterialFieldsMixin, forms.ModelForm):
-    """The "Create title" dialog (a Title groups publishings under a letter)."""
+class TitleForm(UniqueNameMixin, MaterialFieldsMixin, forms.ModelForm):
+    """A title (it groups publishings under a letter) as its Gestión page edits it. The name is
+    stripped and a duplicate is compared ignoring case (UniqueNameMixin); the "Create title" dialog
+    (TitleDialogForm) shares these rules."""
 
-    PREFIX = "new_title"
     duplicate_message = _("A title with that name already exists.")
 
     class Meta:
@@ -750,9 +751,19 @@ class TitleDialogForm(UniqueNameMixin, RequiredHintsMixin, MaterialFieldsMixin, 
         labels = {"name": _("Name")}
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
-        kwargs.setdefault("prefix", self.PREFIX)
         super().__init__(*args, **kwargs)
         self.style_fields()
+
+
+class TitleDialogForm(RequiredHintsMixin, TitleForm):
+    """The "Create title" dialog: a TitleForm with its own prefix (it shares the page with the
+    edition form) and the required-field hints of the Gestión dialogs."""
+
+    PREFIX = "new_title"
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        kwargs.setdefault("prefix", self.PREFIX)
+        super().__init__(*args, **kwargs)
         self.mark_required()
 
 

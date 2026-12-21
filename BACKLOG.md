@@ -176,8 +176,9 @@ Pendiente, por prioridad:
    (`manage_editorial_create_api`, `manage_editorial_alias_create_api`). Renombrar, borrar y editar o
    borrar alias solo en el admin (`EditorialAdmin` con `EditorialAliasInline`). Los alias irían dentro
    del formulario de la editorial.
-3. **Títulos** (alta): Gestión solo los crea; el lápiz del diálogo abre el admin y solo lo ven
-   superusuarios (`manage/includes/publishing_dialogs.html`). Renombrar y borrar solo en el admin.
+3. ~~**Títulos** (alta)~~: resuelto en `feat/manage-dealers` (Gestión → Publishings → Títulos, CRUD
+   con conteo de publishings; el lápiz del diálogo abre esa página para todo usuario de Gestión).
+   Pendiente menor: el conteo no enlaza porque la lista de publishings no tiene filtro por título.
 4. **Artistas** (alta): Gestión solo los crea (en lote, `manage_artists_create_api`). Renombrar y borrar
    solo en el admin; fusionar duplicados no existe en ningún lado.
 5. **Estadísticas de colección** (media): la página `admin/comics/collection/stats/`
@@ -205,6 +206,18 @@ en el navegador:
 - `dealer_usage_chips.html`: el chip de colecciones enlaza al filtro aunque el conteo sea 0 (lista
   vacía y el desplegable no muestra el participante); con 0, `<span>` sin enlace.
 - `blocked_delete_message` → `_blocked_delete_message` (helper interno).
+
+Menores de la revisión de Títulos (APPROVED en 1 ronda):
+
+- `manage_titles.py` (`title_form`) y `manage_dealers.py` no capturan `IntegrityError` al guardar: dos
+  altas simultáneas con el mismo nombre dan 500 (`title_create_api` sí lo maneja en `_create`).
+  Capturarlo y mostrar el error de nombre duplicado en el formulario.
+- Los CRUD de Participantes y Títulos son casi copias: al llegar el tercero, sacar helpers comunes
+  (guardar + `log_action` + mensaje + "guardar y seguir"; borrar o explicar el `ProtectedError`).
+- Tests repetidos: el lápiz del diálogo se prueba en `test_edition_form_buttons.py` y en
+  `test_manage_titles.py` (dejar solo el segundo); `test_manage_titles.py` repite la comprobación del
+  enlace activo de `test_manage_side_nav.py`.
+
 ### Solicitudes de cambio, siguientes iteraciones
 - Solicitudes para **Connectings**.
 - **Strikes** para los usuarios cuyas solicitudes se rechacen por infundadas (cada solicitud guarda
