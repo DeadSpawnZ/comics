@@ -9,14 +9,25 @@ Cómo trabajar un punto: seguir `CLAUDE.md` (flujo backend con `backend-senior` 
 tests solo en MySQL, Ruff una vez por feature, migraciones ensayadas en `comic_refactor` antes de la
 base real). Quitar el punto de este archivo en el mismo commit que lo resuelve.
 
-Última actualización: 2026-11-16, en la rama `feat/mycomicshop-batch-import`.
+Última actualización: 2026-12-24, al fusionar el PR #15 (`feat/manage-dealers`).
 
 ## Primera tarea de la próxima sesión
 
+### Probar en el navegador las secciones nuevas de Gestión (PR #15, en `develop`)
+
+Rama `feat/manage-dealers`, fusionada en `develop` con el PR #15 el 2026-12-24 (después de los PR #13 y
+#14). Gestión → Participantes, Publishings → Títulos y Editoriales (con sus alias), Artistas (con foto),
+Importaciones dentro del grupo Ediciones y Colecciones ordenada por defecto por fecha de operación (lo
+más reciente primero). Suite en MySQL tras fusionar `develop`: 1547 tests OK; Ruff limpio; sin
+migraciones. Falta verlo: el menú lateral completo (los grupos Ediciones, Publishings y Collectables
+juntos, con Marcas y Líneas), los textos en español, la miniatura y el "Quitar" de la foto de un
+artista, el aviso de alias que se borran con la editorial, el lápiz de título del diálogo del
+publishing como administrador sin superusuario, y las filas sin miniatura de Títulos y Participantes.
+Después, PR de release de `develop` a `master`.
+
 ### Probar en el navegador las líneas de collectables (marca → línea)
 
-Rama `feat/collectable-lines` (sale de `feat/collection-search`: fusionar primero ese PR), 2026-12-16,
-commiteado. Tres tareas, todas APPROVED en 1 ronda: 1 modelos `Brand` y `ProductLine`, `Article.line`
+Rama `feat/collectable-lines`, 2026-12-16, fusionada en `develop` con el PR #14 el 2026-12-21. Tres tareas, todas APPROVED en 1 ronda: 1 modelos `Brand` y `ProductLine`, `Article.line`
 (opcional, PROTECT) y `Article.code` (opcional; `Article.clean()` exige línea si hay código), migración
 `0125_article_product_lines` (solo añade) y admin; 2 Gestión → Marcas y Líneas (lista, alta, edición,
 borrado bloqueado si tiene líneas o artículos), línea y código en el formulario y la lista de artículos
@@ -30,7 +41,7 @@ ha visto) y dar de alta las primeras marcas y líneas.
 
 ### Probar en el navegador: filtros arriba en Colección (comics y collectables)
 
-Rama `feat/collection-search` (2026-12-16), sin commit. Mis comics → Colección: 32 piezas por página
+Rama `feat/collection-search` (2026-12-16), fusionada en `develop` con el PR #13 el 2026-12-21. Mis comics → Colección: 32 piezas por página
 (4 filas completas de 8 portadas), y el filtro por país de la editorial pasa a ser por idioma
 (`Publishing.language`, sin join ni `distinct()`), en la misma fila que la búsqueda y en un
 formulario aparte que conserva la letra y la búsqueda. Collectables → Colección: búsqueda y
@@ -184,6 +195,64 @@ desplegado en local. Falta:
 
 ## Próximas features
 
+### Paridad Gestión ↔ Admin (catálogo del 2026-12-20)
+
+Objetivo del usuario: que todo el trabajo del día a día sea posible desde Gestión y el admin quede
+como respaldo de superusuarios. Criterio: cada entidad que una persona edita tiene su sección (CRUD)
+en Gestión; las tablas hijas se editan dentro del formulario de su padre y lo que genera la app no
+necesita CRUD. Participantes, Títulos, Artistas y Editoriales llegaron con el PR #15; Marcas y Líneas
+con el PR #14.
+
+Pendiente, por prioridad:
+
+1. **Usuarios y roles** (alta): asignar Revisores/Administradores y activar/desactivar cuentas solo se
+   puede en el admin (`User`/`Group` de `django.contrib.auth`). Dar superusuario o tocar los permisos de
+   los grupos se queda en el admin a propósito (ver `comics/roles.py`).
+2. ~~**Editoriales y sus alias** (alta)~~: resuelto en el PR #15 (Gestión → Publishings →
+   Editoriales, CRUD con los alias dentro del formulario de la editorial y conteo de publishings; borrar
+   una editorial que algún publishing usa se bloquea, porque `Publishing.editorials` es M2M y la base de
+   datos no lo protege). Pendiente menor: el conteo no enlaza porque la lista de publishings no tiene
+   filtro por editorial; el selector de editoriales del diálogo del publishing no tiene lápiz de edición
+   (es de selección múltiple con chips y `related_links.js` solo sigue un valor).
+3. ~~**Títulos** (alta)~~: resuelto en el PR #15 (Gestión → Publishings → Títulos, CRUD
+   con conteo de publishings; el lápiz del diálogo abre esa página para todo usuario de Gestión).
+   Pendiente menor: el conteo no enlaza porque la lista de publishings no tiene filtro por título.
+4. ~~**Artistas** (alta)~~: resuelto en el PR #15 (Gestión → Artistas, CRUD con foto y
+   conteo de créditos de historia, de portada y firmas; el nombre no puede coincidir con otro ignorando
+   mayúsculas, acentos y espacios). Pendiente: **fusionar duplicados** no existe en ningún lado; los
+   chips no enlazan porque ninguna lista de Gestión filtra por artista; el selector de artistas del
+   formulario de la edición no tiene lápiz de edición (sus chips los crea también `edition_form.js`).
+   Fotos: las subidas antes de pasar a `PictureModel` conservan su nombre y su EXIF hasta que
+   se reemplacen; borrar un artista desde el admin de Django deja el archivo en disco (igual que en
+   perfiles y logros).
+5. **Estadísticas de colección** (media): la página `admin/comics/collection/stats/`
+   (`CollectionAdmin.stats_view`) no tiene equivalente en Gestión.
+6. **Logros otorgados** (`UserAchievement`, baja): otorgar o quitar uno a mano solo en el admin. Los
+   calculan las reglas; sirve solo para corregir.
+
+Excepciones (no necesitan sección propia en Gestión):
+
+- **Issues:** se editan desde el formulario de la edición y su historial (ver "Renombrar un issue
+  desde el admin" en Deuda técnica).
+- **Solicitudes de cambio:** se mueven en el área de revisión; el admin es de solo lectura.
+- **Notificaciones:** las crea la app; el admin no deja crearlas.
+- **Cacería (`WantedEdition`) y perfiles (`Profile`):** son datos de cada usuario y los maneja él mismo.
+- **Tablas hijas:** firmas (formulario de colección), niveles de logro, entradas de arcos, piezas de
+  connectings, issues recopilados y artistas de portada (formulario de la edición).
+- **Lotes de importación:** no están en el admin; viven en Gestión → Importaciones.
+
+Pendientes de la revisión del refactor de los CRUD (`comics/views/manage_crud.py`, APPROVED en 1 ronda):
+
+- Borrar un participante o un título no captura `IntegrityError` (`delete_or_explain` con
+  `refused=(ProtectedError, IntegrityError)`, como Artistas): si alguien añade una pieza o un publishing
+  entre la comprobación PROTECT y el DELETE, MySQL lo rechaza y sale un 500. Es una línea por vista.
+- Participantes y Títulos pasan al formulario la instancia original y no una copia (Artistas y
+  Editoriales sí): en un POST rechazado la cabecera muestra el nombre enviado, no el guardado.
+- Menores: el texto de nombre duplicado de `DealerForm` está repetido (sacar una constante);
+  `dealer_usage_chips.html` repite el mismo `blocktranslate` en las dos ramas (`asvar` antes del
+  `if`); el test de guardado simultáneo de Títulos solo cubre el alta (añadir la edición);
+  `save_logged` devuelve `Model | None` (hacerlo genérico o `cast` en quien lo llama).
+
 ### Solicitudes de cambio, siguientes iteraciones
 - Solicitudes para **Connectings**.
 - **Strikes** para los usuarios cuyas solicitudes se rechacen por infundadas (cada solicitud guarda
@@ -235,6 +304,13 @@ Implementado (ver `PRODUCT.md`) y en `develop` con el PR #5. Falta:
     en la sinopsis.
   - "48 pages, full color. Rated Teen" se queda al final de la sinopsis.
   - Una exclusiva conjunta de varias tiendas que pase de 60 caracteres se descarta con aviso.
+  - **Bug (2026-12-20): sufijo de impresión como variante.** En los TPB/HC MyComicShop etiqueta la
+    edición como "1-1ST" y `split_label` toma todo lo que sigue al número como variante, así que la
+    edición queda con variante `-1ST` (la impresión ya se rellena aparte). Pasó en las ediciones
+    1078 (Marvel vs. DC, 1996, TPB) y 1094 (Superman vs. Predator, 2001, TPB); el usuario las
+    corrige a mano. Arreglo: reconocer un sufijo de impresión (`-1ST`, `-2ND`, `-3RD`…) en
+    la etiqueta, quitarlo de la variante y usarlo como impresión si la nota no la da. Si no queda
+    nada, la variante va vacía (una edición sin otras variantes no lleva letra).
 - **Menores:** re-importar en una edición su propio IVID avisa de que ya existe una edición con ese
   ID (la consulta no sabe qué edición está abierta); el panel "Identification numbers" no muestra el
   IVID; la caché de la serie y el `throttle` usan la `LocMemCache` por proceso (sin `CACHES`
@@ -409,9 +485,12 @@ evaluar las reglas por fecha en la primera visita del día de cada usuario (reco
   editoriales con `Editorial.objects.filter(...)` e ignora el prefetch (N+1 en listas); la etiqueta
   `<dt>Publishing</dt>` de `my_comics/edition_detail.html` no está traducida.
 - Admin: dos alias nuevos en el mismo guardado que se normalizan igual (o que la intercalación de
-  MySQL considera iguales) dan un `IntegrityError` (500); añadir un `clean()` al formset del inline
-  que rechace `name_key` repetidos. Renombrar una editorial a uno de sus alias, borrando ese alias en
-  el mismo guardado, requiere dos guardados.
+  MySQL considera iguales) dan un `IntegrityError` (500). Gestión ya lo resuelve
+  (`BaseEditorialAliasFormSet.clean` rechaza `name_key` repetidos y el `IntegrityError` se muestra como
+  error del formulario); el inline del admin (`EditorialAliasInline`) podría usar ese mismo formset.
+  En ambos, renombrar una editorial a uno de sus alias borrando ese alias en el mismo guardado requiere
+  dos guardados, y borrar un alias y escribirlo de nuevo en una fila nueva del mismo guardado se
+  rechaza como alias ya usado.
 - Un artista creado con el "+" del selector no se refleja en el resumen de la importación (sigue como
   "no encontrado" hasta reimportar); emitir un evento `comi:artists-created` que
   `catalog_import.js` escuche.

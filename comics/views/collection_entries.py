@@ -51,10 +51,13 @@ CARRY_OVER = ("publishing", "trade_date", "trade_type", "participant", "collecto
 TYPE_TABS = [("", "all"), (Collection.TradeChoices.BUYING, "buying"), (Collection.TradeChoices.SELLING, "selling")]
 # The "participant" filter value for pieces with no participant (any other value is a Dealer id).
 NO_PARTICIPANT = "none"
-# Orderings of the Gestión collection list: "sort" value -> (label, order_by). The default ("") is A-Z by
-# title; each one ends in the pk so the pages stay stable when the other values tie.
+# Orderings of the Gestión collection list: "sort" value -> (label, order_by). The default ("") is the
+# newest trade first; the filters (tab, collector, participant, status, search) only narrow the list in
+# whatever order is chosen. Each one ends in the pk so the pages stay stable when the other values tie.
+# The old "date_desc" value is now the default: an old link with it falls back to "" (same order).
 SORT_OPTIONS: dict[str, tuple[Promise, tuple[str, ...]]] = {
-    "": (
+    "": (gettext_lazy("Trade date: newest first"), ("-trade_date", "-pk")),
+    "title": (
         gettext_lazy("Title A–Z"),
         (
             "edition__publishing__publishing_title",
@@ -65,7 +68,6 @@ SORT_OPTIONS: dict[str, tuple[Promise, tuple[str, ...]]] = {
             "pk",
         ),
     ),
-    "date_desc": (gettext_lazy("Trade date: newest first"), ("-trade_date", "-pk")),
     "date_asc": (gettext_lazy("Trade date: oldest first"), ("trade_date", "pk")),
     "amount_desc": (gettext_lazy("Amount: highest first"), ("-amount", "-pk")),
     "amount_asc": (gettext_lazy("Amount: lowest first"), ("amount", "pk")),
@@ -252,7 +254,8 @@ def collection_list(request: HttpRequest) -> HttpResponse:
     )
 
     page_obj = Paginator(pieces, PAGE_SIZE).get_page(request.GET.get("page"))
-    # The latest additions go first (only on the unfiltered first page in the default order), then the A-Z list.
+    # The latest additions go first (only on the unfiltered first page in the default order), then every
+    # piece, newest trade first.
     recent = []
     if page_obj.number == 1 and filters == CollectionListFilters():
         rows = Collection.objects.select_related(*related).prefetch_related(editorials).with_sale_date()

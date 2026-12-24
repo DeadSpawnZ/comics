@@ -151,12 +151,14 @@ class ProfileAdmin(admin.ModelAdmin):
 
 @admin.register(Dealer)
 class DealerAdmin(admin.ModelAdmin):
+    # Day-to-day editing happens in Gestión; the admin is the superusers' fallback.
     list_display = ["name"]
     search_fields = ["name"]
 
 
 @admin.register(Title)
 class TitleAdmin(admin.ModelAdmin):
+    # Day-to-day editing happens in Gestión; the admin is the superusers' fallback.
     list_display = ["name"]
     ordering = ["name"]
     search_fields = ["name"]
@@ -172,6 +174,7 @@ class EditorialAliasInline(admin.TabularInline):
 
 @admin.register(Editorial)
 class EditorialAdmin(admin.ModelAdmin):
+    # Day-to-day editing happens in Gestión; the admin is the superusers' fallback.
     list_display = ["name", "country"]
     ordering = ["name"]
     search_fields = ["name", "aliases__name"]
@@ -381,6 +384,7 @@ class EditionAdmin(admin.ModelAdmin):
 
 @admin.register(Artist)
 class ArtistAdmin(admin.ModelAdmin):
+    # Day-to-day editing happens in Gestión; the admin is the superusers' fallback.
     search_fields = ["name"]
 
 

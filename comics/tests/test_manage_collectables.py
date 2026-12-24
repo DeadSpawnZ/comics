@@ -544,7 +544,7 @@ class ManageSideNavCollectablesTests(ManageCollectablesTestCase):
     def test_submenu_follows_announcements(self) -> None:
         nav = self.nav(reverse("manage_home"))
         announcements = nav.index(f'href="{reverse("manage_announcements")}"')
-        group = nav.index('class="md-side-nav__group')
+        group = nav.index('id="manage-nav-collectables"')
         articles = nav.index(f'href="{reverse("manage_articles")}"')
         pieces = nav.index(f'href="{reverse("manage_collectables")}"')
         self.assertLess(announcements, group)

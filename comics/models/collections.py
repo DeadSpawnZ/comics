@@ -35,6 +35,7 @@ from django.db.models import (
     TextField,
     UniqueConstraint,
 )
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 from django.utils.functional import Promise
 from django.utils.translation import gettext, ngettext, pgettext_lazy
@@ -44,10 +45,37 @@ from ..helper import generate_image_jpeg
 from .catalog import Artist, Edition, Issue
 
 
+class DealerQuerySet(QuerySet):
+    """Participants of the trades (the shop or person on the other side of a purchase or sale)."""
+
+    def with_piece_counts(self) -> Self:
+        """Annotate `collection_count` and `collectable_count`: how many comic pieces (Collection) and
+        collectable pieces (Collectable) have the dealer as their participant. Each count is its own
+        subquery, so the two relations do not multiply each other's rows as two joins would."""
+        return self.annotate(
+            collection_count=_participant_count(Collection),
+            collectable_count=_participant_count(Collectable),
+        )
+
+
+def _participant_count(model: type[Collection | Collectable]) -> Coalesce:
+    """Number of `model` rows whose participant is the outer dealer row (0 when there are none)."""
+    pieces = (
+        model.objects.filter(participant=OuterRef("pk"))
+        .order_by()
+        .values("participant")
+        .annotate(total=Count("pk"))
+        .values("total")
+    )
+    return Coalesce(Subquery(pieces), 0)
+
+
 class Dealer(Model):
     name = CharField(max_length=100, unique=True)
     real_name = CharField(max_length=100, blank=True)
     fb = CharField(max_length=150, blank=True)
+
+    objects = DealerQuerySet.as_manager()
 
     class Meta:
         ordering = ["name"]

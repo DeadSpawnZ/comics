@@ -22,6 +22,7 @@ from comics.models import (
     Editorial,
     ProductLine,
     Publishing,
+    Title,
     WantedEdition,
 )
 
@@ -47,6 +48,11 @@ def make_editorial(**fields: Any) -> Editorial:
     fields.setdefault("name", f"Editorial {next(_sequence)}")
     fields.setdefault("country", Editorial.CountryAbbr.US)
     return Editorial.objects.create(**fields)
+
+
+def make_title(**fields: Any) -> Title:
+    fields.setdefault("name", f"Title {next(_sequence)}")
+    return Title.objects.create(**fields)
 
 
 def make_publishing(*, editorials: list[Editorial] | None = None, **fields: Any) -> Publishing:

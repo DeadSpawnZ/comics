@@ -1,0 +1,95 @@
+{% extends 'manage/base_manage.html' %}
+{% load i18n %}
+
+{% block breadcrumb %}
+<a href="{{ back_url }}">{% translate "Editorials" %}</a>
+<span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+<span class="is-current">{% if editorial %}{{ editorial.name }}{% else %}{% translate "New editorial" %}{% endif %}</span>
+{% endblock %}
+
+{% block manage_content %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ back_url }}">
+  <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+    <div class="d-flex align-items-center gap-2">
+      <a class="md-icon-btn" href="{{ back_url }}" aria-label="{% translate 'Back to editorials' %}" title="{% translate 'Back to editorials' %}">
+        <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+      </a>
+      <h1 class="md-headline-small mb-0">{% if editorial %}{% translate "Edit editorial" %}{% else %}{% translate "New editorial" %}{% endif %}</h1>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      {% if editorial %}
+        <button type="button" class="md-btn md-btn--danger-outlined" data-bs-toggle="modal" data-bs-target="#deleteDialog"
+                data-delete-url="{% url 'manage_editorial_delete' editorial.pk %}" data-delete-name="{{ editorial.name }}"{% include 'manage/includes/editorial_delete_note.html' %}>
+          <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+          {% translate "Delete" %}
+        </button>
+      {% endif %}
+      <button type="submit" name="save_continue" class="md-btn md-btn--tonal">{% if editorial %}{% translate "Update and continue editing" %}{% else %}{% translate "Save and continue editing" %}{% endif %}</button>
+      <button type="submit" class="md-btn md-btn--filled">
+        <span class="material-symbols-outlined" aria-hidden="true">{% if editorial %}sync{% else %}save{% endif %}</span>
+        {% if editorial %}{% translate "Update" context "save button" %}{% else %}{% translate "Save" %}{% endif %}
+      </button>
+    </div>
+  </div>
+
+  {% if form.errors or aliases.total_error_count %}
+    <div class="editor-errors mb-3" role="alert">
+      <span class="material-symbols-outlined" aria-hidden="true">error</span>
+      <ul>
+        {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+        {% for error in aliases.non_form_errors %}<li>{{ error }}</li>{% endfor %}
+        {% if not form.non_field_errors and not aliases.non_form_errors %}<li>{% translate "Check the highlighted fields." %}</li>{% endif %}
+      </ul>
+    </div>
+  {% endif %}
+
+  <div class="row g-3">
+    <div class="col-12 col-xl-6">
+      <div class="md-surface-card h-100">
+        <h2 class="md-title-medium mb-3">{% translate "Editorial" %}</h2>
+        <div class="row g-3">
+          <div class="col-12 col-md-8">{% include 'manage/includes/field.html' with field=form.name %}</div>
+          <div class="col-12 col-md-4">{% include 'manage/includes/field.html' with field=form.country %}</div>
+        </div>
+        {% if editorial %}
+          <div class="d-flex flex-wrap gap-2 mt-3">
+            {% include 'manage/includes/editorial_usage_chip.html' %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="col-12 col-xl-6">
+      <div class="md-surface-card h-100" id="aliases">
+        <h2 class="md-title-medium mb-3">{% translate "Aliases" %}</h2>
+        <p class="md-body-medium">{% translate "Other names of this editorial in the external catalogues: an import matches a publisher by the editorial's name or by one of its aliases. To add an alias, fill in the empty row; to add more, save and continue editing." %}</p>
+        {{ aliases.management_form }}
+        <div class="d-flex flex-column gap-2">
+          {% for alias_form in aliases.initial_forms %}
+            <div class="row g-2 align-items-center">
+              {% for hidden in alias_form.hidden_fields %}{{ hidden }}{% endfor %}
+              <div class="col">{% include 'manage/includes/field.html' with field=alias_form.name %}</div>
+              <div class="col-auto">
+                <label class="form-check m-0 d-flex align-items-center gap-2">{{ alias_form.DELETE }} <span class="form-check-label">{% translate "Delete" %}</span></label>
+              </div>
+            </div>
+          {% endfor %}
+          {% for alias_form in aliases.extra_forms %}
+            <div class="row g-2 align-items-center">
+              {% for hidden in alias_form.hidden_fields %}{{ hidden }}{% endfor %}
+              <div class="col">{% include 'manage/includes/field.html' with field=alias_form.name %}</div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+
+{% if editorial %}
+  {% translate "Delete editorial?" as delete_title %}
+  {% include 'manage/includes/delete_dialog.html' with delete_next=back_url delete_title=delete_title %}
+{% endif %}
+{% endblock %}

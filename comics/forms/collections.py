@@ -113,6 +113,25 @@ class CollectionForm(forms.ModelForm):
             )
 
 
+class DealerForm(MaterialFieldsMixin, forms.ModelForm):
+    """A participant (Dealer) as Gestión edits it. A duplicate name is compared the way the database
+    collation does (case-insensitive on MySQL), with no extra rule of its own."""
+
+    # Meta's unique error again, for a name the database refuses after this form checked it (another
+    # request saved it in between, see manage_crud.save_logged).
+    duplicate_message = _("A participant with that name already exists.")
+
+    class Meta:
+        model = Dealer
+        fields = ["name", "real_name", "fb"]
+        labels = {"name": _("Name"), "real_name": _("Real name"), "fb": _("Facebook")}
+        error_messages = {"name": {"unique": _("A participant with that name already exists.")}}
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.style_fields()
+
+
 class ReadingArcForm(forms.ModelForm):
     """Reading arc data for the Gestion module. The ordered issues are handled in the view."""
 

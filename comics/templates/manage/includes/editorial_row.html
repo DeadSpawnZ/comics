@@ -1,0 +1,26 @@
+{% load i18n %}
+{# One row of the Gestión editorial list. Needs `editorial` (with publishing_count and alias_count, its aliases prefetched). #}
+<li class="manage-row manage-row--no-thumb">
+  <div class="manage-row__main">
+    <a class="manage-row__title" href="{% url 'manage_editorial_edit' editorial.pk %}?next={{ request.get_full_path|urlencode }}">
+      {{ editorial.name }}
+    </a>
+    <div class="md-body-medium">
+      {{ editorial.country }} · {% for alias in editorial.aliases.all %}{% if forloop.first %}{% translate "Aliases" %}: {% endif %}{{ alias.name }}{% if not forloop.last %}, {% endif %}{% empty %}{% translate "No aliases" %}{% endfor %}
+    </div>
+  </div>
+  <div class="manage-row__chips">
+    {% include 'manage/includes/editorial_usage_chip.html' %}
+  </div>
+  <div class="manage-row__actions">
+    <a class="md-icon-btn" href="{% url 'manage_editorial_edit' editorial.pk %}?next={{ request.get_full_path|urlencode }}"
+       aria-label="{% blocktranslate with name=editorial.name %}Edit {{ name }}{% endblocktranslate %}" title="{% translate 'Edit' %}">
+      <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+    </a>
+    <button type="button" class="md-btn md-btn--danger-outlined" data-bs-toggle="modal" data-bs-target="#deleteDialog"
+            data-delete-url="{% url 'manage_editorial_delete' editorial.pk %}" data-delete-name="{{ editorial.name }}"{% include 'manage/includes/editorial_delete_note.html' %}>
+      <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+      {% translate "Delete" %}
+    </button>
+  </div>
+</li>

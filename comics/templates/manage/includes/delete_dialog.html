@@ -2,7 +2,8 @@
 {% comment %}
   Shared delete confirmation. Opened by a button with `data-delete-url` and `data-delete-name`. An optional
   `data-delete-blocked="<reason>"` turns it into a notice: it says why the item cannot be deleted and hides
-  the Delete button (see manage/includes/sold_purchase_blocked.html).
+  the Delete button (see manage/includes/sold_purchase_blocked.html). An optional `data-delete-note="<text>"`
+  adds a line to the confirmation, e.g. what is deleted along with the item.
 {% endcomment %}
 <div class="modal fade md-dialog" id="deleteDialog" tabindex="-1" aria-labelledby="deleteDialogTitle" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
@@ -16,6 +17,7 @@
         <div class="modal-body">
           <div id="deleteDialogWarning">
             {% blocktranslate trimmed %}<strong id="deleteDialogName"></strong> will be deleted. This action cannot be undone.{% endblocktranslate %}
+            <p class="mt-2 mb-0" id="deleteDialogNote" hidden></p>
           </div>
           <div id="deleteDialogBlocked" hidden>
             {% blocktranslate trimmed %}<strong id="deleteDialogBlockedName"></strong> cannot be deleted.{% endblocktranslate %}
@@ -34,11 +36,14 @@
   document.getElementById("deleteDialog").addEventListener("show.bs.modal", function (event) {
     var trigger = event.relatedTarget;
     var blocked = trigger.dataset.deleteBlocked || "";
+    var note = trigger.dataset.deleteNote || "";
     var submit = document.getElementById("deleteDialogSubmit");
     document.getElementById("deleteDialogForm").action = trigger.dataset.deleteUrl;
     document.getElementById("deleteDialogName").textContent = trigger.dataset.deleteName;
     document.getElementById("deleteDialogBlockedName").textContent = trigger.dataset.deleteName;
     document.getElementById("deleteDialogBlockedReason").textContent = blocked;
+    document.getElementById("deleteDialogNote").textContent = note;
+    document.getElementById("deleteDialogNote").hidden = !note;
     document.getElementById("deleteDialogWarning").hidden = Boolean(blocked);
     document.getElementById("deleteDialogBlocked").hidden = !blocked;
     submit.hidden = Boolean(blocked);

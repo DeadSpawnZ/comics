@@ -4523,6 +4523,356 @@ msgstr "Buscas %(hunted)s de %(missing)s"
 msgid "Series type"
 msgstr "Tipo de serie"
 
+#: comics/templates/manage/base_manage.html
+#: comics/templates/manage/dealer_list.html
+#: comics/templates/manage/dealer_form.html
+msgid "Participants"
+msgstr "Participantes"
+
+#: comics/templates/manage/dealer_list.html
+#, python-format
+msgid "%(counter)s participant"
+msgid_plural "%(counter)s participants"
+msgstr[0] "%(counter)s participante"
+msgstr[1] "%(counter)s participantes"
+
+#: comics/templates/manage/dealer_list.html
+#: comics/templates/manage/dealer_form.html
+msgid "New participant"
+msgstr "Nuevo participante"
+
+#: comics/templates/manage/dealer_list.html
+msgid "Search name, real name or Facebook"
+msgstr "Buscar nombre, nombre real o Facebook"
+
+#: comics/templates/manage/dealer_list.html
+msgid "No participants match this search."
+msgstr "Ningún participante coincide con esta búsqueda."
+
+#: comics/templates/manage/dealer_list.html
+#: comics/templates/manage/dealer_form.html
+msgid "Delete participant?"
+msgstr "¿Eliminar participante?"
+
+#: comics/templates/manage/dealer_form.html
+msgid "Back to participants"
+msgstr "Volver a participantes"
+
+#: comics/templates/manage/dealer_form.html
+msgid "Edit participant"
+msgstr "Editar participante"
+
+#: comics/templates/manage/includes/dealer_usage_chips.html
+msgid "See its collection pieces"
+msgstr "Ver sus piezas de colección"
+
+#: comics/templates/manage/includes/dealer_usage_chips.html
+#: comics/views/manage_dealers.py
+#, python-format
+msgid "%(counter)s collection piece"
+msgid_plural "%(counter)s collection pieces"
+msgstr[0] "%(counter)s pieza de colección"
+msgstr[1] "%(counter)s piezas de colección"
+
+#: comics/templates/manage/includes/dealer_usage_chips.html
+#: comics/views/manage_dealers.py
+#, python-format
+msgid "%(counter)s collectable piece"
+msgid_plural "%(counter)s collectable pieces"
+msgstr[0] "%(counter)s pieza de collectables"
+msgstr[1] "%(counter)s piezas de collectables"
+
+#: comics/forms/collections.py
+msgid "Real name"
+msgstr "Nombre real"
+
+#: comics/forms/collections.py
+#: comics/templates/manage/includes/dealer_row.html
+msgid "Facebook"
+msgstr "Facebook"
+
+#: comics/forms/collections.py
+msgid "A participant with that name already exists."
+msgstr "Ya existe un participante con ese nombre."
+
+#: comics/views/manage_dealers.py
+#, python-format
+msgid "Participant created: %(dealer)s"
+msgstr "Participante creado: %(dealer)s"
+
+#: comics/views/manage_dealers.py
+#, python-format
+msgid "Participant saved: %(dealer)s"
+msgstr "Participante guardado: %(dealer)s"
+
+#: comics/views/manage_dealers.py
+#, python-format
+msgid "Participant deleted: %(dealer)s"
+msgstr "Participante eliminado: %(dealer)s"
+
+#: comics/views/manage_dealers.py
+#, python-format
+msgid "“%(name)s” cannot be deleted: it is the participant of %(pieces)s."
+msgstr "“%(name)s” no se puede eliminar: es el participante de %(pieces)s."
+
+#: comics/views/manage_dealers.py
+#, python-format
+msgid "“%(name)s” cannot be deleted: it is the participant of %(collections)s and %(collectables)s."
+msgstr "“%(name)s” no se puede eliminar: es el participante de %(collections)s y %(collectables)s."
+
+#: comics/templates/manage/base_manage.html
+#: comics/templates/manage/title_list.html
+#: comics/templates/manage/title_form.html
+msgid "Titles"
+msgstr "Títulos"
+
+#: comics/templates/manage/title_list.html
+#, python-format
+msgid "%(counter)s title"
+msgid_plural "%(counter)s titles"
+msgstr[0] "%(counter)s título"
+msgstr[1] "%(counter)s títulos"
+
+#: comics/templates/manage/title_list.html
+#: comics/templates/manage/title_form.html
+msgid "New title"
+msgstr "Nuevo título"
+
+#: comics/templates/manage/title_list.html
+msgid "No titles match this search."
+msgstr "Ningún título coincide con esta búsqueda."
+
+#: comics/templates/manage/title_list.html
+#: comics/templates/manage/title_form.html
+msgid "Delete title?"
+msgstr "¿Eliminar título?"
+
+#: comics/templates/manage/title_form.html
+msgid "Back to titles"
+msgstr "Volver a títulos"
+
+#: comics/views/manage_titles.py
+#, python-format
+msgid "Title created: %(title)s"
+msgstr "Título creado: %(title)s"
+
+#: comics/views/manage_titles.py
+#, python-format
+msgid "Title saved: %(title)s"
+msgstr "Título guardado: %(title)s"
+
+#: comics/views/manage_titles.py
+#, python-format
+msgid "Title deleted: %(title)s"
+msgstr "Título eliminado: %(title)s"
+
+#: comics/views/manage_titles.py
+#, python-format
+msgid "“%(name)s” cannot be deleted: it is the title of %(publishings)s."
+msgstr "“%(name)s” no se puede eliminar: es el título de %(publishings)s."
+
+#: comics/templates/manage/base_manage.html
+#: comics/templates/manage/artist_list.html
+#: comics/templates/manage/artist_form.html
+msgid "Artists"
+msgstr "Artistas"
+
+#: comics/templates/manage/artist_list.html
+#, python-format
+msgid "%(counter)s artist"
+msgid_plural "%(counter)s artists"
+msgstr[0] "%(counter)s artista"
+msgstr[1] "%(counter)s artistas"
+
+#: comics/templates/manage/artist_list.html
+msgid "Search artist"
+msgstr "Buscar artista"
+
+#: comics/templates/manage/artist_list.html
+msgid "No artists match this search."
+msgstr "Ningún artista coincide con esta búsqueda."
+
+#: comics/templates/manage/artist_list.html
+#: comics/templates/manage/artist_form.html
+msgid "Delete artist?"
+msgstr "¿Eliminar artista?"
+
+#: comics/templates/manage/artist_form.html
+msgid "Back to artists"
+msgstr "Volver a artistas"
+
+#: comics/templates/manage/artist_form.html
+msgid "Edit artist"
+msgstr "Editar artista"
+
+#: comics/forms/catalog.py
+#: comics/templates/manage/artist_form.html
+msgid "Photo"
+msgstr "Foto"
+
+#: comics/templates/manage/artist_form.html
+msgid "Current photo"
+msgstr "Foto actual"
+
+#: comics/templates/manage/artist_form.html
+msgid "Photo (JPEG, PNG or WebP, up to 5 MB)"
+msgstr "Foto (JPEG, PNG o WebP, hasta 5 MB)"
+
+#: comics/templates/manage/includes/artist_usage_chips.html
+#: comics/views/manage_artists.py
+#, python-format
+msgid "%(counter)s story credit"
+msgid_plural "%(counter)s story credits"
+msgstr[0] "%(counter)s crédito de historia"
+msgstr[1] "%(counter)s créditos de historia"
+
+#: comics/templates/manage/includes/artist_usage_chips.html
+#: comics/views/manage_artists.py
+#, python-format
+msgid "%(counter)s cover credit"
+msgid_plural "%(counter)s cover credits"
+msgstr[0] "%(counter)s crédito de portada"
+msgstr[1] "%(counter)s créditos de portada"
+
+#: comics/templates/manage/includes/artist_usage_chips.html
+#: comics/views/manage_artists.py
+#, python-format
+msgid "%(counter)s signature"
+msgid_plural "%(counter)s signatures"
+msgstr[0] "%(counter)s firma"
+msgstr[1] "%(counter)s firmas"
+
+#: comics/forms/catalog.py
+#: comics/views/manage_artists.py
+msgid "An artist with that name already exists."
+msgstr "Ya existe un artista con ese nombre."
+
+#: comics/forms/catalog.py
+#, python-format
+msgid "“%(name)s” already exists: artist names are compared ignoring case, accents and spaces."
+msgstr "“%(name)s” ya existe: los nombres de artista se comparan sin distinguir mayúsculas, acentos ni espacios."
+
+#: comics/views/manage_artists.py
+#, python-format
+msgid "Artist created: %(artist)s"
+msgstr "Artista creado: %(artist)s"
+
+#: comics/views/manage_artists.py
+#, python-format
+msgid "Artist saved: %(artist)s"
+msgstr "Artista guardado: %(artist)s"
+
+#: comics/views/manage_artists.py
+#, python-format
+msgid "Artist deleted: %(artist)s"
+msgstr "Artista eliminado: %(artist)s"
+
+#: comics/views/manage_artists.py
+#, python-format
+msgid "“%(name)s” cannot be deleted: it has %(first)s."
+msgstr "“%(name)s” no se puede eliminar: tiene %(first)s."
+
+#: comics/views/manage_artists.py
+#, python-format
+msgid "“%(name)s” cannot be deleted: it has %(first)s and %(second)s."
+msgstr "“%(name)s” no se puede eliminar: tiene %(first)s y %(second)s."
+
+#: comics/views/manage_artists.py
+#, python-format
+msgid "“%(name)s” cannot be deleted: it has %(first)s, %(second)s and %(third)s."
+msgstr "“%(name)s” no se puede eliminar: tiene %(first)s, %(second)s y %(third)s."
+
+#: comics/views/manage_artists.py
+#, python-format
+msgid "“%(name)s” could not be deleted. Try again."
+msgstr "“%(name)s” no se pudo eliminar. Inténtalo de nuevo."
+
+#: comics/templates/manage/collection_list.html
+msgctxt "pieces"
+msgid "All (newest trade first)"
+msgstr "Todas (más recientes primero)"
+
+#: comics/templates/manage/editorial_form.html
+#: comics/templates/manage/includes/editorial_row.html
+msgid "Aliases"
+msgstr "Alias"
+
+#: comics/templates/manage/includes/editorial_row.html
+msgid "No aliases"
+msgstr "Sin alias"
+
+#: comics/templates/manage/editorial_list.html
+msgid "Search editorial or alias"
+msgstr "Buscar editorial o alias"
+
+#: comics/templates/manage/editorial_form.html
+#: comics/templates/manage/editorial_list.html
+msgid "New editorial"
+msgstr "Nueva editorial"
+
+#: comics/templates/manage/editorial_list.html
+msgid "No editorials match this search."
+msgstr "Ninguna editorial coincide con esta búsqueda."
+
+#: comics/templates/manage/editorial_form.html
+#: comics/templates/manage/editorial_list.html
+msgid "Delete editorial?"
+msgstr "¿Eliminar editorial?"
+
+#: comics/templates/manage/editorial_form.html
+msgid "Back to editorials"
+msgstr "Volver a editoriales"
+
+#: comics/templates/manage/editorial_form.html
+msgid "Edit editorial"
+msgstr "Editar editorial"
+
+#: comics/templates/manage/editorial_form.html
+msgid "Other names of this editorial in the external catalogues: an import matches a publisher by the editorial's name or by one of its aliases. To add an alias, fill in the empty row; to add more, save and continue editing."
+msgstr "Otros nombres de esta editorial en los catálogos externos: una importación reconoce a una editorial por su nombre o por uno de sus alias. Para añadir un alias, llena la fila vacía; para añadir más, guarda y sigue editando."
+
+#: comics/templates/manage/editorial_list.html
+#, python-format
+msgid "%(counter)s editorial"
+msgid_plural "%(counter)s editorials"
+msgstr[0] "%(counter)s editorial"
+msgstr[1] "%(counter)s editoriales"
+
+#: comics/templates/manage/includes/editorial_delete_note.html
+#, python-format
+msgid "It has %(counter)s alias, which is deleted with it."
+msgid_plural "It has %(counter)s aliases, which are deleted with it."
+msgstr[0] "Tiene %(counter)s alias, que se elimina con ella."
+msgstr[1] "Tiene %(counter)s alias, que se eliminan con ella."
+
+#: comics/forms/catalog.py
+#, python-format
+msgid "“%(name)s” is repeated: aliases are compared ignoring case, accents and spaces."
+msgstr "“%(name)s” está repetido: los alias se comparan sin distinguir mayúsculas, acentos ni espacios."
+
+#: comics/views/manage_editorials.py
+#, python-format
+msgid "Editorial created: %(editorial)s"
+msgstr "Editorial creada: %(editorial)s"
+
+#: comics/views/manage_editorials.py
+#, python-format
+msgid "Editorial saved: %(editorial)s"
+msgstr "Editorial guardada: %(editorial)s"
+
+#: comics/views/manage_editorials.py
+#, python-format
+msgid "Editorial deleted: %(editorial)s"
+msgstr "Editorial eliminada: %(editorial)s"
+
+#: comics/views/manage_editorials.py
+#, python-format
+msgid "“%(name)s” cannot be deleted: it is the editorial of %(publishings)s."
+msgstr "“%(name)s” no se puede eliminar: es la editorial de %(publishings)s."
+
+#: comics/views/manage_editorials.py
+msgid "The aliases could not be saved: one of them matches another alias. Check them and try again."
+msgstr "No se pudieron guardar los alias: uno de ellos coincide con otro alias. Revísalos e inténtalo de nuevo."
 #: comics/models/collections.py
 msgid "A code needs a line: choose the line or leave the code empty."
 msgstr "Un código necesita una línea: elige la línea o deja el código vacío."

@@ -21,7 +21,8 @@ from ..catalog_sources import service as catalog_service
 from ..catalog_sources.batches import NameAction
 from ..catalog_sources.errors import CoverRejected, series_required_message
 from ..catalog_sources.http import MAX_COVER_BYTES, download_cover, is_allowed_cover_url
-from ..models import Artist, Edition, Editorial, Issue, Publishing, Title
+from ..helper import name_key
+from ..models import Artist, Edition, Editorial, EditorialAlias, Issue, Publishing, Title
 from .base import LimitedImageField, MaterialFieldsMixin, PlaceholderSelect, RequiredHintsMixin, UniqueNameMixin
 
 
@@ -738,10 +739,11 @@ class PublishingDialogForm(RequiredHintsMixin, PublishingManageForm):
         return self.cleaned_data["title"]
 
 
-class TitleDialogForm(UniqueNameMixin, RequiredHintsMixin, MaterialFieldsMixin, forms.ModelForm):
-    """The "Create title" dialog (a Title groups publishings under a letter)."""
+class TitleForm(UniqueNameMixin, MaterialFieldsMixin, forms.ModelForm):
+    """A title (it groups publishings under a letter) as its Gestión page edits it. The name is
+    stripped and a duplicate is compared ignoring case (UniqueNameMixin); the "Create title" dialog
+    (TitleDialogForm) shares these rules."""
 
-    PREFIX = "new_title"
     duplicate_message = _("A title with that name already exists.")
 
     class Meta:
@@ -750,16 +752,27 @@ class TitleDialogForm(UniqueNameMixin, RequiredHintsMixin, MaterialFieldsMixin, 
         labels = {"name": _("Name")}
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
-        kwargs.setdefault("prefix", self.PREFIX)
         super().__init__(*args, **kwargs)
         self.style_fields()
+
+
+class TitleDialogForm(RequiredHintsMixin, TitleForm):
+    """The "Create title" dialog: a TitleForm with its own prefix (it shares the page with the
+    edition form) and the required-field hints of the Gestión dialogs."""
+
+    PREFIX = "new_title"
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        kwargs.setdefault("prefix", self.PREFIX)
+        super().__init__(*args, **kwargs)
         self.mark_required()
 
 
-class EditorialDialogForm(UniqueNameMixin, RequiredHintsMixin, MaterialFieldsMixin, forms.ModelForm):
-    """The "Create editorial" dialog."""
+class EditorialForm(UniqueNameMixin, MaterialFieldsMixin, forms.ModelForm):
+    """An editorial as its Gestión page edits it: the name and the country. The name is stripped and a
+    duplicate is compared ignoring case (UniqueNameMixin); Editorial.clean rejects a name that is an
+    alias. The "Create editorial" dialog (EditorialDialogForm) shares these rules."""
 
-    PREFIX = "new_editorial"
     duplicate_message = _("An editorial with that name already exists.")
 
     class Meta:
@@ -768,10 +781,79 @@ class EditorialDialogForm(UniqueNameMixin, RequiredHintsMixin, MaterialFieldsMix
         labels = {"name": _("Name"), "country": _("Country")}
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
-        kwargs.setdefault("prefix", self.PREFIX)
         super().__init__(*args, **kwargs)
         self.style_fields()
+
+
+class EditorialDialogForm(RequiredHintsMixin, EditorialForm):
+    """The "Create editorial" dialog: an EditorialForm with its own prefix (it shares the page with the
+    edition form) and the required-field hints of the Gestión dialogs."""
+
+    PREFIX = "new_editorial"
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        kwargs.setdefault("prefix", self.PREFIX)
+        super().__init__(*args, **kwargs)
         self.mark_required()
+
+
+class EditorialAliasRowForm(MaterialFieldsMixin, forms.ModelForm):
+    """One alias row of the editorial's Gestión page. The rules are the model's (EditorialAlias.clean),
+    checked against the editorial as the same page saves it."""
+
+    class Meta:
+        model = EditorialAlias
+        fields = ["name"]
+        labels = {"name": _("Alias")}
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.style_fields()
+
+
+class BaseEditorialAliasFormSet(forms.BaseInlineFormSet):
+    """The aliases of an editorial, edited inside its Gestión page. Pass the editorial form's instance
+    and validate that form first: the inline foreign key hands that same object to every alias,
+    so EditorialAlias.clean compares them with the name being saved (a new or renamed editorial).
+    Two rows of one submission that normalize the same (comics.helper.name_key, the comparison of the
+    unique `key`) are a form error here: neither is in the database yet, so the model cannot see the
+    clash and the second INSERT would fail."""
+
+    def add_fields(self, form: forms.Form, index: int | None) -> None:
+        super().add_fields(form, index)
+        if "DELETE" in form.fields:
+            form.fields["DELETE"].widget.attrs["class"] = "form-check-input"
+
+    def clean(self) -> None:
+        super().clean()
+        seen: dict[str, str] = {}
+        for form in self.forms:
+            data = getattr(form, "cleaned_data", None) or {}
+            name = data.get("name")  # missing when the row is empty or already has an error
+            if not name or data.get("DELETE"):
+                continue
+            key = name_key(name)
+            if key in seen:
+                form.add_error(
+                    "name",
+                    ValidationError(
+                        _("“%(name)s” is repeated: aliases are compared ignoring case, accents and spaces."),
+                        code="repeated",
+                        params={"name": seen[key]},
+                    ),
+                )
+            else:
+                seen[key] = name
+
+
+EditorialAliasFormSet = forms.inlineformset_factory(
+    Editorial,
+    EditorialAlias,
+    form=EditorialAliasRowForm,
+    formset=BaseEditorialAliasFormSet,
+    extra=1,
+    can_delete=True,
+)
 
 
 class EditorialAliasForm(forms.Form):
@@ -850,6 +932,47 @@ class ArtistCreateForm(RequiredHintsMixin, MaterialFieldsMixin, forms.Form):
         super().__init__(*args, **kwargs)
         self.style_fields()
         self.mark_required()
+
+
+class ArtistForm(MaterialFieldsMixin, forms.ModelForm):
+    """An artist as its Gestión page edits it: the name and an optional photo. The name's inner spaces
+    are collapsed, and it may not match another artist's ignoring case, accents and repeated spaces
+    (comics.helper.name_key, the comparison of ArtistQuerySet.ensure_named and the catalogue import),
+    so those never find two artists for one name. Changing only the case or accents of the artist's
+    own name is allowed. The photo is limited like the other Gestión pictures (LimitedImageField);
+    Artist.save re-encodes it (PictureModel)."""
+
+    duplicate_message = _("An artist with that name already exists.")
+
+    photo = LimitedImageField(
+        label=_("Photo"),
+        required=False,
+        widget=forms.ClearableFileInput(attrs={"accept": "image/png,image/jpeg,image/webp"}),
+    )
+
+    class Meta:
+        model = Artist
+        fields = ["name", "photo"]
+        labels = {"name": _("Name")}
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.style_fields()
+
+    def clean_name(self) -> str:
+        name = " ".join(self.cleaned_data["name"].split())
+        key = name_key(name)
+        others = Artist.objects.exclude(pk=self.instance.pk).values_list("name", flat=True)
+        # Compared here: name_key (accents, repeated spaces) has no portable SQL equivalent. It reads
+        # every name, as ensure_named does.
+        clash = next((other for other in others.iterator() if name_key(other) == key), None) if key else None
+        if clash is not None:
+            raise ValidationError(
+                _("“%(name)s” already exists: artist names are compared ignoring case, accents and spaces."),
+                code="unique",
+                params={"name": clash},
+            )
+        return name
 
 
 class RevertForm(forms.Form):

@@ -1,0 +1,30 @@
+{% load i18n %}
+{# One row of the Gestión artist list. Needs `artist` (with story_credit_count, cover_credit_count and signature_count). #}
+<li class="manage-row">
+  <div class="manage-row__thumb">
+    {% if artist.photo %}
+      <img src="{{ artist.photo.url }}" alt="" loading="lazy">
+    {% else %}
+      <span class="material-symbols-outlined" aria-hidden="true">person</span>
+    {% endif %}
+  </div>
+  <div class="manage-row__main">
+    <a class="manage-row__title" href="{% url 'manage_artist_edit' artist.pk %}?next={{ request.get_full_path|urlencode }}">
+      {{ artist.name }}
+    </a>
+  </div>
+  <div class="manage-row__chips">
+    {% include 'manage/includes/artist_usage_chips.html' %}
+  </div>
+  <div class="manage-row__actions">
+    <a class="md-icon-btn" href="{% url 'manage_artist_edit' artist.pk %}?next={{ request.get_full_path|urlencode }}"
+       aria-label="{% blocktranslate with name=artist.name %}Edit {{ name }}{% endblocktranslate %}" title="{% translate 'Edit' %}">
+      <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+    </a>
+    <button type="button" class="md-btn md-btn--danger-outlined" data-bs-toggle="modal" data-bs-target="#deleteDialog"
+            data-delete-url="{% url 'manage_artist_delete' artist.pk %}" data-delete-name="{{ artist.name }}">
+      <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+      {% translate "Delete" %}
+    </button>
+  </div>
+</li>

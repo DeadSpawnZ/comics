@@ -1,0 +1,10 @@
+{% load i18n %}
+{% comment %}
+  How many publishings `title` (with publishing_count) groups. Plain text: the Gestión publishing list
+  has no filter by title to link to. The plural text is the one of the blocked-delete message
+  (manage_titles._blocked_delete_message).
+{% endcomment %}
+<span class="md-assist-chip{% if title.publishing_count %} md-assist-chip--primary{% endif %}">
+  <span class="material-symbols-outlined" aria-hidden="true">collections_bookmark</span>
+  {% blocktranslate count counter=title.publishing_count %}{{ counter }} publishing{% plural %}{{ counter }} publishings{% endblocktranslate %}
+</span>
