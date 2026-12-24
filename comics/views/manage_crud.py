@@ -45,11 +45,11 @@ def list_context(
 
 def save_logged(
     request: HttpRequest,
-    form: BaseModelForm,
+    form: BaseModelForm[M],
     *,
     duplicate_message: str | Promise,
     on_refused: Callable[[], None] | None = None,
-) -> Model | None:
+) -> M | None:
     """Save the valid `form` and its history entry ("Creado"/"Modificado desde Gestión."), atomically.
     Return None, with `duplicate_message` on the name field, when the database refuses the name: another
     request saved the same one after the form checked it. `on_refused` runs first in that case, e.g. to

@@ -241,18 +241,6 @@ Excepciones (no necesitan sección propia en Gestión):
   connectings, issues recopilados y artistas de portada (formulario de la edición).
 - **Lotes de importación:** no están en el admin; viven en Gestión → Importaciones.
 
-Pendientes de la revisión del refactor de los CRUD (`comics/views/manage_crud.py`, APPROVED en 1 ronda):
-
-- Borrar un participante o un título no captura `IntegrityError` (`delete_or_explain` con
-  `refused=(ProtectedError, IntegrityError)`, como Artistas): si alguien añade una pieza o un publishing
-  entre la comprobación PROTECT y el DELETE, MySQL lo rechaza y sale un 500. Es una línea por vista.
-- Participantes y Títulos pasan al formulario la instancia original y no una copia (Artistas y
-  Editoriales sí): en un POST rechazado la cabecera muestra el nombre enviado, no el guardado.
-- Menores: el texto de nombre duplicado de `DealerForm` está repetido (sacar una constante);
-  `dealer_usage_chips.html` repite el mismo `blocktranslate` en las dos ramas (`asvar` antes del
-  `if`); el test de guardado simultáneo de Títulos solo cubre el alta (añadir la edición);
-  `save_logged` devuelve `Model | None` (hacerlo genérico o `cast` en quien lo llama).
-
 ### Solicitudes de cambio, siguientes iteraciones
 - Solicitudes para **Connectings**.
 - **Strikes** para los usuarios cuyas solicitudes se rechacen por infundadas (cada solicitud guarda
