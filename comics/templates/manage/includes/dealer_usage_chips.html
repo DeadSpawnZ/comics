@@ -3,19 +3,21 @@
   How many pieces have `dealer` (with collection_count and collectable_count) as their participant. The
   collection chip opens the Gestión collection list filtered by the participant; with no collection
   pieces it is plain text, since that list would be empty. The plural texts are the ones of the
-  blocked-delete message (manage_dealers._blocked_delete_message).
+  blocked-delete message (manage_dealers._blocked_delete_message). The collection text goes only into
+  element content: `asvar` marks it safe, so it must not be output inside an attribute.
 {% endcomment %}
+{% blocktranslate count counter=dealer.collection_count asvar collection_pieces %}{{ counter }} collection piece{% plural %}{{ counter }} collection pieces{% endblocktranslate %}
 {% if dealer.collection_count %}
   <a class="md-assist-chip text-decoration-none md-assist-chip--primary"
      href="{% url 'manage_collections' %}?participant={{ dealer.pk }}"
      title="{% translate 'See its collection pieces' %}">
     <span class="material-symbols-outlined" aria-hidden="true">inventory_2</span>
-    {% blocktranslate count counter=dealer.collection_count %}{{ counter }} collection piece{% plural %}{{ counter }} collection pieces{% endblocktranslate %}
+    {{ collection_pieces }}
   </a>
 {% else %}
   <span class="md-assist-chip">
     <span class="material-symbols-outlined" aria-hidden="true">inventory_2</span>
-    {% blocktranslate count counter=dealer.collection_count %}{{ counter }} collection piece{% plural %}{{ counter }} collection pieces{% endblocktranslate %}
+    {{ collection_pieces }}
   </span>
 {% endif %}
 <span class="md-assist-chip{% if dealer.collectable_count %} md-assist-chip--primary{% endif %}">

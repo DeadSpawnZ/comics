@@ -8,7 +8,7 @@ from urllib.parse import quote, urlencode
 
 from django.contrib.admin.models import ADDITION, CHANGE, DELETION, LogEntry
 from django.contrib.messages import get_messages
-from django.db import connection
+from django.db import IntegrityError, connection
 from django.http import HttpResponse
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse, reverse_lazy
@@ -16,7 +16,7 @@ from django.urls import reverse, reverse_lazy
 from comics.forms import TitleForm
 from comics.models import Publishing, Title
 from comics.roles import ADMINISTRATORS
-from comics.views.manage_editions import PAGE_SIZE
+from comics.views.listing import PAGE_SIZE
 
 from .base import ComiTestCase
 from .factories import make_publishing, make_title, make_user
@@ -248,15 +248,36 @@ class ManageTitleFormTests(ManageTitlesTestCase):
             Title.objects.create(name="Batman")
             return real_save(form, *args, **kwargs)
 
-        with mock.patch.object(TitleForm, "save", racing_save):
-            response = self.client.post(self.new_url, {"name": "Batman"})
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.context["form"].errors["name"], ["A title with that name already exists."])
-        self.assertContains(response, "A title with that name already exists.")
+        title = make_title(name="Spawn")
+        for url in [self.new_url, reverse("manage_title_edit", args=[title.pk])]:
+            with self.subTest(url=url):
+                with mock.patch.object(TitleForm, "save", racing_save):
+                    response = self.client.post(url, {"name": "Batman"})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.context["form"].errors["name"], ["A title with that name already exists."])
+                self.assertContains(response, "A title with that name already exists.")
+                self.assertEqual(self.messages(response), [])
         # The other request's row is rolled back with the refused save in this test.
-        self.assertFalse(Title.objects.exists())
+        self.assertEqual(list(Title.objects.values_list("name", flat=True)), ["Spawn"])
         self.assertFalse(LogEntry.objects.filter(content_type__model="title").exists())
-        self.assertEqual(self.messages(response), [])
+
+    def test_a_rejected_post_keeps_showing_the_stored_name(self) -> None:
+        # A save the database refuses has already put the posted name on the form's instance; the page
+        # still shows the stored one.
+        real_save = TitleForm.save
+
+        def racing_save(form: TitleForm, *args: object, **kwargs: object) -> Title:
+            Title.objects.create(name="Batman")
+            return real_save(form, *args, **kwargs)
+
+        title = make_title(name="Spawn")
+        with mock.patch.object(TitleForm, "save", racing_save):
+            response = self.client.post(reverse("manage_title_edit", args=[title.pk]), {"name": "Batman"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, '<span class="is-current">Spawn</span>')
+        self.assertContains(response, 'data-delete-name="Spawn"')
+        title.refresh_from_db()
+        self.assertEqual(title.name, "Spawn")
 
     def test_a_missing_name_redisplays_the_form(self) -> None:
         response = self.client.post(self.new_url, {"name": "  "})
@@ -304,6 +325,22 @@ class ManageTitleDeleteTests(ManageTitlesTestCase):
         response = self.delete(title)
         self.assert_kept(title, response, "“Batman” cannot be deleted: it is the title of 3 publishings.")
         self.assertEqual(Publishing.objects.filter(title=title).count(), 3)
+
+    def test_a_publishing_added_after_the_protect_check_keeps_the_title(self) -> None:
+        # Another request adds a publishing between Django's PROTECT check and the DELETE: the
+        # database's foreign key refuses it. Here the publishing exists and the deletion raises that
+        # refusal.
+        title = make_title(name="Batman")
+        self.add_publishings(title, 1)
+        with mock.patch.object(Title, "delete", side_effect=IntegrityError("fk")):
+            response = self.delete(title)
+        self.assert_kept(title, response, "“Batman” cannot be deleted: it is the title of 1 publishing.")
+
+    def test_a_refused_deletion_with_no_publishings_left_asks_to_try_again(self) -> None:
+        title = make_title(name="Batman")
+        with mock.patch.object(Title, "delete", side_effect=IntegrityError("fk")):
+            response = self.delete(title)
+        self.assert_kept(title, response, "“Batman” could not be deleted. Try again.")
 
 
 class PublishingDialogTitlePencilTests(ManageTitlesTestCase):

@@ -14,7 +14,8 @@ from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 
 from comics.models import Collection, Connecting, ConnectingPiece, Edition, ReadingArc, WantedEdition
-from comics.views.manage_editions import RECENT_COUNT, edition_catalog_context, sibling_editions_of
+from comics.views.listing import RECENT_COUNT
+from comics.views.manage_editions import edition_catalog_context, sibling_editions_of
 from comics.views.utils import safe_next_url
 
 COVER_STRIP_SIZE = 6

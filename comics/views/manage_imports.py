@@ -19,7 +19,6 @@ from django.contrib import messages
 from django.contrib.admin.models import ADDITION, CHANGE
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
-from django.core.paginator import Paginator
 from django.db import OperationalError, transaction
 from django.db.models import Count, Prefetch, Q
 from django.forms import Form
@@ -51,6 +50,7 @@ from comics.catalog_sources.batches import (
     set_selection,
 )
 from comics.catalog_sources.errors import CatalogError
+from comics.db_errors import is_lock_wait_timeout
 from comics.decorators import management_required
 from comics.forms import (
     BATCH_ROW_FIELDS,
@@ -68,13 +68,9 @@ from comics.forms import (
 )
 from comics.import_batch_values import EDITED_KEYS, clear_row_overrides, set_defaults, set_row_overrides
 from comics.models import Artist, Edition, ImportBatch, ImportBatchRow, Publishing
+from comics.views.listing import page_context
 from comics.views.manage_editions import catalog_answer, series_dialog_data
 from comics.views.utils import log_action
-
-PAGE_SIZE = 25
-# MySQL's ER_LOCK_WAIT_TIMEOUT: a statement waited for a row lock longer than innodb_lock_wait_timeout.
-# A batch action waits for the batch lock while a creation holds it (see batch_creation.create_rows).
-MYSQL_LOCK_WAIT_TIMEOUT = 1205
 
 P = ParamSpec("P")
 
@@ -108,15 +104,10 @@ def batch_list(request: HttpRequest) -> HttpResponse:
         .annotate(row_count=Count("rows"), **counts)
         .order_by("-created_at", "-pk")
     )
-    page_obj = Paginator(batches, PAGE_SIZE).get_page(request.GET.get("page"))
     return render(
         request,
         "manage/import_batch_list.html",
-        {
-            "page_obj": page_obj,
-            "elided_page_range": page_obj.paginator.get_elided_page_range(page_obj.number, on_each_side=1, on_ends=1),
-            "series_dialog": series_dialog_data(),
-        },
+        {**page_context(request, batches), "series_dialog": series_dialog_data()},
     )
 
 
@@ -409,12 +400,6 @@ def _field_errors_message(exc: ValidationError) -> str:
     return " ".join(
         f"{label}: {text}" if label else text for label, texts in _errors(exc.message_dict) for text in texts
     )
-
-
-def is_lock_wait_timeout(exc: OperationalError) -> bool:
-    """Whether `exc` is MySQL's lock wait timeout (MYSQL_LOCK_WAIT_TIMEOUT). Django's database errors
-    keep the driver's arguments, the MySQL error code first."""
-    return bool(exc.args) and exc.args[0] == MYSQL_LOCK_WAIT_TIMEOUT
 
 
 def wants_json(request: HttpRequest) -> bool:

@@ -7,7 +7,7 @@ from urllib.parse import quote, urlencode
 
 from django.contrib.admin.models import ADDITION, CHANGE, DELETION, LogEntry
 from django.contrib.messages import get_messages
-from django.db import connection
+from django.db import IntegrityError, connection
 from django.http import HttpResponse
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse, reverse_lazy
@@ -15,7 +15,7 @@ from django.urls import reverse, reverse_lazy
 from comics.forms import DealerForm
 from comics.models import Collectable, Collection, Dealer
 from comics.roles import ADMINISTRATORS
-from comics.views.manage_editions import PAGE_SIZE
+from comics.views.listing import PAGE_SIZE
 
 from .base import ComiTestCase
 from .factories import make_article, make_collectable, make_collection, make_dealer, make_edition, make_user
@@ -248,6 +248,16 @@ class ManageDealerFormTests(ManageDealersTestCase):
         self.assertEqual(Dealer.objects.filter(name="Toy Shop").count(), 1)
         self.assertFalse(LogEntry.objects.filter(content_type__model="dealer").exists())
 
+    def test_a_rejected_post_keeps_showing_the_stored_name(self) -> None:
+        make_dealer(name="Toy Shop")
+        dealer = make_dealer(name="Comic Store")
+        response = self.client.post(reverse("manage_dealer_edit", args=[dealer.pk]), self.data())
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, '<span class="is-current">Comic Store</span>')
+        self.assertContains(response, 'data-delete-name="Comic Store"')
+        dealer.refresh_from_db()
+        self.assertEqual(dealer.name, "Comic Store")
+
     def test_a_name_saved_by_another_request_meanwhile_is_a_form_error(self) -> None:
         # Two simultaneous saves of the same name: both pass the form's check, the database refuses the
         # second one (unique name). Here the "other request" inserts the name just before the save.
@@ -330,3 +340,18 @@ class ManageDealerDeleteTests(ManageDealersTestCase):
             response,
             "“Toy Shop” cannot be deleted: it is the participant of 2 collection pieces and 1 collectable piece.",
         )
+
+    def test_a_piece_added_after_the_protect_check_keeps_the_dealer(self) -> None:
+        # Another request adds a piece between Django's PROTECT check and the DELETE: the database's
+        # foreign key refuses it. Here the piece exists and the deletion raises that refusal.
+        dealer = make_dealer(name="Toy Shop")
+        self.add_pieces(dealer, collections=1)
+        with mock.patch.object(Dealer, "delete", side_effect=IntegrityError("fk")):
+            response = self.delete(dealer)
+        self.assert_kept(dealer, response, "“Toy Shop” cannot be deleted: it is the participant of 1 collection piece.")
+
+    def test_a_refused_deletion_with_no_pieces_left_asks_to_try_again(self) -> None:
+        dealer = make_dealer(name="Toy Shop")
+        with mock.patch.object(Dealer, "delete", side_effect=IntegrityError("fk")):
+            response = self.delete(dealer)
+        self.assert_kept(dealer, response, "“Toy Shop” could not be deleted. Try again.")

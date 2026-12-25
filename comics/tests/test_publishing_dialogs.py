@@ -471,7 +471,8 @@ class CreateEndpointTests(ComiTestCase):
 
     def test_a_row_created_meanwhile_is_a_form_error(self) -> None:
         self.client.force_login(self.manager)
-        with mock.patch.object(TitleDialogForm, "save", side_effect=IntegrityError("duplicate")):
+        duplicate = IntegrityError(1062, "Duplicate entry 'Batman' for key 'comics_title.name'")
+        with mock.patch.object(TitleDialogForm, "save", side_effect=duplicate):
             response = self.post("manage_title_create_api", {"new_title-name": "Batman"})
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json()["non_field_errors"], ["A title with that name already exists."])

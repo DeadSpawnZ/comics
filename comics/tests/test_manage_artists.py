@@ -14,7 +14,7 @@ from django.contrib.admin.models import ADDITION, CHANGE, DELETION, LogEntry
 from django.contrib.messages import get_messages
 from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.db import connection
+from django.db import IntegrityError, connection
 from django.http import HttpResponse
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse, reverse_lazy
@@ -24,7 +24,7 @@ from comics.forms import ArtistForm
 from comics.models import Artist, Edition, Signature
 from comics.roles import ADMINISTRATORS
 from comics.versions import apply_changes
-from comics.views.manage_editions import PAGE_SIZE
+from comics.views.listing import PAGE_SIZE
 
 from .base import ComiTestCase
 from .factories import image_upload, make_collection, make_edition, make_superuser, make_user
@@ -402,6 +402,23 @@ class ManageArtistFormTests(ManageArtistsTestCase):
         self.assertContains(response, "An artist with that name already exists.")
         self.assertFalse(LogEntry.objects.filter(content_type__model="artist").exists())
         self.assertEqual(self.messages(response), [])
+
+    def test_another_refused_save_is_raised_and_its_written_photo_removed(self) -> None:
+        # A refusal that is not a duplicate name (here MySQL's ER_NO_REFERENCED_ROW_2, a foreign key
+        # to a row deleted meanwhile) propagates, but the photo the save wrote is still removed.
+        real_save = ArtistForm.save
+
+        def refused_save(form: ArtistForm, *args: object, **kwargs: object) -> Artist:
+            real_save(form, *args, **kwargs)
+            self.assertRegex(form.instance.photo.name, STORED_PHOTO)  # the photo is on disk by now
+            raise IntegrityError(1452, "Cannot add or update a child row: a foreign key constraint fails")
+
+        before = stored_photos()
+        with mock.patch.object(ArtistForm, "save", refused_save), self.assertRaises(IntegrityError):
+            self.client.post(self.new_url, {"name": "Jim Lee", "photo": image_upload("lee.png")})
+        self.assertEqual(stored_photos(), before)
+        self.assertFalse(Artist.objects.exists())
+        self.assertFalse(LogEntry.objects.filter(content_type__model="artist").exists())
 
     def test_a_missing_name_redisplays_the_form(self) -> None:
         response = self.client.post(self.new_url, {"name": "  "})
