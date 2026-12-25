@@ -155,7 +155,7 @@ class ArticleFormPins(RegressionCase):
 
 
 class ArticleDeletePins(RegressionCase):
-    """Singular "in use" message, unsafe `next`, a single history entry and the image left on disk."""
+    """Singular "in use" message, unsafe `next`, a single history entry and the image removed on commit."""
 
     def test_singular_in_use_message(self) -> None:
         article = make_article(name="Spawn figure")
@@ -171,14 +171,14 @@ class ArticleDeletePins(RegressionCase):
         self.assertEqual(self.entries(article), [(DELETION, "Eliminado desde Gestión.", self.manager.pk)])
         self.assertEqual(LogEntry.objects.count(), 1)
 
-    def test_the_image_file_is_left_in_storage(self) -> None:
-        # Current behaviour: deleting an article does not remove its image (Article is no PictureModel).
+    def test_the_image_file_is_deleted_after_the_commit(self) -> None:
+        # Changed on purpose: deleting an article used to leave its image on disk.
         article = make_article(image=image_upload())
         path = article.image.path
         with self.committed():
             self.client.post(reverse("manage_article_delete", args=[article.pk]))
         self.assertFalse(Article.objects.exists())
-        self.assertTrue(os.path.exists(path))
+        self.assertFalse(os.path.exists(path))
 
 
 # ---------- Brands ----------

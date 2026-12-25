@@ -112,7 +112,20 @@ def article_delete(request: HttpRequest, pk: int) -> HttpResponseRedirect:
         deleted_message=_("Article deleted: %(article)s") % {"article": label},
         # Collectable.article is PROTECT: the pieces have to be deleted (or moved) first.
         blocked_message=lambda: _article_in_use_message(label, article.pieces.count()),
+        delete=lambda: _delete_with_image(article),
     )
+
+
+def _delete_with_image(article: Article) -> None:
+    """Delete `article` and, once that is committed, its image file (as the artists' photos are
+    deleted, comics.views.manage_artists). Call inside a transaction: a refused deletion (the
+    ProtectedError of its pieces) is raised before the file deletion is scheduled, and a rolled-back
+    one discards it, so the file is only removed together with the row."""
+    image = article.image
+    name, storage = image.name, image.storage
+    article.delete()
+    if name:
+        transaction.on_commit(lambda: storage.delete(name))
 
 
 def _search_articles(articles: QuerySet[Article], query: str) -> QuerySet[Article]:

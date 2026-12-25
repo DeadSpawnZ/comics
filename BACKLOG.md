@@ -622,6 +622,12 @@ evaluar las reglas por fecha en la primera visita del día de cada usuario (reco
   `_create`. Y `publishing_dialogs.js:233` muestra "Check your session and try again" para cualquier
   respuesta sin errores en el cuerpo, lo que confunde ante un 500; cambiarlo por algo neutro como
   "It could not be created. Reload and try again." (con su traducción en `djangojs.po`).
+- Borrar una fila junto con su archivo está copiado tres veces: `_delete_with_image`
+  (`comics/views/manage_collectables.py`), `_delete_with_photo` (`comics/views/manage_artists.py`) y
+  `_delete_with_picture` (`comics/achievements/gestion.py`, que además abre su propio atomic). Extraer
+  un helper `delete_with_file(obj, file)` que se llame dentro de una transacción y borre el archivo en
+  `on_commit`, en una capa neutral (junto a `PictureModel` en `comics/models/base.py` o un
+  `comics/storage.py`), y usarlo en las tres.
 
 ## Limitaciones conocidas y seguridad
 
