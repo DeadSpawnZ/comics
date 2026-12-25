@@ -19,7 +19,7 @@ from comics.achievements.engine import schedule_reading_arc_owners
 from comics.decorators import management_required
 from comics.forms import ReadingArcForm, publishing_choices
 from comics.models import Issue, ReadingArc, ReadingArcEntry
-from comics.views.manage_crud import delete_with_history, save_with_history, saved_redirect
+from comics.views.manage_crud import delete_with_history, save_logged, saved_redirect
 from comics.views.utils import safe_next_url
 
 COVER_STRIP_SIZE = 8
@@ -76,11 +76,13 @@ def arc_form(request: HttpRequest, pk: int | None = None) -> HttpResponse:
                     # set_issues inserts in bulk (no signals): owners may have completed it.
                     schedule_reading_arc_owners(saved.pk)
 
-                saved = save_with_history(request, form, after_save=save_issues)
-                message = _("Reading arc created: %(arc)s") if arc is None else _("Reading arc saved: %(arc)s")
-                return saved_redirect(
-                    request, saved, message % {"arc": saved}, edit_url_name="manage_arc_edit", back_url=back_url
-                )
+                # A name another request saved after the form checked it becomes the form's error.
+                saved = save_logged(request, form, duplicate_message=form.duplicate_message, after_save=save_issues)
+                if saved is not None:
+                    message = _("Reading arc created: %(arc)s") if arc is None else _("Reading arc saved: %(arc)s")
+                    return saved_redirect(
+                        request, saved, message % {"arc": saved}, edit_url_name="manage_arc_edit", back_url=back_url
+                    )
 
         # Keep what the user submitted when the form is shown again with errors. Only real ids are
         # kept: the list comes from the client and may hold anything (strings, lists, objects).

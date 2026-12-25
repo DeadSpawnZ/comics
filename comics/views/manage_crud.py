@@ -44,15 +44,18 @@ def save_logged(
     *,
     duplicate_message: str | Promise,
     on_refused: Callable[[], None] | None = None,
+    after_save: Callable[[M], object] | None = None,
 ) -> M | None:
-    """Save the valid `form` and its history entry, like save_with_history. Return None, with
-    `duplicate_message` on the name field, when the database refuses the name as a duplicate: another
-    request saved the same one after the form checked it. Any other refusal (e.g. a foreign key to a
-    row deleted meanwhile) is raised again, as save_with_history does. `on_refused` runs first on
-    every IntegrityError, duplicate or not, e.g. to remove a file the refused save had already
-    written; other errors (e.g. an OperationalError) do not run it."""
+    """Save the valid `form` and its history entry, like save_with_history (which runs `after_save`
+    inside the same transaction). Return None, with `duplicate_message` on the name field, when the
+    database refuses the name as a duplicate: another request saved the same one after the form
+    checked it. The refusal rolls the whole transaction back, so nothing `after_save` did (rows written,
+    work scheduled for after the commit) remains. Any other refusal (e.g. a foreign key to a row
+    deleted meanwhile) is raised again, as save_with_history does. `on_refused` runs first on every
+    IntegrityError, duplicate or not, e.g. to remove a file the refused save had already written;
+    other errors (e.g. an OperationalError) do not run it."""
     try:
-        return save_with_history(request, form)
+        return save_with_history(request, form, after_save=after_save)
     except IntegrityError as error:
         if on_refused is not None:
             on_refused()
@@ -70,11 +73,12 @@ def save_with_history(
     created_label: str = "Creado",
 ) -> M:
     """Save the valid `form` and its history entry ("Creado"/"Modificado desde Gestión."), atomically.
-    `created_label` replaces "Creado", e.g. "Creada" for a model whose Spanish name is feminine. `after_save` runs with the saved row inside the same transaction, before the
-    entry is written, e.g. to save its related rows or schedule work for after the commit. A refusal of
-    the database (IntegrityError) is raised; save_logged turns a duplicate name into a form error
-    instead. Whether the entry is an addition is decided on each call from `form.instance.pk`, which a
-    failed INSERT leaves unset, so a retry of a refused creation (save_with_fresh_code) still logs one."""
+    `created_label` replaces "Creado", e.g. "Creada" for a model whose Spanish name is feminine.
+    `after_save` runs with the saved row inside the same transaction, before the entry is written,
+    e.g. to save its related rows or schedule work for after the commit. A refusal of the database
+    (IntegrityError) is raised; save_logged turns a duplicate name into a form error instead. Whether
+    the entry is an addition is decided on each call from `form.instance.pk`, which a failed INSERT
+    leaves unset, so a retry of a refused creation (save_with_fresh_code) still logs one."""
     created = form.instance.pk is None
     with transaction.atomic():
         saved = form.save()
