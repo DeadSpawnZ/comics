@@ -15,7 +15,7 @@ from django.http import HttpResponse
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse, reverse_lazy
 
-from comics.forms import EditorialDialogForm, PublishingDialogForm
+from comics.forms import EditorialDialogForm, PublishingDialogForm, TitleDialogForm
 from comics.models import EditorialAlias, Publishing, Title
 from comics.models.catalog import EditorialAliasManager
 
@@ -312,12 +312,46 @@ class CreateApiPins(RegressionCase):
                 "A publishing with these values already exists.",
             ),
         ]
+        # Both engines' duplicate refusals, as Django raises them (the driver's arguments).
+        duplicates = [
+            IntegrityError(1062, "Duplicate entry 'x' for key 'unique'"),
+            IntegrityError("UNIQUE constraint failed: x"),
+        ]
         for form_class, url_name, data, message in cases:
-            with self.subTest(url_name=url_name):
-                with mock.patch.object(form_class, "save", side_effect=IntegrityError("duplicate")):
-                    response = self.client.post(reverse(url_name), data)
-                self.assertEqual(response.status_code, 400)
-                self.assertEqual(response.json(), {"errors": {}, "non_field_errors": [message]})
+            for duplicate in duplicates:
+                with self.subTest(url_name=url_name, duplicate=duplicate):
+                    with mock.patch.object(form_class, "save", side_effect=duplicate):
+                        response = self.client.post(reverse(url_name), data)
+                    self.assertEqual(response.status_code, 400)
+                    self.assertEqual(response.json(), {"errors": {}, "non_field_errors": [message]})
+        self.assertEqual(all_entries(), [])
+
+    def test_a_refusal_that_is_not_a_duplicate_is_raised(self) -> None:
+        # E.g. the title or an editorial deleted by another request after the form checked it: the
+        # database refuses the foreign key, which must not be answered as an existing row. Raised like
+        # save_logged does (a 500, which the dialogs answer with their generic "try again" message).
+        # Both engines' refusals, since SQLite only checks foreign keys on commit.
+        refusals = [
+            IntegrityError(1452, "Cannot add or update a child row: a foreign key constraint fails"),
+            IntegrityError("FOREIGN KEY constraint failed"),
+        ]
+        cases = [
+            (TitleDialogForm, "manage_title_create_api", {"new_title-name": "Superman"}),
+            (
+                EditorialDialogForm,
+                "manage_editorial_create_api",
+                {"new_editorial-name": "Image", "new_editorial-country": "US"},
+            ),
+            (PublishingDialogForm, "manage_publishing_create_api", self.publishing_data()),
+        ]
+        for form_class, url_name, data in cases:
+            for refusal in refusals:
+                with (
+                    self.subTest(url_name=url_name, refusal=refusal),
+                    mock.patch.object(form_class, "save", side_effect=refusal),
+                    self.assertRaises(IntegrityError),
+                ):
+                    self.client.post(reverse(url_name), data)
         self.assertEqual(all_entries(), [])
 
     def test_alias_entry_and_a_refusal_keyed_by_field(self) -> None:

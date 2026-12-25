@@ -19,6 +19,7 @@ from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
+from comics.db_errors import is_duplicate_key
 from comics.decorators import management_required
 from comics.forms import (
     ArtistCreateForm,
@@ -134,22 +135,24 @@ def _invalid(form: BaseForm) -> JsonResponse:
     return JsonResponse({"errors": errors, "non_field_errors": non_field}, status=400)
 
 
-def _create(request: HttpRequest, form: ModelForm[M], log_message: str, duplicate: str) -> M | None:
-    """Save `form` and log it with `log_message`, atomically; None (with the error on the form) when the
-    database or a model rule refuses it, e.g. another request created the same row in the meantime.
-    Not save_logged: that one keys the error by the name field and raises a refusal that is not a
-    duplicate, while these dialogs answer every refusal as `duplicate`, among the non-field errors."""
+def _create(request: HttpRequest, form: ModelForm[M], duplicate: str, *, created_label: str = "Creado") -> M | None:
+    """Save the valid `form` with its history entry (save_with_history, "<created_label> desde
+    Gestión."); None, with the error among the form's non-field errors, when a model rule refuses it or
+    the database refuses it as a duplicate (`duplicate`: another request created the same row in the
+    meantime). Any other refusal of the database (e.g. a foreign key to a row deleted meanwhile) is
+    raised again, as save_logged does; the dialogs answer a response without errors with their generic
+    "try again" message. Not save_logged itself: that one puts the duplicate on the name field, which
+    the publishing form does not have."""
     try:
-        with transaction.atomic():
-            created = form.save()
-            log_action(request, created, ADDITION, log_message)
+        return save_with_history(request, form, created_label=created_label)
     except ValidationError as exc:  # Publishing.save() checks duplicates too
         form.add_error(None, exc)
         return None
-    except IntegrityError:
+    except IntegrityError as error:
+        if not is_duplicate_key(error):
+            raise
         form.add_error(None, duplicate)
         return None
-    return created
 
 
 @management_required
@@ -157,7 +160,7 @@ def _create(request: HttpRequest, form: ModelForm[M], log_message: str, duplicat
 def title_create_api(request: HttpRequest) -> JsonResponse:
     form = TitleDialogForm(request.POST)
     duplicate = _("A title with that name already exists.")
-    title = _create(request, form, f"Creado desde {ORIGIN}.", duplicate) if form.is_valid() else None
+    title = _create(request, form, duplicate) if form.is_valid() else None
     if title is None:
         return _invalid(form)
     return JsonResponse({"id": title.pk, "label": title.name})
@@ -168,7 +171,8 @@ def title_create_api(request: HttpRequest) -> JsonResponse:
 def editorial_create_api(request: HttpRequest) -> JsonResponse:
     form = EditorialDialogForm(request.POST)
     duplicate = _("An editorial with that name already exists.")
-    editorial = _create(request, form, f"Creada desde {ORIGIN}.", duplicate) if form.is_valid() else None
+    # Feminine, like the entries of the editorial pages (manage_editorials).
+    editorial = _create(request, form, duplicate, created_label="Creada") if form.is_valid() else None
     if editorial is None:
         return _invalid(form)
     return JsonResponse({"id": editorial.pk, "label": editorial.name})
@@ -181,7 +185,7 @@ def publishing_create_api(request: HttpRequest) -> JsonResponse:
     and the start date, which it proposes as the edition's release date."""
     form = PublishingDialogForm(request.POST)
     duplicate = _("A publishing with these values already exists.")
-    publishing = _create(request, form, f"Creado desde {ORIGIN}.", duplicate) if form.is_valid() else None
+    publishing = _create(request, form, duplicate) if form.is_valid() else None
     if publishing is None:
         return _invalid(form)
     return JsonResponse(

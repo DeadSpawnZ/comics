@@ -63,20 +63,24 @@ def save_logged(
 
 
 def save_with_history(
-    request: HttpRequest, form: BaseModelForm[M], *, after_save: Callable[[M], object] | None = None
+    request: HttpRequest,
+    form: BaseModelForm[M],
+    *,
+    after_save: Callable[[M], object] | None = None,
+    created_label: str = "Creado",
 ) -> M:
     """Save the valid `form` and its history entry ("Creado"/"Modificado desde Gestión."), atomically.
-    `after_save` runs with the saved row inside the same transaction, before the entry is written, e.g.
-    to save its related rows or schedule work for after the commit. A refusal of the database
-    (IntegrityError) is raised; save_logged turns a duplicate name into a form error instead. Whether
-    the entry says "Creado" is decided on each call from `form.instance.pk`, which a failed INSERT
-    leaves unset, so a retry of a refused creation (save_with_fresh_code) still logs an addition."""
+    `created_label` replaces "Creado", e.g. "Creada" for a model whose Spanish name is feminine. `after_save` runs with the saved row inside the same transaction, before the
+    entry is written, e.g. to save its related rows or schedule work for after the commit. A refusal of
+    the database (IntegrityError) is raised; save_logged turns a duplicate name into a form error
+    instead. Whether the entry is an addition is decided on each call from `form.instance.pk`, which a
+    failed INSERT leaves unset, so a retry of a refused creation (save_with_fresh_code) still logs one."""
     created = form.instance.pk is None
     with transaction.atomic():
         saved = form.save()
         if after_save is not None:
             after_save(saved)
-        label = "Creado" if created else "Modificado"
+        label = created_label if created else "Modificado"
         log_action(request, saved, ADDITION if created else CHANGE, f"{label} desde {ORIGIN}.")
     return saved
 

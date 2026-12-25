@@ -616,6 +616,12 @@ evaluar las reglas por fecha en la primera visita del día de cada usuario (reco
   `test_comics_edition_list.py:69` y `test_manage_collection_filters.py:226` parchean el `PAGE_SIZE`
   de su módulo, así que esas vistas tienen que pasar `per_page=PAGE_SIZE` explícito (leído en cada
   llamada) para que el parche siga valiendo.
+- Diálogos de Publishings (`comics/views/manage_publishings.py`): `editorial_alias_create_api` sigue
+  mostrando cualquier `IntegrityError` como "That alias already exists." (también una FK a una
+  editorial borrada mientras tanto); separarlo con `comics.db_errors.is_duplicate_key` como ya hace
+  `_create`. Y `publishing_dialogs.js:233` muestra "Check your session and try again" para cualquier
+  respuesta sin errores en el cuerpo, lo que confunde ante un 500; cambiarlo por algo neutro como
+  "It could not be created. Reload and try again." (con su traducción en `djangojs.po`).
 
 ## Limitaciones conocidas y seguridad
 
