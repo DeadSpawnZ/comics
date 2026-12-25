@@ -16,7 +16,7 @@ from django.urls import reverse, reverse_lazy
 from comics.forms import TitleForm
 from comics.models import Publishing, Title
 from comics.roles import ADMINISTRATORS
-from comics.views.manage_editions import PAGE_SIZE
+from comics.views.listing import PAGE_SIZE
 
 from .base import ComiTestCase
 from .factories import make_publishing, make_title, make_user

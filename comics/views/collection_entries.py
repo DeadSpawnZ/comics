@@ -36,7 +36,7 @@ from comics.forms import (
 )
 from comics.helper import parse_date_or_none, parse_id_or_none
 from comics.models import Collection, CollectionQuerySet, Dealer, Edition, Signature, TradeStatus
-from comics.views.manage_editions import PAGE_SIZE, RECENT_COUNT_LONG
+from comics.views.listing import PAGE_SIZE, RECENT_COUNT_LONG
 from comics.views.utils import (
     carry_over_query,
     first_sale_date,

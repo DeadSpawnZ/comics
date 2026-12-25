@@ -4,15 +4,14 @@ piece" for the signed-in user. Only the signed-in user's own pieces are ever sho
 
 from __future__ import annotations
 
-from typing import Any, TypeVar
+from typing import Any
 
 from django.contrib import messages
 from django.contrib.admin.models import ADDITION, CHANGE
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
-from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Model, Q, QuerySet
+from django.db.models import Q
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -28,6 +27,7 @@ from comics.forms import (
 )
 from comics.helper import parse_date_or_none, parse_id_or_none
 from comics.models import Article, Brand, Collectable, ProductLine
+from comics.views.listing import page_context
 from comics.views.utils import carry_over_query, initial_from_query, log_action, requested_collector, safe_next_url
 
 PAGE_LIMIT = 30
@@ -35,8 +35,6 @@ ALPHABET = [chr(i) for i in range(ord("A"), ord("Z") + 1)]
 # Values carried over by "Save and add another" (a batch bought the same day from the same person);
 # the collector only exists in the Gestión form.
 CARRY_OVER = ("trade_date", "trade_type", "participant", "collector")
-
-M = TypeVar("M", bound=Model)
 
 
 def _filter_context(request: HttpRequest) -> dict[str, Any]:
@@ -81,14 +79,6 @@ def _article_filter(filters: dict[str, Any], prefix: str = "") -> Q:
     return condition
 
 
-def _page_context(request: HttpRequest, queryset: QuerySet[M]) -> dict[str, Any]:
-    page_obj = Paginator(queryset, PAGE_LIMIT).get_page(request.GET.get("page"))
-    return {
-        "page_obj": page_obj,
-        "elided_page_range": page_obj.paginator.get_elided_page_range(page_obj.number, on_each_side=1, on_ends=1),
-    }
-
-
 @login_required
 def collectables_view(request: HttpRequest) -> HttpResponse:
     """The pieces the signed-in collector still owns."""
@@ -99,7 +89,8 @@ def collectables_view(request: HttpRequest) -> HttpResponse:
         .select_related("article", "participant")
         .order_by("article__name", "trade_date", "pk")
     )
-    return render(request, "collectables/collectables.html", {**filters, **_page_context(request, pieces)})
+    context = {**filters, **page_context(request, pieces, per_page=PAGE_LIMIT)}
+    return render(request, "collectables/collectables.html", context)
 
 
 @login_required
@@ -107,7 +98,7 @@ def article_list(request: HttpRequest) -> HttpResponse:
     """The shared article catalogue, flagged with how many pieces of each the user owns."""
     filters = _filter_context(request)
     articles = Article.objects.filter(_article_filter(filters)).order_by("name", "pk")
-    context = {**filters, **_page_context(request, articles)}
+    context = {**filters, **page_context(request, articles, per_page=PAGE_LIMIT)}
 
     page_obj = context["page_obj"]
     counts = (

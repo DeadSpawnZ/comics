@@ -4,22 +4,23 @@ entries, and the query-string helpers shared with the comics piece forms (views.
 
 import datetime
 from decimal import Decimal
+from unittest import mock
 from urllib.parse import urlencode
 
 from django.contrib.admin.models import ADDITION, CHANGE, DELETION, LogEntry
 from django.contrib.messages import get_messages
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.db import connection
+from django.db import IntegrityError, connection
 from django.http import HttpResponse
 from django.test import RequestFactory
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse, reverse_lazy
 from PIL import Image
 
-from comics.forms import CollectableEntryForm, CollectionEntryForm
+from comics.forms import ArticleManageForm, CollectableEntryForm, CollectionEntryForm
 from comics.models import Article, Collectable, Collection
 from comics.roles import ADMINISTRATORS
-from comics.views.manage_editions import PAGE_SIZE, RECENT_COUNT
+from comics.views.listing import PAGE_SIZE, RECENT_COUNT
 from comics.views.utils import carry_over_query, initial_from_query
 
 from .base import ComiTestCase
@@ -264,6 +265,16 @@ class ManageArticleFormTests(ManageCollectablesTestCase):
     def test_back_url_only_follows_local_urls(self) -> None:
         response = self.client.post(self.new_url, self.data(next="https://evil.example/"))
         self.assertRedirects(response, reverse("manage_articles"), fetch_redirect_response=False)
+
+    def test_an_integrity_error_is_not_taken_for_a_duplicate_name(self) -> None:
+        # Article names may repeat, so a database refusal (e.g. its line deleted meanwhile) is raised
+        # instead of being reported as a duplicate name, and nothing is logged.
+        with (
+            mock.patch.object(ArticleManageForm, "save", side_effect=IntegrityError("fk")),
+            self.assertRaises(IntegrityError),
+        ):
+            self.client.post(self.new_url, self.data())
+        self.assertFalse(LogEntry.objects.exists())
 
 
 class ManageArticleDeleteTests(ManageCollectablesTestCase):

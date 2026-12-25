@@ -15,7 +15,7 @@ from django.urls import reverse, reverse_lazy
 from comics.forms import DealerForm
 from comics.models import Collectable, Collection, Dealer
 from comics.roles import ADMINISTRATORS
-from comics.views.manage_editions import PAGE_SIZE
+from comics.views.listing import PAGE_SIZE
 
 from .base import ComiTestCase
 from .factories import make_article, make_collectable, make_collection, make_dealer, make_edition, make_user

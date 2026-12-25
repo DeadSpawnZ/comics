@@ -422,8 +422,6 @@ evaluar las reglas por fecha en la primera visita del día de cada usuario (reco
   (elegir otra da una cuadrícula vacía); limitar `line_options` a la marca elegida.
 - Los botones de borrar de `manage/brand_form.html` y `product_line_form.html` no llevan
   `data-delete-blocked` (las listas sí); el servidor igual rechaza el borrado.
-- `brand_form` / `product_line_form` / `article_form` (y sus `*_delete`) repiten el bloque guardar →
-  historial → mensaje → redirección; extraer helpers en `views/utils.py`.
 - La búsqueda de artículos de Gestión no mira `code` (la del admin sí).
 
 ### Historial (de la revisión de la tarea 1)
@@ -582,8 +580,9 @@ evaluar las reglas por fecha en la primera visita del día de cada usuario (reco
   - Gestión no puede quitar la imagen de un artículo, solo reemplazarla (`FileInput`).
   - Código repetido: las pestañas por tipo de operación (`TYPE_TABS` y sus contadores) están copiadas
     entre `manage_collectables.collectable_list` y `collection_entries.collection_list`, y
-    `manage_collectables` importa constantes de otros tres módulos de vistas; moverlas a
-    `views/utils.py` o a `TradeChoices`.
+    `manage_collectables` importa `CARRY_OVER` y `TYPE_TABS` de otros dos módulos de vistas
+    (`PAGE_SIZE` y `RECENT_COUNT` ya viven en `views/listing.py`); moverlas a `views/utils.py` o a
+    `TradeChoices`.
 - Reemplazar o borrar la imagen de una edición o de un artículo deja el archivo viejo en `media/`.
 - Menores de la división de `models.py` / `forms.py` en paquetes: `_random_name`
   (`comics/models/base.py`) ya se usa desde dos módulos, renombrarlo a `random_name`;
@@ -602,6 +601,21 @@ evaluar las reglas por fecha en la primera visita del día de cada usuario (reco
   ahora que hay tests.
 - Las excepciones de `comics/catalog_sources/errors.py` y `InvalidTransition` no llevan el sufijo
   `Error` (`# noqa: N818`); renombrarlas si se toca esa zona.
+- `comics/views/manage_imports.py` pasa de 700 líneas (727 antes del refactor de los helpers de
+  Gestión, 712 después) y mezcla la lista y las acciones del lote (`batch_list`, `batch_new`,
+  `batch_create`, `batch_close`, selección, editorial) con la página del lote y la edición y
+  resolución de sus filas (`batch_detail` y sus `_chips`/`_summary`/`_row_form`, `batch_edit_row`,
+  `batch_reset_row`, `batch_link_row`, `batch_resolve_name`, `batch_clear_name`). Dividirlo en dos
+  módulos de vistas, con lo común (`wants_json`, `_json_error`, `answers_busy_batch`, el formateo de
+  errores `_error_message` / `_first_form_error` / `_field_errors_message`) en un módulo pequeño de
+  helpers.
+- Paginación copiada a mano: `hunt.py`, `collection_entries.py`, `manage_editions.py`,
+  `change_requests.py`, `collection.py`, `manage_history.py`, `manage_home.py`, `notifications.py` y
+  `reviews.py` (en `comics/views/`) siguen armando su `Paginator` +
+  `get_elided_page_range(on_each_side=1, on_ends=1)`; pasarlos a `listing.page_context`. Ojo:
+  `test_comics_edition_list.py:69` y `test_manage_collection_filters.py:226` parchean el `PAGE_SIZE`
+  de su módulo, así que esas vistas tienen que pasar `per_page=PAGE_SIZE` explícito (leído en cada
+  llamada) para que el parche siga valiendo.
 
 ## Limitaciones conocidas y seguridad
 

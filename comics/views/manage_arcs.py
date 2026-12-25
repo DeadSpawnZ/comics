@@ -1,13 +1,13 @@
+"""Gestión: reading arcs (a named, ordered sequence of issues to read, possibly across titles and
+publishings). Saving an arc also replaces its issues and re-evaluates its owners' achievements."""
+
 from __future__ import annotations
 
 import json
 from typing import Any
-from urllib.parse import urlencode
 
 from django.contrib import messages
-from django.contrib.admin.models import ADDITION, CHANGE, DELETION
 from django.core.exceptions import ValidationError
-from django.db import transaction
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -18,7 +18,8 @@ from comics.achievements.engine import schedule_reading_arc_owners
 from comics.decorators import management_required
 from comics.forms import ReadingArcForm, publishing_choices
 from comics.models import Issue, ReadingArc, ReadingArcEntry
-from comics.views.utils import log_action, safe_next_url
+from comics.views.manage_crud import delete_with_history, save_with_history, saved_redirect
+from comics.views.utils import safe_next_url
 
 COVER_STRIP_SIZE = 8
 
@@ -29,6 +30,7 @@ def _entry_payload(entry: ReadingArcEntry) -> dict[str, Any]:
 
 @management_required
 def arc_list(request: HttpRequest) -> HttpResponse:
+    # Every arc as a card with its covers: no search or pages, so not list_context.
     cards = []
     for arc in ReadingArc.objects.all():
         entries = arc.entries_with_covers()
@@ -59,29 +61,23 @@ def arc_form(request: HttpRequest, pk: int | None = None) -> HttpResponse:
             issue_errors.append(_("The list of issues is not valid."))
 
         if form.is_valid() and not issue_errors:
-            saved = form.save(commit=False)
             try:
-                cleaned_ids = saved.clean_issue_ids(issue_ids)
+                # The form's instance already holds the posted name and notes.
+                cleaned_ids = form.instance.clean_issue_ids(issue_ids)
             except ValidationError as exc:
                 issue_errors.extend(exc.messages)
             else:
-                created = arc is None
-                with transaction.atomic():
-                    saved.save()
+
+                def save_issues(saved: ReadingArc) -> None:
                     saved.set_issues(cleaned_ids)
                     # set_issues inserts in bulk (no signals): owners may have completed it.
                     schedule_reading_arc_owners(saved.pk)
-                    log_action(
-                        request,
-                        saved,
-                        ADDITION if created else CHANGE,
-                        f"{'Creado' if created else 'Modificado'} desde Gestión.",
-                    )
-                message = _("Reading arc created: %(arc)s") if created else _("Reading arc saved: %(arc)s")
-                messages.success(request, message % {"arc": saved})
-                if "save_continue" in request.POST:
-                    return redirect(f"{reverse('manage_arc_edit', args=[saved.pk])}?{urlencode({'next': back_url})}")
-                return redirect(back_url)
+
+                saved = save_with_history(request, form, after_save=save_issues)
+                message = _("Reading arc created: %(arc)s") if arc is None else _("Reading arc saved: %(arc)s")
+                return saved_redirect(
+                    request, saved, message % {"arc": saved}, edit_url_name="manage_arc_edit", back_url=back_url
+                )
 
         # Keep what the user submitted when the form is shown again with errors. Only real ids are
         # kept: the list comes from the client and may hold anything (strings, lists, objects).
@@ -110,8 +106,7 @@ def arc_form(request: HttpRequest, pk: int | None = None) -> HttpResponse:
 def arc_delete(request: HttpRequest, pk: int) -> HttpResponseRedirect:
     arc = get_object_or_404(ReadingArc, pk=pk)
     label = str(arc)
-    with transaction.atomic():
-        log_action(request, arc, DELETION, "Eliminado desde Gestión.")
-        arc.delete()
+    # Not delete_or_explain: nothing protects an arc (its entries cascade), so there is no refusal.
+    delete_with_history(request, arc)
     messages.success(request, _("Reading arc deleted: %(arc)s") % {"arc": label})
     return redirect(safe_next_url(request, reverse("manage_arcs")))
