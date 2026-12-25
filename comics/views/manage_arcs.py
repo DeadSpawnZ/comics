@@ -3,6 +3,7 @@ publishings). Saving an arc also replaces its issues and re-evaluates its owners
 
 from __future__ import annotations
 
+import copy
 import json
 from typing import Any
 
@@ -48,7 +49,9 @@ def arc_list(request: HttpRequest) -> HttpResponse:
 def arc_form(request: HttpRequest, pk: int | None = None) -> HttpResponse:
     arc = get_object_or_404(ReadingArc, pk=pk) if pk else None
     back_url = safe_next_url(request, reverse("manage_arcs"))
-    form = ReadingArcForm(request.POST or None, instance=arc)
+    # The form gets a copy: a rejected post leaves its values on the form's instance, and the page
+    # keeps showing the stored name.
+    form = ReadingArcForm(request.POST or None, instance=copy.copy(arc))
     issue_errors = []
 
     if request.method == "POST":

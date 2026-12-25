@@ -137,13 +137,13 @@ class ArticleFormPins(RegressionCase):
         self.assertFalse(LogEntry.objects.exists())
         self.assertEqual(self.messages(response), [])
 
-    def test_rejected_edit_header_shows_the_submitted_name(self) -> None:
-        # Current behaviour: the header reads the form's instance, which the rejected post changed.
+    def test_rejected_edit_header_shows_the_stored_name(self) -> None:
+        # The form validates into a copy: the header reads the stored article, not the submitted name.
         article = make_article(name="Spawn figure")
         url = reverse("manage_article_edit", args=[article.pk])
         response = self.client.post(url, self.data(name="Renamed", limited_to="0"))
         self.assertEqual(set(response.context["form"].errors), {"limited_to"})
-        self.assertContains(response, '<span class="is-current">Renamed</span>', html=True)
+        self.assertContains(response, '<span class="is-current">Spawn figure</span>', html=True)
         article.refresh_from_db()
         self.assertEqual(article.name, "Spawn figure")
 
@@ -527,14 +527,14 @@ class CollectableFormPins(RegressionCase):
         self.assertFalse(LogEntry.objects.exists())
         self.assertEqual(self.messages(response), [])
 
-    def test_rejected_edit_header_shows_the_submitted_article(self) -> None:
-        # Current behaviour: the header reads the form's instance, which the rejected post changed.
+    def test_rejected_edit_header_shows_the_stored_article(self) -> None:
+        # The form validates into a copy: the header reads the stored piece, not the submitted article.
         piece = make_collectable(collector=self.collector, article=self.article)
         other = make_article(name="Venom pin")
         url = reverse("manage_collectable_edit", args=[piece.pk])
         response = self.client.post(url, self.data(article=other.pk, amount="not a number"))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, '<span class="is-current">Venom pin</span>', html=True)
+        self.assertContains(response, '<span class="is-current">Spawn figure</span>', html=True)
         piece.refresh_from_db()
         self.assertEqual(piece.article, self.article)
 

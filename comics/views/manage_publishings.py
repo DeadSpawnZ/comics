@@ -4,6 +4,7 @@ artists."""
 
 from __future__ import annotations
 
+import copy
 from urllib.parse import urlencode
 
 from django.contrib import messages
@@ -57,7 +58,9 @@ def publishing_list(request: HttpRequest) -> HttpResponse:
 def publishing_form(request: HttpRequest, pk: int | None = None) -> HttpResponse:
     publishing = get_object_or_404(Publishing, pk=pk) if pk else None
     back_url = safe_next_url(request, reverse("manage_publishings"))
-    form = PublishingManageForm(request.POST or None, instance=publishing)
+    # The form gets a copy: a rejected post leaves its values on the form's instance, and the page
+    # keeps showing the stored publishing title.
+    form = PublishingManageForm(request.POST or None, instance=copy.copy(publishing))
 
     if request.method == "POST" and form.is_valid():
         try:

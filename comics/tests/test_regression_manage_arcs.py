@@ -197,16 +197,16 @@ class ArcFormPins(RegressionCase):
         self.assertEqual(ReadingArc.objects.count(), 1)
         self.assertFalse(LogEntry.objects.exists())
 
-    def test_rejected_rename_header_shows_the_submitted_name(self) -> None:
-        # Current behaviour: the form validates into the arc the header reads, unlike the other CRUDs.
+    def test_rejected_rename_header_shows_the_stored_name(self) -> None:
+        # The form validates into a copy: the header reads the stored arc, not the submitted name.
         make_arc(name="Taken")
         arc = make_arc(name="Origins")
         response = self.client.post(self.edit_url(arc), self.data(name="Taken"))
         self.assertEqual(set(response.context["form"].errors), {"name"})
-        self.assertContains(response, '<span class="is-current">Taken</span>', html=True)
+        self.assertContains(response, '<span class="is-current">Origins</span>', html=True)
         response = self.client.post(self.edit_url(arc), self.data(name="Renamed", issues="[1,"))
         self.assertEqual(response.context["issue_errors"], ["The list of issues is not valid."])
-        self.assertContains(response, '<span class="is-current">Renamed</span>', html=True)
+        self.assertContains(response, '<span class="is-current">Origins</span>', html=True)
         arc.refresh_from_db()
         self.assertEqual(arc.name, "Origins")
 

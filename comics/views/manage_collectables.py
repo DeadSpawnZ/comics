@@ -4,6 +4,7 @@ laid out like the Gestión editions and collections."""
 
 from __future__ import annotations
 
+import copy
 from urllib.parse import urlencode
 
 from django.contrib import messages
@@ -81,7 +82,9 @@ def article_list(request: HttpRequest) -> HttpResponse:
 def article_form(request: HttpRequest, pk: int | None = None) -> HttpResponse:
     article = get_object_or_404(Article, pk=pk) if pk else None
     back_url = safe_next_url(request, reverse("manage_articles"))
-    form = ArticleManageForm(request.POST or None, request.FILES or None, instance=article)
+    # The form gets a copy: a rejected post leaves its values on the form's instance, and the page
+    # keeps showing the stored name and image.
+    form = ArticleManageForm(request.POST or None, request.FILES or None, instance=copy.copy(article))
     if request.method == "POST" and form.is_valid():
         # Article names may repeat: no duplicate to turn into a form error, so save_with_history.
         saved = save_with_history(request, form)
@@ -321,7 +324,9 @@ def collectable_form(request: HttpRequest, pk: int | None = None) -> HttpRespons
     initial: dict[str, int | str] = {}
     if piece is None:
         initial = {"collector": request.user.pk, **initial_from_query(request, (*CARRY_OVER, "article"))}
-    form = CollectableEntryForm(request.POST or None, instance=piece, initial=initial)
+    # The form gets a copy: a rejected post leaves its values on the form's instance, and the page
+    # keeps showing the stored article.
+    form = CollectableEntryForm(request.POST or None, instance=copy.copy(piece), initial=initial)
     if request.method == "POST" and form.is_valid():
         # save_piece (shared with the collector's own piece forms) shows the success message itself
         # and rejects a concurrent sale, so neither save_logged nor saved_redirect fits here.

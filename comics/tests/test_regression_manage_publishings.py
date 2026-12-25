@@ -199,13 +199,13 @@ class PublishingFormPins(RegressionCase):
         self.assertFalse(Title.objects.exists())
         self.assertEqual((all_entries(), self.messages(response)), ([], []))
 
-    def test_rejected_edit_header_shows_the_submitted_title(self) -> None:
-        # Current behaviour: the header reads the form's instance, which the rejected post changed.
+    def test_rejected_edit_header_shows_the_stored_title(self) -> None:
+        # The form validates into a copy: the header reads the stored publishing, not the submitted title.
         publishing = make_publishing(publishing_title="Saga", year=2012, editorials=[self.image])
         url = reverse("manage_publishing_edit", args=[publishing.pk])
         response = self.client.post(url, self.data(publishing_title="Renamed", date=""))
         self.assertEqual(set(response.context["form"].errors), {"date"})
-        self.assertContains(response, '<span class="is-current">Renamed</span>', html=True)
+        self.assertContains(response, '<span class="is-current">Saga</span>', html=True)
         publishing.refresh_from_db()
         self.assertEqual(publishing.publishing_title, "Saga")
 
