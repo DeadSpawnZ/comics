@@ -224,17 +224,24 @@ class SeriesProposalTests(CatalogTestCase):
 
     def test_a_language_or_country_comi_does_not_have_is_left_to_the_user(self) -> None:
         issue = copy.deepcopy(METRON_ISSUE)
-        issue["series"]["language"] = "fr"
-        proposal = self.load(metron_answers(issue=issue, publisher={**PUBLISHER, "country": "fr"}))["new_publishing"]
+        issue["series"]["language"] = "pt"
+        proposal = self.load(metron_answers(issue=issue, publisher={**PUBLISHER, "country": "pt"}))["new_publishing"]
         self.assertEqual(proposal["language"], "")
         self.assertEqual(proposal["new_editorial"], {"name": "Marvel", "country": ""})
         self.assertEqual(
             proposal["warnings"],
             [
-                "The language “fr” is not one of Comi's: choose it yourself.",
-                "The publisher's country “FR” is not one of Comi's: choose it yourself.",
+                "The language “pt” is not one of Comi's: choose it yourself.",
+                "The publisher's country “PT” is not one of Comi's: choose it yourself.",
             ],
         )
+
+    def test_a_french_series_proposes_its_language_and_country(self) -> None:
+        issue = copy.deepcopy(METRON_ISSUE)
+        issue["series"]["language"] = "fr"
+        proposal = self.load(metron_answers(issue=issue, publisher={**PUBLISHER, "country": "fr"}))["new_publishing"]
+        self.assertEqual(proposal["language"], "fr")
+        self.assertEqual(proposal["new_editorial"], {"name": "Marvel", "country": "FR"})
 
     def test_comic_vine_falls_back_to_the_start_year_without_more_requests(self) -> None:
         def answer(opener: Any, request: Request) -> Any:
@@ -381,7 +388,7 @@ class CreateEndpointTests(ComiTestCase):
         make_editorial(name="Marvel")
         self.client.force_login(self.manager)
         response = self.post(
-            "manage_editorial_create_api", {"new_editorial-name": "MARVEL", "new_editorial-country": "FR"}
+            "manage_editorial_create_api", {"new_editorial-name": "MARVEL", "new_editorial-country": "PT"}
         )
         self.assertEqual(response.status_code, 400)
         errors = response.json()["errors"]
