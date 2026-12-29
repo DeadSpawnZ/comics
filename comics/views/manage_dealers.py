@@ -3,7 +3,10 @@ sales of comics (Collection) and collectables (Collectable)."""
 
 from __future__ import annotations
 
-from django.db.models import Q, QuerySet
+import copy
+
+from django.db import IntegrityError
+from django.db.models import ProtectedError, Q, QuerySet
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
@@ -28,7 +31,9 @@ def dealer_list(request: HttpRequest) -> HttpResponse:
 def dealer_form(request: HttpRequest, pk: int | None = None) -> HttpResponse:
     dealer = get_object_or_404(Dealer.objects.with_piece_counts(), pk=pk) if pk else None
     back_url = safe_next_url(request, reverse("manage_dealers"))
-    form = DealerForm(request.POST or None, instance=dealer)
+    # The form gets a copy: a rejected post leaves its values on the form's instance, and the page
+    # keeps showing the stored name.
+    form = DealerForm(request.POST or None, instance=copy.copy(dealer))
     if request.method == "POST" and form.is_valid():
         saved = save_logged(request, form, duplicate_message=form.duplicate_message)
         if saved is not None:
@@ -46,8 +51,6 @@ def dealer_delete(request: HttpRequest, pk: int) -> HttpResponseRedirect:
     label = str(dealer)
 
     def blocked() -> str:
-        # Collection.participant and Collectable.participant are PROTECT: those pieces have to be
-        # moved to another participant (or deleted) first.
         counted = Dealer.objects.with_piece_counts().get(pk=pk)
         return _blocked_delete_message(label, counted.collection_count, counted.collectable_count)
 
@@ -57,6 +60,10 @@ def dealer_delete(request: HttpRequest, pk: int) -> HttpResponseRedirect:
         back_url=safe_next_url(request, reverse("manage_dealers")),
         deleted_message=_("Participant deleted: %(dealer)s") % {"dealer": label},
         blocked_message=blocked,
+        # Collection.participant and Collectable.participant are PROTECT: those pieces have to be moved
+        # to another participant (or deleted) first. IntegrityError is the database's foreign key, when a
+        # piece was added in the meantime.
+        refused=(ProtectedError, IntegrityError),
     )
 
 
@@ -67,7 +74,8 @@ def _search(dealers: QuerySet[Dealer], query: str) -> QuerySet[Dealer]:
 
 def _blocked_delete_message(name: str, collections: int, collectables: int) -> str:
     """Why the participant `name` cannot be deleted: the pieces of each kind that still use it (a kind
-    with no pieces is left out). The counts reuse the plural texts of the participant's chips."""
+    with no pieces is left out). The counts reuse the plural texts of the participant's chips. With no
+    pieces left (the database refused the delete for another reason) it asks to try again."""
     collection_pieces = ngettext("%(counter)s collection piece", "%(counter)s collection pieces", collections) % {
         "counter": collections
     }
@@ -80,5 +88,8 @@ def _blocked_delete_message(name: str, collections: int, collectables: int) -> s
             "collections": collection_pieces,
             "collectables": collectable_pieces,
         }
+    if not collections and not collectables:
+        # Refused although nothing uses it now (a piece added and removed again in the meantime).
+        return _("“%(name)s” could not be deleted. Try again.") % {"name": name}
     pieces = collection_pieces if collections else collectable_pieces
     return _("“%(name)s” cannot be deleted: it is the participant of %(pieces)s.") % {"name": name, "pieces": pieces}

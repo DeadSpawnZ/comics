@@ -16,6 +16,9 @@ from ..models import Collectable, Collection, Dealer, Edition, Publishing, Readi
 from .base import MaterialFieldsMixin
 from .catalog import publishing_label, publishings_for_select, recent_publishings
 
+DUPLICATE_DEALER = _("A participant with that name already exists.")
+DUPLICATE_READING_ARC = _("A reading arc with that name already exists.")
+
 
 class CollectionForm(forms.ModelForm):
     class Meta:
@@ -117,15 +120,15 @@ class DealerForm(MaterialFieldsMixin, forms.ModelForm):
     """A participant (Dealer) as Gestión edits it. A duplicate name is compared the way the database
     collation does (case-insensitive on MySQL), with no extra rule of its own."""
 
-    # Meta's unique error again, for a name the database refuses after this form checked it (another
+    # Meta's unique error, also shown for a name the database refuses after this form checked it (another
     # request saved it in between, see manage_crud.save_logged).
-    duplicate_message = _("A participant with that name already exists.")
+    duplicate_message = DUPLICATE_DEALER
 
     class Meta:
         model = Dealer
         fields = ["name", "real_name", "fb"]
         labels = {"name": _("Name"), "real_name": _("Real name"), "fb": _("Facebook")}
-        error_messages = {"name": {"unique": _("A participant with that name already exists.")}}
+        error_messages = {"name": {"unique": DUPLICATE_DEALER}}
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
@@ -135,12 +138,16 @@ class DealerForm(MaterialFieldsMixin, forms.ModelForm):
 class ReadingArcForm(forms.ModelForm):
     """Reading arc data for the Gestion module. The ordered issues are handled in the view."""
 
+    # Meta's unique error, also shown for a name the database refuses after this form checked it (another
+    # request saved it in between, see manage_crud.save_logged).
+    duplicate_message = DUPLICATE_READING_ARC
+
     class Meta:
         model = ReadingArc
         fields = ["name", "notes"]
         labels = {"name": _("Name"), "notes": _("Notes")}
         widgets = {"notes": forms.Textarea(attrs={"rows": 3})}
-        error_messages = {"name": {"unique": _("A reading arc with that name already exists.")}}
+        error_messages = {"name": {"unique": DUPLICATE_READING_ARC}}
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)

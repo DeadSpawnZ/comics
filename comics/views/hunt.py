@@ -15,7 +15,7 @@ from django.views.decorators.http import require_POST
 
 from comics.forms import HuntMarkForm, WantedEditionNoteForm
 from comics.models import Edition, WantedEdition
-from comics.views.manage_editions import PAGE_SIZE
+from comics.views.listing import PAGE_SIZE
 from comics.views.my_comics import owned_counts
 from comics.views.utils import safe_next_url
 

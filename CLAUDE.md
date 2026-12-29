@@ -28,6 +28,19 @@ Keep verification proportionate:
 - No mutation checks or performance measurements unless the user asks or a concrete risk calls for it.
 - Ask agents for short reports: what changed, decisions, test result, and what needs the user's decision.
 
+## Refactors
+
+1. **Regression tests first.** Before touching the code, a task writes regression tests that pin the current behaviour of everything the refactor touches (views, forms, querysets, templates it renders). They pass on the code as it is, are kept as their own commit (`test: ...`) before the refactor's when the user asks to commit, and the refactor then has to keep them green unchanged.
+2. **Refactor review.** The `code-reviewer` of a refactor (and any analysis that proposes one) also checks, for every module the change touches:
+   - design patterns applied where they fit, none forced in;
+   - SOLID and Django/Python best practices;
+   - PEP 8 beyond what Ruff enforces (naming, module and import structure), PEP 257 (docstrings) and PEP 484 (type hints);
+   - file organization: each piece lives in the module and layer that owns its concern (models, forms, views, services, templates, static);
+   - growing files: flag any module past ~600 lines, or one the change grows by mixing concerns, with a proposed split.
+   Pass these points into the reviewer's prompt.
+
+Every test, regression tests included, runs on the throwaway test database that `manage.py test` creates (`test_` on MySQL, in-memory in the SQLite fallback), never on the main database or on `comic_refactor`.
+
 ## Branches and pull requests
 
 - Work flows `develop` → `master`. Branch features and fixes off an up-to-date `develop` (`feat/...`, `fix/...`, `docs/...`) and open their PRs against `develop`.

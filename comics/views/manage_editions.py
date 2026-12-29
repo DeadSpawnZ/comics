@@ -38,12 +38,10 @@ from comics.forms import (
     publishing_choices,
 )
 from comics.models import CollectedIssue, Edition, Issue, Publishing
+from comics.views.listing import PAGE_SIZE, RECENT_COUNT_LONG
 from comics.views.manage import _number_sort_key
 from comics.views.utils import log_action, safe_next_url
 
-PAGE_SIZE = 25
-RECENT_COUNT = 5  # latest additions listed before the A-Z catalog
-RECENT_COUNT_LONG = 10  # editions and collection pieces are added in bulk, so they list more
 TYPE_TABS = [
     ("", pgettext_lazy("editions", "All")),
     ("individual", gettext_lazy("Single")),

@@ -4,11 +4,8 @@ notifications show the current ones) and deleting it removes its notifications."
 
 from __future__ import annotations
 
-from urllib.parse import urlencode
-
 from django.contrib import messages
-from django.contrib.admin.models import ADDITION, CHANGE, DELETION
-from django.core.paginator import Paginator
+from django.contrib.admin.models import ADDITION
 from django.db import transaction
 from django.db.models import Count, Q, QuerySet
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
@@ -22,9 +19,9 @@ from comics.decorators import management_required
 from comics.forms import AnnouncementCreateForm, AnnouncementForm
 from comics.models import Announcement
 from comics.roles import role_label
+from comics.views.listing import page_context
+from comics.views.manage_crud import ORIGIN, delete_with_history, save_with_history, saved_redirect
 from comics.views.utils import log_action, safe_next_url
-
-PAGE_SIZE = 25
 
 
 def _with_stats(announcements: QuerySet[Announcement]) -> QuerySet[Announcement]:
@@ -50,17 +47,11 @@ def _audience_label(announcement: Announcement) -> str:
 def announcement_list(request: HttpRequest) -> HttpResponse:
     # Explicit order: Meta.ordering is ignored by aggregated queries.
     announcements = _with_stats(Announcement.objects.all()).order_by("-created_at", "-id")
-    page_obj = Paginator(announcements, PAGE_SIZE).get_page(request.GET.get("page"))
-    for announcement in page_obj:
+    # No search (`q` is ignored), so page_context and not list_context.
+    context = page_context(request, announcements)
+    for announcement in context["page_obj"]:
         announcement.audience_label = _audience_label(announcement)
-    return render(
-        request,
-        "manage/announcement_list.html",
-        {
-            "page_obj": page_obj,
-            "elided_page_range": page_obj.paginator.get_elided_page_range(page_obj.number, on_each_side=1, on_ends=1),
-        },
-    )
+    return render(request, "manage/announcement_list.html", context)
 
 
 @management_required
@@ -68,13 +59,15 @@ def announcement_create(request: HttpRequest) -> HttpResponse:
     back_url = safe_next_url(request, reverse("manage_announcements"))
     form = AnnouncementCreateForm(request.POST if request.method == "POST" else None)
     if request.method == "POST" and form.is_valid():
+        # Not save_with_history and saved_redirect: the message reports the count publish() returns,
+        # and a sent announcement opens no edit page ("Save and continue" is ignored).
         with transaction.atomic():
             announcement = form.save(commit=False)
             announcement.created_by = request.user
             announcement.save()
             form.save_m2m()
             sent = announcement.publish()
-            log_action(request, announcement, ADDITION, "Creado desde Gestión.")
+            log_action(request, announcement, ADDITION, f"Creado desde {ORIGIN}.")
         messages.success(
             request,
             ngettext(
@@ -100,14 +93,9 @@ def announcement_form(request: HttpRequest, pk: int) -> HttpResponse:
     editing = Announcement.objects.get(pk=announcement.pk)
     form = AnnouncementForm(request.POST if request.method == "POST" else None, instance=editing)
     if request.method == "POST" and form.is_valid():
-        with transaction.atomic():
-            saved = form.save()
-            log_action(request, saved, CHANGE, "Modificado desde Gestión.")
-        messages.success(request, _("Announcement saved: %(title)s") % {"title": saved.title})
-        if "save_continue" in request.POST:
-            edit_url = reverse("manage_announcement_edit", args=[saved.pk])
-            return redirect(f"{edit_url}?{urlencode({'next': back_url})}")
-        return redirect(back_url)
+        saved = save_with_history(request, form)
+        message = _("Announcement saved: %(title)s") % {"title": saved.title}
+        return saved_redirect(request, saved, message, edit_url_name="manage_announcement_edit", back_url=back_url)
     return render(
         request,
         "manage/announcement_form.html",
@@ -127,8 +115,7 @@ def announcement_delete(request: HttpRequest, pk: int) -> HttpResponseRedirect:
     announcement = get_object_or_404(Announcement, pk=pk)
     title = announcement.title
     back_url = safe_next_url(request, reverse("manage_announcements"))
-    with transaction.atomic():
-        log_action(request, announcement, DELETION, "Eliminado desde Gestión.")
-        announcement.delete()
+    # Not delete_or_explain: nothing protects an announcement, so there is no refusal to explain.
+    delete_with_history(request, announcement)
     messages.success(request, _("Announcement deleted: %(title)s") % {"title": title})
     return redirect(back_url)
