@@ -3,6 +3,7 @@ sales of comics (Collection) and collectables (Collectable)."""
 
 from __future__ import annotations
 
+from django.contrib.auth.models import User
 from django.db.models import Q, QuerySet
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
@@ -13,6 +14,7 @@ from django.views.decorators.http import require_POST
 
 from comics.decorators import management_required
 from comics.forms import DealerForm
+from comics.helper import parse_id_or_none
 from comics.models import Dealer
 from comics.views.manage_crud import delete_or_explain, list_context, save_logged, saved_redirect
 from comics.views.utils import safe_next_url
@@ -20,15 +22,26 @@ from comics.views.utils import safe_next_url
 
 @management_required
 def dealer_list(request: HttpRequest) -> HttpResponse:
-    context = list_context(request, Dealer.objects.with_piece_counts().order_by("name", "pk"), _search)
+    """The participants of every user; `?owner=<id>` narrows them to one owner (a malformed id is
+    ignored)."""
+    dealers = Dealer.objects.with_piece_counts().select_related("owner").order_by("name", "pk")
+    owner_id = parse_id_or_none(request.GET.get("owner"))
+    if owner_id is not None:
+        dealers = dealers.filter(owner_id=owner_id)
+    context = {
+        **list_context(request, dealers, _search),
+        "owners": User.objects.order_by("username"),
+        "owner_filter": owner_id,
+    }
     return render(request, "manage/dealer_list.html", context)
 
 
 @management_required
 def dealer_form(request: HttpRequest, pk: int | None = None) -> HttpResponse:
-    dealer = get_object_or_404(Dealer.objects.with_piece_counts(), pk=pk) if pk else None
+    dealer = get_object_or_404(Dealer.objects.with_piece_counts().select_related("owner"), pk=pk) if pk else None
     back_url = safe_next_url(request, reverse("manage_dealers"))
-    form = DealerForm(request.POST or None, instance=dealer)
+    initial = {} if dealer else {"owner": request.user.pk}
+    form = DealerForm(request.POST or None, instance=dealer, initial=initial)
     if request.method == "POST" and form.is_valid():
         saved = save_logged(request, form, duplicate_message=form.duplicate_message)
         if saved is not None:

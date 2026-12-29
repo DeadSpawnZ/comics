@@ -48,6 +48,10 @@ from .catalog import Artist, Edition, Issue
 class DealerQuerySet(QuerySet):
     """Participants of the trades (the shop or person on the other side of a purchase or sale)."""
 
+    def for_owner(self, user: User) -> Self:
+        """The participants of `user`: the only ones their pieces can have (see ParticipantRules)."""
+        return self.filter(owner=user)
+
     def with_piece_counts(self) -> Self:
         """Annotate `collection_count` and `collectable_count`: how many comic pieces (Collection) and
         collectable pieces (Collectable) have the dealer as their participant. Each count is its own
@@ -71,7 +75,12 @@ def _participant_count(model: type[Collection | Collectable]) -> Coalesce:
 
 
 class Dealer(Model):
-    name = CharField(max_length=100, unique=True)
+    """A participant of the trades of one user (`owner`). Participants are private to their owner: two
+    users may each have one with the same name."""
+
+    # PROTECT, like Collection.collector: a user cannot be deleted while they have data.
+    owner = ForeignKey(User, on_delete=PROTECT)
+    name = CharField(max_length=100)
     real_name = CharField(max_length=100, blank=True)
     fb = CharField(max_length=150, blank=True)
 
@@ -79,9 +88,39 @@ class Dealer(Model):
 
     class Meta:
         ordering = ["name"]
+        constraints = [
+            UniqueConstraint(fields=["owner", "name"], name="unique_dealer_owner_name"),
+        ]
 
     def __str__(self) -> str:
         return self.name
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        with transaction.atomic():
+            self.validate_owner(lock=True)
+            super().save(*args, **kwargs)
+
+    def clean(self) -> None:
+        super().clean()
+        self.validate_owner()
+
+    def has_pieces(self) -> bool:
+        """Whether some comic or collectable piece has this dealer as its participant."""
+        return self.collection_set.exists() or self.collectable_set.exists()
+
+    def validate_owner(self, *, lock: bool = False) -> None:
+        """Raise a ValidationError on `owner` if it changes while pieces use the dealer: they would end up
+        with a participant of someone else (see ParticipantRules). With `lock` (on save, inside a
+        transaction) the row is locked first, so a piece being saved with this dealer, which locks it
+        too, is either seen here or checked against the new owner."""
+        if self.pk is None:
+            return
+        stored = Dealer.objects.filter(pk=self.pk)
+        if lock:
+            stored = stored.select_for_update()
+        owner_id = stored.values_list("owner_id", flat=True).first()
+        if owner_id is not None and owner_id != self.owner_id and self.has_pieces():
+            raise ValidationError({"owner": _("The owner cannot change: this participant already has pieces.")})
 
 
 class TradeStatus(TextChoices):
@@ -158,6 +197,35 @@ class CollectionQuerySet(TradeQuerySet):
     """Trades of editions (Collection)."""
 
 
+class ParticipantRules:
+    """Rule of `participant`, shared by Collection and Collectable: it belongs to the collector of the
+    piece (participants are private to each user), or there is none. Checked in clean() (forms, admin)
+    and again in save(), like PreviousTradeRules."""
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        # One transaction, so the dealer locked by validate_participant keeps its owner until the
+        # piece is written.
+        with transaction.atomic():
+            self.validate_participant(lock=True)
+            super().save(*args, **kwargs)
+
+    def clean(self) -> None:
+        super().clean()
+        self.validate_participant()
+
+    def validate_participant(self, *, lock: bool = False) -> None:
+        """Raise a ValidationError on `participant` if it belongs to another user. With `lock` (on save,
+        inside a transaction) the dealer row is locked first: see Dealer.validate_owner."""
+        # Without a collector there is nothing to compare; the required field reports it.
+        if self.participant_id is None or self.collector_id is None:
+            return
+        dealers = Dealer.objects.filter(pk=self.participant_id)
+        if lock:
+            dealers = dealers.select_for_update()
+        if dealers.values_list("owner_id", flat=True).first() != self.collector_id:
+            raise ValidationError({"participant": _("The participant must belong to the collector of the piece.")})
+
+
 class PreviousTradeRules:
     """Rules of `previous_trade`, shared by Collection (editions) and Collectable (articles): only a sale
     has a previous trade, and it is another piece, a purchase of the same item (`item_field`) by the
@@ -212,7 +280,7 @@ class PreviousTradeRules:
             raise ValidationError({"previous_trade": _("This purchase has already been sold.")})
 
 
-class Collection(PreviousTradeRules, Model):
+class Collection(ParticipantRules, PreviousTradeRules, Model):
     class TradeChoices(TextChoices):
         BUYING = "buying", _("Buying")
         SELLING = "selling", _("Selling")
@@ -252,7 +320,7 @@ class Collection(PreviousTradeRules, Model):
     def save(self, *args: Any, **kwargs: Any) -> None:
         self.validate_duplicate()
 
-        # PreviousTradeRules.save validates the previous trade too.
+        # ParticipantRules.save and PreviousTradeRules.save validate the participant and the previous trade.
         super().save(*args, **kwargs)
 
     def validate_duplicate(self) -> None:
@@ -615,7 +683,7 @@ class CollectableQuerySet(TradeQuerySet):
         return {row["article_id"]: row["pieces"] for row in grouped}
 
 
-class Collectable(PreviousTradeRules, Model):
+class Collectable(ParticipantRules, PreviousTradeRules, Model):
     """A collector's purchase or sale of an Article, the way Collection is for editions. A sale points
     to the purchase it sells through previous_trade."""
 

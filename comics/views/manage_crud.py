@@ -10,6 +10,7 @@ from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.admin.models import ADDITION, CHANGE, DELETION
+from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Model, ProtectedError, QuerySet
@@ -52,7 +53,8 @@ def save_logged(
 ) -> Model | None:
     """Save the valid `form` and its history entry ("Creado"/"Modificado desde Gestión."), atomically.
     Return None, with `duplicate_message` on the name field, when the database refuses the name: another
-    request saved the same one after the form checked it. `on_refused` runs first in that case, e.g. to
+    request saved the same one after the form checked it. The same for a rule the model checks again in
+    save() (ValidationError), with its own message. `on_refused` runs first in those cases, e.g. to
     remove a file the refused save had already written."""
     created = form.instance.pk is None
     try:
@@ -64,6 +66,11 @@ def save_logged(
         if on_refused is not None:
             on_refused()
         form.add_error("name", duplicate_message)
+        return None
+    except ValidationError as error:
+        if on_refused is not None:
+            on_refused()
+        form.add_error(None, error)
         return None
     return saved
 

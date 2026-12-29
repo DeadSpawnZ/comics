@@ -79,6 +79,7 @@ urlpatterns = [
     path("comics/coleccion/nueva/", collection_entries.my_piece_new, name="comics_piece_new"),
     path("comics/api/ediciones/", collection_entries.api_editions, name="comics_api_editions"),
     path("comics/api/compras/", collection_entries.api_purchases, name="comics_api_purchases"),
+    path("comics/api/participantes/", collection_entries.api_participants, name="comics_api_participants"),
     path("comics/ediciones/", my_comics.edition_list, name="comics_editions"),
     path("comics/ediciones/<int:pk>/", my_comics.edition_detail, name="comics_edition_detail"),
     # Url names of the Hunt pages contain "hunt" (and no "edition"): the side menu highlights by it.

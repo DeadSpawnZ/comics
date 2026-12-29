@@ -1,5 +1,5 @@
 """Registering pieces (Collection records): in Gestión for any collector, and in Mis comics for
-the signed-in user. Both use CollectionEntryForm and the two small JSON endpoints below."""
+the signed-in user. Both use CollectionEntryForm and the small JSON endpoints below."""
 
 from __future__ import annotations
 
@@ -161,6 +161,15 @@ def api_purchases(request: HttpRequest) -> JsonResponse:
     return JsonResponse({"results": [{"id": item.pk, "label": purchase_label(item)} for item in purchases]})
 
 
+@login_required
+@require_GET
+def api_participants(request: HttpRequest) -> JsonResponse:
+    """The participants a piece (of a comic or a collectable) can have: those of its collector. Only
+    Gestión users may ask about another collector's."""
+    dealers = Dealer.objects.for_owner(requested_collector(request)).order_by("name")
+    return JsonResponse({"results": [{"id": dealer.pk, "label": dealer.name} for dealer in dealers]})
+
+
 # ---------- Mis comics: "Nueva pieza" for the signed-in user ----------
 
 
@@ -199,14 +208,25 @@ class CollectionListFilters:
     @classmethod
     def from_request(cls, request: HttpRequest) -> CollectionListFilters:
         params = request.GET
+        collector = _digits_or_empty(params.get("collector", ""))
         participant = params.get("participant", "")
+        if participant != NO_PARTICIPANT:
+            participant = _digits_or_empty(participant)
+            # A participant chosen before switching to another collector: no piece can have both, and
+            # the selector does not list it, so it is ignored.
+            if (
+                participant
+                and collector
+                and not Dealer.objects.filter(pk=participant, owner_id=collector).exists()
+            ):
+                participant = ""
         trade_type = params.get("tipo", "")
         status = params.get("status", "")
         sort = params.get("sort", "")
         return cls(
             query=params.get("q", "").strip(),
-            collector=_digits_or_empty(params.get("collector", "")),
-            participant=participant if participant == NO_PARTICIPANT else _digits_or_empty(participant),
+            collector=collector,
+            participant=participant,
             status=status if status in TradeStatus.values else "",
             trade_type=trade_type if trade_type in Collection.TradeChoices.values else "",
             sort=sort if sort in SORT_OPTIONS else "",
@@ -260,6 +280,15 @@ def collection_list(request: HttpRequest) -> HttpResponse:
     if page_obj.number == 1 and filters == CollectionListFilters():
         rows = Collection.objects.select_related(*related).prefetch_related(editorials).with_sale_date()
         recent = list(rows.order_by("-id")[:RECENT_COUNT_LONG])
+    # Only the dealers that take part in some comic trade, A-Z: the chosen collector's, or everyone's
+    # (the names may repeat, so the template adds whose they are).
+    participants = (
+        Dealer.objects.filter(Exists(Collection.objects.filter(participant=OuterRef("pk"))))
+        .select_related("owner")
+        .order_by("name", "owner__username")
+    )
+    if filters.collector:
+        participants = participants.filter(owner_id=filters.collector)
     return render(
         request,
         "manage/collection_list.html",
@@ -270,8 +299,7 @@ def collection_list(request: HttpRequest) -> HttpResponse:
             "tabs": tabs,
             "filters": filters,
             "collectors": User.objects.order_by("username"),
-            # Only the dealers that take part in some comic trade, A-Z (Dealer.Meta.ordering).
-            "participants": Dealer.objects.filter(Exists(Collection.objects.filter(participant=OuterRef("pk")))),
+            "participants": participants,
             "no_participant": NO_PARTICIPANT,
             "statuses": TradeStatus.choices,
             "sort_options": [(value, label) for value, (label, _order) in SORT_OPTIONS.items()],

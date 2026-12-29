@@ -52,4 +52,5 @@
 
 {% block extra_js %}
 <script src="{% static 'js/custom/collectable_form.js' %}"></script>
+<script src="{% static 'js/custom/participant_select.js' %}" data-participants-url="{% url 'comics_api_participants' %}"></script>
 {% endblock %}

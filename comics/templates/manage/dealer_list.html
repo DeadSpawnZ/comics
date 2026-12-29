@@ -21,11 +21,20 @@
   <div class="manage-toolbar">
     <form method="get" class="manage-filters" role="search">
       <div class="form-floating md-field">
+        <select class="form-select" id="filter-owner" name="owner" onchange="this.form.submit()">
+          <option value="">{% translate "All" context "users" %}</option>
+          {% for owner in owners %}
+            <option value="{{ owner.pk }}" {% if owner.pk == owner_filter %}selected{% endif %}>{{ owner.username }}</option>
+          {% endfor %}
+        </select>
+        <label for="filter-owner">{% translate "Owner" %}</label>
+      </div>
+      <div class="form-floating md-field">
         <input type="search" class="form-control" id="filter-q" name="q" value="{{ query }}" placeholder="{% translate 'Search' %}">
         <label for="filter-q">{% translate "Search name, real name or Facebook" %}</label>
       </div>
-      {% if query %}
-        <a class="md-btn md-btn--text" href="{% querystring q=None page=None %}">{% translate "Clear" %}</a>
+      {% if query or owner_filter %}
+        <a class="md-btn md-btn--text" href="{% querystring q=None owner=None page=None %}">{% translate "Clear" %}</a>
       {% endif %}
     </form>
   </div>

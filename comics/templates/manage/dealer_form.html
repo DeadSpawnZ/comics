@@ -47,7 +47,13 @@
   <div class="md-surface-card">
     <h2 class="md-title-medium mb-3">{% translate "Participant" %}</h2>
     <div class="row g-3">
-      <div class="col-12">{% include 'manage/includes/field.html' with field=form.name %}</div>
+      <div class="col-12 col-md-6">
+        {% include 'manage/includes/field.html' with field=form.owner %}
+        {% if form.owner_locked and not form.owner.errors %}
+          <div class="md-body-medium mt-1">{% translate "The owner cannot change: this participant already has pieces." %}</div>
+        {% endif %}
+      </div>
+      <div class="col-12 col-md-6">{% include 'manage/includes/field.html' with field=form.name %}</div>
       <div class="col-12 col-md-6">{% include 'manage/includes/field.html' with field=form.real_name %}</div>
       <div class="col-12 col-md-6">{% include 'manage/includes/field.html' with field=form.fb %}</div>
     </div>

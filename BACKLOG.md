@@ -248,8 +248,7 @@ Pendientes de la revisión del refactor de los CRUD (`comics/views/manage_crud.p
   entre la comprobación PROTECT y el DELETE, MySQL lo rechaza y sale un 500. Es una línea por vista.
 - Participantes y Títulos pasan al formulario la instancia original y no una copia (Artistas y
   Editoriales sí): en un POST rechazado la cabecera muestra el nombre enviado, no el guardado.
-- Menores: el texto de nombre duplicado de `DealerForm` está repetido (sacar una constante);
-  `dealer_usage_chips.html` repite el mismo `blocktranslate` en las dos ramas (`asvar` antes del
+- Menores: `dealer_usage_chips.html` repite el mismo `blocktranslate` en las dos ramas (`asvar` antes del
   `if`); el test de guardado simultáneo de Títulos solo cubre el alta (añadir la edición);
   `save_logged` devuelve `Model | None` (hacerlo genérico o `cast` en quien lo llama).
 
