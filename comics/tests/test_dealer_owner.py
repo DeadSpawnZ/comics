@@ -145,9 +145,7 @@ class PieceFormParticipantTests(DealerOwnerTestCase):
                 self.assertEqual(self.listed(response), [self.theirs])
                 self.assertEqual(set(response.context["form"].errors), {"participant"})
                 response = self.client.post(url, {**data, "participant": self.theirs.pk, "amount": "x"})
-                self.assertContains(
-                    response, f'<option value="{self.theirs.pk}" selected>Toy Shop</option>', html=True
-                )
+                self.assertContains(response, f'<option value="{self.theirs.pk}" selected>Toy Shop</option>', html=True)
 
                 data["participant"] = self.theirs.pk
                 self.assertEqual(self.client.post(url, data).status_code, 302)

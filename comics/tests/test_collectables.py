@@ -677,9 +677,7 @@ class CollectableAdminTests(ComiTestCase):
     def setUp(self) -> None:
         self.client.force_login(make_superuser())
         owner = make_user()
-        self.piece = make_collectable(
-            collector=owner, article=make_article(), participant=make_dealer(owner=owner)
-        )
+        self.piece = make_collectable(collector=owner, article=make_article(), participant=make_dealer(owner=owner))
 
     def test_pages_load(self) -> None:
         for url in [

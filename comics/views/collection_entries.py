@@ -214,11 +214,7 @@ class CollectionListFilters:
             participant = _digits_or_empty(participant)
             # A participant chosen before switching to another collector: no piece can have both, and
             # the selector does not list it, so it is ignored.
-            if (
-                participant
-                and collector
-                and not Dealer.objects.filter(pk=participant, owner_id=collector).exists()
-            ):
+            if participant and collector and not Dealer.objects.filter(pk=participant, owner_id=collector).exists():
                 participant = ""
         trade_type = params.get("tipo", "")
         status = params.get("status", "")
