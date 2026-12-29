@@ -32,8 +32,9 @@ abiertas y las limitaciones conocidas, en [`BACKLOG.md`](BACKLOG.md).
   las posibles coincidencias se pueden vincular. Las casillas de las variantes se guardan solas en
   cada cambio. "Crear seleccionadas" crea cada edición con su propia transacción y su versión en el
   historial; las que fallan se quedan con su error.
-- **Colección personal** ("Mis comics"): compras y ventas de cada edición (con vendedor, precio y
-  valoración), firmas de artistas, lo que se tiene y lo que falta de cada publishing. También
+- **Colección personal** ("Mis comics"): compras y ventas de cada edición (con participante, precio y
+  valoración; los participantes, las tiendas o personas a las que se compra o vende, son privados de
+  cada usuario), firmas de artistas, lo que se tiene y lo que falta de cada publishing. También
   **arcos de lectura** (issues en orden, de varias series), **connectings** (portadas que forman una
   imagen mayor) y **collectables** (figuras, prints, pines...: un catálogo de artículos
   compartido y las piezas que compra o vende cada coleccionista).

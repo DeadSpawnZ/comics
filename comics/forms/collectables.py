@@ -13,7 +13,7 @@ from django.db.models import QuerySet
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import pgettext_lazy
 
-from ..models import Article, Brand, Collectable, Dealer, ProductLine
+from ..models import Article, Brand, Collectable, ProductLine
 from .base import LimitedImageField, MaterialFieldsMixin, UniqueNameMixin
 from .collections import CurrentValuesMixin, purchase_label
 
@@ -183,8 +183,8 @@ class CollectableEntryForm(CurrentValuesMixin, forms.ModelForm):
         article.queryset = Article.objects.all()
         article.widget.attrs["data-combobox"] = ""
         article.widget.choices = [("", "---------"), *article_choices()]
-        self.fields["participant"].queryset = Dealer.objects.order_by("name")
-        self.fields["participant"].widget.attrs["data-combobox"] = ""
+        owner = collector or self._current_collector()
+        self._limit_participants(owner)
 
         # The purchase select only lists the options of the current article, collector and date; the
         # page reloads them (API) when those change. Validation uses the full queryset, limited to the
@@ -194,7 +194,6 @@ class CollectableEntryForm(CurrentValuesMixin, forms.ModelForm):
         if collector is not None:
             previous.queryset = previous.queryset.filter(collector=collector)
         previous.label_from_instance = purchase_label
-        owner = collector or self._current_collector()
         article_id = self._current_id("article") or self.instance.article_id
         purchases = (
             available_collectable_purchases(owner, article_id, self._current_date("trade_date"), self.instance)

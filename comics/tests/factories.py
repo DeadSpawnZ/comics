@@ -72,9 +72,10 @@ def make_edition(*, publishing: Publishing | None = None, **fields: Any) -> Edit
     return edition
 
 
-def make_dealer(**fields: Any) -> Dealer:
+def make_dealer(*, owner: User | None = None, **fields: Any) -> Dealer:
+    """A participant of `owner` (a new user if not given). A piece only accepts its collector's."""
     fields.setdefault("name", f"Dealer {next(_sequence)}")
-    return Dealer.objects.create(**fields)
+    return Dealer.objects.create(owner=owner or make_user(), **fields)
 
 
 def make_collection(*, collector: User, edition: Edition, **fields: Any) -> Collection:

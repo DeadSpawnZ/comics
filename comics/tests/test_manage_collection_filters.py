@@ -38,8 +38,8 @@ URL = reverse("manage_collections")
 
 class CollectionListFilterTestCase(ComiTestCase):
     """Two collectors, each with an unsold purchase and a sold one (with its sale); one of them also
-    has a sale that points to no purchase. Two titles, two dealers in comic trades, one idle dealer
-    and one that only trades articles."""
+    has a sale that points to no purchase. Two titles, two dealers of each collector in comic
+    trades (with the same names), one idle dealer and one that only trades articles."""
 
     def setUp(self) -> None:
         self.manager = make_user(role=ADMINISTRATORS)
@@ -47,10 +47,12 @@ class CollectionListFilterTestCase(ComiTestCase):
         self.alice = make_user(username="alice")
         self.bob = make_user(username="bob")
 
-        self.alpha = make_dealer(name="Alpha Comics")
-        self.zeta = make_dealer(name="Zeta Store")
-        self.idle = make_dealer(name="Idle Dealer")
-        self.articles_only = make_dealer(name="Article Dealer")
+        self.alpha = make_dealer(owner=self.alice, name="Alpha Comics")
+        self.zeta = make_dealer(owner=self.alice, name="Zeta Store")
+        self.bob_alpha = make_dealer(owner=self.bob, name="Alpha Comics")
+        self.bob_zeta = make_dealer(owner=self.bob, name="Zeta Store")
+        self.idle = make_dealer(owner=self.alice, name="Idle Dealer")
+        self.articles_only = make_dealer(owner=self.alice, name="Article Dealer")
         make_collectable(collector=self.alice, article=make_article(), participant=self.articles_only)
 
         batman = make_edition(publishing=make_publishing(publishing_title="Batman"), number="1")
@@ -66,9 +68,9 @@ class CollectionListFilterTestCase(ComiTestCase):
         self.a_sold = piece(self.alice, spawn, datetime.date(2024, 2, 1), 30, participant=self.zeta)
         self.a_sale = piece(self.alice, spawn, datetime.date(2024, 5, 1), 50, previous_trade=self.a_sold, **sale)
         # Same date as a_sold and same amount as b_sold, so both sorts need their pk tiebreaker.
-        self.b_unlinked = piece(self.bob, batman, datetime.date(2024, 2, 1), 7, participant=self.zeta, **sale)
+        self.b_unlinked = piece(self.bob, batman, datetime.date(2024, 2, 1), 7, participant=self.bob_zeta, **sale)
         self.b_owned = piece(self.bob, batman, datetime.date(2023, 12, 1), 5)
-        self.b_sold = piece(self.bob, batman, datetime.date(2023, 11, 1), 7, participant=self.alpha)
+        self.b_sold = piece(self.bob, batman, datetime.date(2023, 11, 1), 7, participant=self.bob_alpha)
         self.b_sale = piece(self.bob, batman, datetime.date(2024, 6, 1), 70, previous_trade=self.b_sold, **sale)
         self.all_pieces = [
             self.a_owned,
@@ -109,7 +111,15 @@ class SearchTests(CollectionListFilterTestCase):
 
 class ParticipantFilterTests(CollectionListFilterTestCase):
     def test_filters_by_dealer(self) -> None:
-        self.assert_lists([self.a_owned, self.b_sold], participant=str(self.alpha.pk))
+        self.assert_lists([self.a_owned], participant=str(self.alpha.pk))
+        self.assert_lists([self.b_sold], participant=str(self.bob_alpha.pk))
+        self.assert_lists([self.a_owned], participant=str(self.alpha.pk), collector=str(self.alice.pk))
+
+    def test_a_participant_of_another_collector_is_ignored(self) -> None:
+        # What switching the collector selector submits while a participant was chosen.
+        params = {"participant": str(self.alpha.pk), "collector": str(self.bob.pk)}
+        self.assert_lists([self.b_unlinked, self.b_owned, self.b_sold, self.b_sale], **params)
+        self.assertEqual(self.get(**params).context["filters"].participant, "")
 
     def test_none_lists_the_pieces_without_participant(self) -> None:
         self.assert_lists([self.a_sale, self.b_owned, self.b_sale], participant="none")
@@ -121,7 +131,17 @@ class ParticipantFilterTests(CollectionListFilterTestCase):
 
     def test_selector_lists_only_the_dealers_of_comic_trades(self) -> None:
         participants = list(self.get().context["participants"])
-        self.assertEqual(participants, [self.alpha, self.zeta])
+        self.assertEqual(participants, [self.alpha, self.bob_alpha, self.zeta, self.bob_zeta])
+
+    def test_repeated_names_say_whose_they_are(self) -> None:
+        response = self.get()
+        for dealer, text in [(self.alpha, "Alpha Comics · alice"), (self.bob_alpha, "Alpha Comics · bob")]:
+            self.assertContains(response, f'<option value="{dealer.pk}">{text}</option>', html=True)
+
+    def test_with_a_collector_only_theirs_are_listed(self) -> None:
+        response = self.get(collector=str(self.bob.pk))
+        self.assertEqual(list(response.context["participants"]), [self.bob_alpha, self.bob_zeta])
+        self.assertContains(response, f'<option value="{self.bob_alpha.pk}">Alpha Comics</option>', html=True)
 
     def test_selector_keeps_the_choice(self) -> None:
         response = self.get(participant="none")

@@ -505,7 +505,7 @@ class CollectableFormPins(RegressionCase):
 
     def test_duplicate_piece_message(self) -> None:
         # The participant is set: a NULL one is not covered by the unique constraint.
-        shop = make_dealer()
+        shop = make_dealer(owner=self.collector)
         make_collectable(
             collector=self.collector,
             article=self.article,

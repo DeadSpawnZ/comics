@@ -81,7 +81,7 @@ class PieceHeaderTests(RejectedHeaderTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.collector = make_user()
-        self.shop = make_dealer()
+        self.shop = make_dealer(owner=self.collector)
         self.spawn = make_article(name="Spawn figure")
         self.venom = make_article(name="Venom pin")
         self.piece = make_collectable(collector=self.collector, article=self.venom, participant=self.shop)

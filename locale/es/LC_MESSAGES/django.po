@@ -4592,6 +4592,21 @@ msgid "Facebook"
 msgstr "Facebook"
 
 #: comics/forms/collections.py
+#: comics/templates/manage/dealer_list.html
+#: comics/templates/manage/includes/dealer_row.html
+msgid "Owner"
+msgstr "Propietario"
+
+#: comics/models/collections.py
+#: comics/templates/manage/dealer_form.html
+msgid "The owner cannot change: this participant already has pieces."
+msgstr "El propietario no se puede cambiar: este participante ya tiene piezas."
+
+#: comics/models/collections.py
+msgid "The participant must belong to the collector of the piece."
+msgstr "El participante debe pertenecer al coleccionista de la pieza."
+
+#: comics/forms/collections.py
 msgid "A participant with that name already exists."
 msgstr "Ya existe un participante con ese nombre."
 

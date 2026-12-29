@@ -30,7 +30,7 @@ class PreviousTradesTests(ComiTestCase):
             collector=self.superuser,
             edition=self.edition,
             trade_date=datetime.date(2020, 2, 1),
-            participant=make_dealer(name="Comic Shop"),
+            participant=make_dealer(owner=self.superuser, name="Comic Shop"),
         )
         texts = self.texts()
         self.assertEqual(len(texts), 2)

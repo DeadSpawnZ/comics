@@ -7,7 +7,7 @@ from typing import Any
 
 from django import forms
 from django.contrib.auth.models import User
-from django.core.exceptions import NON_FIELD_ERRORS
+from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
 from django.db.models import QuerySet
 from django.utils.translation import gettext_lazy as _
 
@@ -16,7 +16,6 @@ from ..models import Collectable, Collection, Dealer, Edition, Publishing, Readi
 from .base import MaterialFieldsMixin
 from .catalog import publishing_label, publishings_for_select, recent_publishings
 
-DUPLICATE_DEALER = _("A participant with that name already exists.")
 DUPLICATE_READING_ARC = _("A reading arc with that name already exists.")
 
 
@@ -47,7 +46,11 @@ class CollectionForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
 
         self.filter_editions_by_publishing()
-        self.fields["participant"].queryset = Dealer.objects.all().order_by("name")
+        # The admin lists every owner's participants (the names may repeat, so the label says whose they
+        # are); ParticipantRules rejects one that is not the collector's.
+        participant = self.fields["participant"]
+        participant.queryset = Dealer.objects.select_related("owner").order_by("name", "owner__username")
+        participant.label_from_instance = lambda dealer: f"{dealer.name} ({dealer.owner})"
         self.filter_previous_trade()
 
     def filter_editions_by_publishing(self) -> None:
@@ -117,22 +120,44 @@ class CollectionForm(forms.ModelForm):
 
 
 class DealerForm(MaterialFieldsMixin, forms.ModelForm):
-    """A participant (Dealer) as Gestión edits it. A duplicate name is compared the way the database
-    collation does (case-insensitive on MySQL), with no extra rule of its own."""
+    """A participant (Dealer). In Gestión the owner is chosen; pass `owner` to fix it, which removes the
+    field. The name is unique per owner, compared the way the database collation does (case-insensitive
+    on MySQL), with no extra rule of its own."""
 
-    # Meta's unique error, also shown for a name the database refuses after this form checked it (another
-    # request saved it in between, see manage_crud.save_logged).
-    duplicate_message = DUPLICATE_DEALER
+    # Also for a name the database refuses after this form checked it (another request saved it in
+    # between, see manage_crud.save_logged).
+    duplicate_message = _("A participant with that name already exists.")
 
     class Meta:
         model = Dealer
-        fields = ["name", "real_name", "fb"]
-        labels = {"name": _("Name"), "real_name": _("Real name"), "fb": _("Facebook")}
-        error_messages = {"name": {"unique": DUPLICATE_DEALER}}
+        fields = ["owner", "name", "real_name", "fb"]
+        labels = {"owner": _("Owner"), "name": _("Name"), "real_name": _("Real name"), "fb": _("Facebook")}
 
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
+    def __init__(self, *args: Any, owner: User | None = None, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
+        self.fixed_owner = owner
+        self.owner_locked = False
+        if owner is not None:
+            del self.fields["owner"]
+            self.instance.owner = owner
+        else:
+            field = self.fields["owner"]
+            field.queryset = User.objects.order_by("username")
+            # Only the current owner is offered once there are pieces. The field still validates against
+            # every user, so a forged or outdated submission gets the explanation of Dealer.validate_owner.
+            self.owner_locked = self.instance.pk is not None and self.instance.has_pieces()
+            if self.owner_locked:
+                field.widget.choices = [(self.instance.owner_id, str(self.instance.owner))]
         self.style_fields()
+
+    def clean(self) -> dict[str, Any]:
+        # Checked here and not by the model's constraint: that one is skipped when the owner is not a
+        # field of the form, and its error would not be on the name.
+        cleaned = super().clean()
+        owner, name = self.fixed_owner or cleaned.get("owner"), cleaned.get("name")
+        if owner and name and Dealer.objects.for_owner(owner).filter(name=name).exclude(pk=self.instance.pk).exists():
+            self.add_error("name", ValidationError(self.duplicate_message, code="unique"))
+        return cleaned
 
 
 class ReadingArcForm(forms.ModelForm):
@@ -193,6 +218,7 @@ class CurrentValuesMixin:
     to narrow its selects before validation. Used by the piece forms of comics and collectables."""
 
     data: Any
+    fields: dict[str, forms.Field]
     initial: dict[str, Any]
     instance: Any
     is_bound: bool
@@ -217,6 +243,15 @@ class CurrentValuesMixin:
     def _current_collector(self) -> User | None:
         value = self._current_id("collector") or self.instance.collector_id
         return User.objects.filter(pk=value).first() if value else None
+
+    def _limit_participants(self, collector: User | None) -> None:
+        """Offer and accept only the participants of `collector` (none without one): the id of another
+        user's participant is an "invalid choice" like one that does not exist. In Gestión the page
+        reloads the list (participant_select.js) when the collector changes."""
+        participant = self.fields["participant"]
+        dealers = Dealer.objects.for_owner(collector) if collector else Dealer.objects.none()
+        participant.queryset = dealers.order_by("name")
+        participant.widget.attrs["data-combobox"] = ""
 
 
 class CollectionEntryForm(CurrentValuesMixin, forms.ModelForm):
@@ -276,8 +311,8 @@ class CollectionEntryForm(CurrentValuesMixin, forms.ModelForm):
         edition = self.fields["edition"]
         edition.queryset = Edition.objects.select_related("publishing")
         edition.label_from_instance = edition_label
-        self.fields["participant"].queryset = Dealer.objects.order_by("name")
-        self.fields["participant"].widget.attrs["data-combobox"] = ""
+        owner = collector or self._current_collector()
+        self._limit_participants(owner)
         previous = self.fields["previous_trade"]
         previous.queryset = Collection.objects.filter(trade_type=Collection.TradeChoices.BUYING)
         if collector is not None:
@@ -310,7 +345,6 @@ class CollectionEntryForm(CurrentValuesMixin, forms.ModelForm):
         edition.widget.choices = [("", _("Choose a publishing first") if not publishing_id else "---------")] + [
             (item.pk, edition_label(item)) for item in editions
         ]
-        owner = collector or self._current_collector()
         purchases = (
             available_purchases(owner, edition_id, self._current_date("trade_date"), self.instance)
             if owner and edition_id

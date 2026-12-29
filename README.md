@@ -103,6 +103,7 @@ flowchart TD
     views_manage --> achievements
     views_manage --> catalog_sources
     views_manage --> forms
+    views_manage --> helper
     views_manage --> history
     views_manage --> models
     views_manage --> roles
@@ -145,7 +146,7 @@ flowchart LR
     auth["<b>django.contrib.auth</b><br/>User, Group"]
     achievements -->|1| auth
     change_requests -->|3| auth
-    collections -->|3| auth
+    collections -->|4| auth
     collections -->|8| catalog
     imports -->|1| auth
     imports -->|4| catalog
@@ -261,7 +262,8 @@ erDiagram
 erDiagram
     Dealer {
         BigAutoField id PK
-        CharField name UK
+        ForeignKey owner FK
+        CharField name
         CharField real_name
         CharField fb
     }
@@ -350,6 +352,7 @@ erDiagram
         TextField notes
         DateTimeField completed_at "null"
     }
+    User ||--o{ Dealer : "owner"
     User ||--o{ Collection : "collector"
     Edition ||--o{ Collection : "edition"
     Dealer |o--o{ Collection : "participant"

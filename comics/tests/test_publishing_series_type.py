@@ -323,7 +323,7 @@ class CollectionDuplicateTests(ComiTestCase):
             "collector": self.collector,
             "trade_date": datetime.date(2024, 5, 1),
             "amount": Decimal("10.00"),
-            "participant": make_dealer(),
+            "participant": make_dealer(owner=self.collector),
         }
 
     def test_the_same_piece_of_one_edition_is_refused(self) -> None:

@@ -334,7 +334,7 @@ class ManageCollectableListTests(ManageCollectablesTestCase):
         super().setUp()
         self.figure = make_article(name="Spawn figure", image=image_upload())
         self.pin = make_article(name="Venom pin")
-        self.shop = make_dealer(name="Toy Shop")
+        self.shop = make_dealer(owner=self.collector, name="Toy Shop")
 
     def ids(self, **params: str) -> list[int]:
         return [piece.pk for piece in self.get(self.url, **params).context["page_obj"]]
@@ -400,7 +400,9 @@ class ManageCollectableListTests(ManageCollectablesTestCase):
         few = self.queries(self.url)
         for _ in range(8):
             make_collectable(
-                collector=make_user(), article=make_article(image=image_upload()), participant=make_dealer()
+                collector=(owner := make_user()),
+                article=make_article(image=image_upload()),
+                participant=make_dealer(owner=owner),
             )
         self.assertEqual(self.queries(self.url), few)
 
@@ -411,7 +413,7 @@ class ManageCollectableFormTests(ManageCollectablesTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.article = make_article(name="Spawn figure", image=image_upload())
-        self.shop = make_dealer(name="Toy Shop")
+        self.shop = make_dealer(owner=self.collector, name="Toy Shop")
 
     def data(self, **fields: object) -> dict[str, object]:
         values = {

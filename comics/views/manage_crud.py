@@ -10,6 +10,7 @@ from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.admin.models import ADDITION, CHANGE, DELETION
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Model, ProtectedError, QuerySet
 from django.forms import BaseModelForm
@@ -51,9 +52,10 @@ def save_logged(
     database refuses the name as a duplicate: another request saved the same one after the form
     checked it. The refusal rolls the whole transaction back, so nothing `after_save` did (rows written,
     work scheduled for after the commit) remains. Any other refusal (e.g. a foreign key to a row
-    deleted meanwhile) is raised again, as save_with_history does. `on_refused` runs first on every
-    IntegrityError, duplicate or not, e.g. to remove a file the refused save had already written;
-    other errors (e.g. an OperationalError) do not run it."""
+    deleted meanwhile) is raised again, as save_with_history does. A rule the model checks again in
+    save() (ValidationError) also returns None, with its own message on the form. `on_refused` runs
+    first on every IntegrityError, duplicate or not, and on that ValidationError, e.g. to remove a file
+    the refused save had already written; other errors (e.g. an OperationalError) do not run it."""
     try:
         return save_with_history(request, form, after_save=after_save)
     except IntegrityError as error:
@@ -62,6 +64,11 @@ def save_logged(
         if not is_duplicate_key(error):
             raise
         form.add_error("name", duplicate_message)
+        return None
+    except ValidationError as error:
+        if on_refused is not None:
+            on_refused()
+        form.add_error(None, error)
         return None
 
 

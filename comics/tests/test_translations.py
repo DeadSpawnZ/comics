@@ -701,6 +701,9 @@ NEW_TRANSLATIONS = {
     "A publishing with that title, year, series and language already exists for this kind of series.": "Ya existe un publishing con ese título, año, serie e idioma para este tipo de serie.",
     # Gestión of the participants (Dealer).
     "Participants": "Participantes",
+    "Owner": "Propietario",
+    "The owner cannot change: this participant already has pieces.": "El propietario no se puede cambiar: este participante ya tiene piezas.",
+    "The participant must belong to the collector of the piece.": "El participante debe pertenecer al coleccionista de la pieza.",
     "New participant": "Nuevo participante",
     "Search name, real name or Facebook": "Buscar nombre, nombre real o Facebook",
     "No participants match this search.": "Ningún participante coincide con esta búsqueda.",
@@ -766,6 +769,7 @@ NEW_TRANSLATIONS = {
 
 # JavaScript texts (djangojs.po), checked the same way.
 NEW_JS_TRANSLATIONS = {
+    "The participants could not be loaded": "No se pudieron cargar los participantes",
     # MyComicShop series dialog and the cover values of an import (catalog_import.js).
     "Cover: %(values)s": "Portada: %(values)s",
     "MyComicShop ID": "ID de MyComicShop",

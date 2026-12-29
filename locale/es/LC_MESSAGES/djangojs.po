@@ -445,6 +445,10 @@ msgstr "Elige primero un artículo"
 msgid "No purchases of this article to sell"
 msgstr "No hay compras de este artículo para vender"
 
+#: comics/static/js/custom/participant_select.js
+msgid "The participants could not be loaded"
+msgstr "No se pudieron cargar los participantes"
+
 #: comics/static/js/custom/collectable_form.js
 msgid "The purchases could not be loaded"
 msgstr "No se pudieron cargar las compras"

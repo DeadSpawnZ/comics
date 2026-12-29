@@ -52,7 +52,7 @@ class ManageDealerPermissionTests(ManageDealersTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.dealer = make_dealer(name="Toy Shop")
+        self.dealer = make_dealer(owner=self.collector, name="Toy Shop")
 
     def pages(self) -> list[str]:
         return [
@@ -102,9 +102,9 @@ class ManageDealerListTests(ManageDealersTestCase):
         return [dealer.name for dealer in self.get(self.url, **params).context["page_obj"]]
 
     def test_rows_show_the_data_and_both_counts_without_multiplying_them(self) -> None:
-        shop = make_dealer(name="Toy Shop", real_name="Juan Pérez", fb="toyshop.mx")
+        shop = make_dealer(owner=self.collector, name="Toy Shop", real_name="Juan Pérez", fb="toyshop.mx")
         self.add_pieces(shop, collections=3, collectables=2)
-        make_dealer(name="Unused")
+        make_dealer(owner=self.collector, name="Unused")
 
         response = self.get(self.url)
         rows = {dealer.name: dealer for dealer in response.context["page_obj"]}
@@ -115,20 +115,21 @@ class ManageDealerListTests(ManageDealersTestCase):
         self.assertContains(response, "3 collection pieces")
         self.assertContains(response, "2 collectable pieces")
         self.assertContains(response, "2 participants")
+        self.assertContains(response, f"Owner: {self.collector.username} · Juan Pérez · Facebook: toyshop.mx")
         self.assertContains(response, f"{reverse('manage_collections')}?participant={shop.pk}")
         self.assertContains(response, reverse("manage_dealer_delete", args=[shop.pk]))
 
     def test_rows_leave_no_room_for_a_thumbnail(self) -> None:
-        make_dealer(name="Toy Shop")
+        make_dealer(owner=self.collector, name="Toy Shop")
         content = self.get(self.url).content.decode()
         self.assertIn('<li class="manage-row manage-row--no-thumb">', content)
         self.assertNotIn("manage-row__thumb", content)
 
     def test_the_collection_chip_only_links_when_there_are_pieces(self) -> None:
         # With no collection pieces the filtered collection list would be empty: plain text instead.
-        used = make_dealer(name="Toy Shop")
+        used = make_dealer(owner=self.collector, name="Toy Shop")
         self.add_pieces(used, collections=1)
-        unused = make_dealer(name="Unused")
+        unused = make_dealer(owner=self.collector, name="Unused")
         content = self.get(self.url).content.decode()
         chip = r'<(\w+) class="md-assist-chip([^"]*)"[^>]*>\s*<span[^>]*>inventory_2</span>\s*{}'
         linked = re.search(chip.format("1 collection piece"), content)
@@ -139,35 +140,48 @@ class ManageDealerListTests(ManageDealersTestCase):
         self.assertNotIn(f"?participant={unused.pk}", content)
 
     def test_rows_link_to_the_edit_page_back_to_the_list(self) -> None:
-        shop = make_dealer(name="Toy Shop")
+        shop = make_dealer(owner=self.collector, name="Toy Shop")
         response = self.get(self.url, q="toy")
         back = f"next={quote(f'{self.url}?q=toy')}"  # the urlencode template filter keeps the slashes
         self.assertContains(response, f"{reverse('manage_dealer_edit', args=[shop.pk])}?{back}")
 
     def test_search_covers_name_real_name_and_facebook(self) -> None:
-        make_dealer(name="Toy Shop")
-        make_dealer(name="Comic Store", real_name="Ana Toyota")
-        make_dealer(name="Venom Corner", fb="facebook.com/toys-and-more")
-        make_dealer(name="Batman Place")
+        make_dealer(owner=self.collector, name="Toy Shop")
+        make_dealer(owner=self.collector, name="Comic Store", real_name="Ana Toyota")
+        make_dealer(owner=self.collector, name="Venom Corner", fb="facebook.com/toys-and-more")
+        make_dealer(owner=self.collector, name="Batman Place")
         self.assertEqual(self.names(q="toy"), ["Comic Store", "Toy Shop", "Venom Corner"])
         self.assertEqual(self.names(q="  batman "), ["Batman Place"])
         response = self.get(self.url, q="nothing-like-this")
         self.assertContains(response, "No participants match this search.")
         self.assertContains(response, "0 participants")
 
+    def test_filters_by_owner(self) -> None:
+        make_dealer(owner=self.collector, name="Toy Shop")
+        make_dealer(owner=self.manager, name="Toy Shop")
+        make_dealer(owner=self.manager, name="Comic Store")
+        response = self.get(self.url, owner=str(self.manager.pk))
+        self.assertEqual([dealer.name for dealer in response.context["page_obj"]], ["Comic Store", "Toy Shop"])
+        self.assertContains(
+            response, f'<option value="{self.manager.pk}" selected>{self.manager.username}</option>', html=True
+        )
+        self.assertContains(response, "Clear")
+        self.assertEqual(self.names(owner=str(self.manager.pk), q="toy"), ["Toy Shop"])
+        self.assertEqual(len(self.names(owner="abc")), 3)  # malformed: ignored
+
     def test_sorted_by_name_and_paginated(self) -> None:
         for index in reversed(range(PAGE_SIZE + 1)):
-            make_dealer(name=f"Dealer {index:03d}")
+            make_dealer(owner=self.collector, name=f"Dealer {index:03d}")
         self.assertEqual(self.names()[:2], ["Dealer 000", "Dealer 001"])
         self.assertEqual(len(self.names()), PAGE_SIZE)
         self.assertEqual(self.names(page="2"), [f"Dealer {PAGE_SIZE:03d}"])
 
     def test_query_count_does_not_grow_with_the_dealers(self) -> None:
-        self.add_pieces(make_dealer(), collections=1, collectables=1)
+        self.add_pieces(make_dealer(owner=self.collector), collections=1, collectables=1)
         with CaptureQueriesContext(connection) as few:
             self.get(self.url)
         for _ in range(5):
-            self.add_pieces(make_dealer(), collections=2, collectables=1)
+            self.add_pieces(make_dealer(owner=self.collector), collections=2, collectables=1)
         with CaptureQueriesContext(connection) as many:
             self.get(self.url)
         self.assertEqual(len(many), len(few))
@@ -177,13 +191,14 @@ class ManageDealerFormTests(ManageDealersTestCase):
     new_url = reverse_lazy("manage_dealer_new")
 
     def data(self, **fields: str) -> dict[str, str]:
-        values = {"name": "Toy Shop", "real_name": "", "fb": ""}
+        values = {"owner": str(self.collector.pk), "name": "Toy Shop", "real_name": "", "fb": ""}
         values.update(fields)
         return values
 
     def test_new_form(self) -> None:
         response = self.get(self.new_url)
         self.assertIsNone(response.context["dealer"])
+        self.assertEqual(response.context["form"]["owner"].value(), self.manager.pk)
         self.assertContains(response, "New participant")
         self.assertNotContains(response, "collection piece")
 
@@ -194,6 +209,7 @@ class ManageDealerFormTests(ManageDealersTestCase):
 
         dealer = Dealer.objects.get()
         self.assertEqual((dealer.name, dealer.real_name, dealer.fb), ("Toy Shop", "Juan Pérez", "toyshop.mx"))
+        self.assertEqual(dealer.owner, self.collector)
         entry = self.log(dealer)
         self.assertEqual(
             (entry.user, entry.action_flag, entry.change_message), (self.manager, ADDITION, "Creado desde Gestión.")
@@ -208,7 +224,7 @@ class ManageDealerFormTests(ManageDealersTestCase):
         self.assertRedirects(response, expected, fetch_redirect_response=False)
 
     def test_edit_page_shows_the_usage_counts(self) -> None:
-        dealer = make_dealer(name="Toy Shop")
+        dealer = make_dealer(owner=self.collector, name="Toy Shop")
         self.add_pieces(dealer, collections=1, collectables=2)
         response = self.get(reverse("manage_dealer_edit", args=[dealer.pk]))
         self.assertContains(response, "Edit participant")
@@ -217,7 +233,7 @@ class ManageDealerFormTests(ManageDealersTestCase):
         self.assertContains(response, f"{reverse('manage_collections')}?participant={dealer.pk}")
 
     def test_edits_a_dealer_and_logs_it(self) -> None:
-        dealer = make_dealer(name="Old name")
+        dealer = make_dealer(owner=self.collector, name="Old name")
         url = reverse("manage_dealer_edit", args=[dealer.pk])
         response = self.client.post(url, self.data(name="New name", fb="newname"))
         self.assertRedirects(response, reverse("manage_dealers"), fetch_redirect_response=False)
@@ -228,15 +244,15 @@ class ManageDealerFormTests(ManageDealersTestCase):
         self.assertEqual(self.messages(response), ["Participant saved: New name"])
 
     def test_keeping_its_own_name_is_not_a_duplicate(self) -> None:
-        dealer = make_dealer(name="Toy Shop")
+        dealer = make_dealer(owner=self.collector, name="Toy Shop")
         response = self.client.post(reverse("manage_dealer_edit", args=[dealer.pk]), self.data(real_name="Juan"))
         self.assertEqual(response.status_code, 302)
         dealer.refresh_from_db()
         self.assertEqual(dealer.real_name, "Juan")
 
     def test_a_duplicate_name_is_a_form_error(self) -> None:
-        make_dealer(name="Toy Shop")
-        other = make_dealer(name="Comic Store")
+        make_dealer(owner=self.collector, name="Toy Shop")
+        other = make_dealer(owner=self.collector, name="Comic Store")
         for url in [self.new_url, reverse("manage_dealer_edit", args=[other.pk])]:
             with self.subTest(url=url):
                 response = self.client.post(url, self.data())
@@ -248,9 +264,71 @@ class ManageDealerFormTests(ManageDealersTestCase):
         self.assertEqual(Dealer.objects.filter(name="Toy Shop").count(), 1)
         self.assertFalse(LogEntry.objects.filter(content_type__model="dealer").exists())
 
+    def test_the_same_name_of_another_owner_is_not_a_duplicate(self) -> None:
+        make_dealer(owner=self.manager, name="Toy Shop")
+        self.assertEqual(self.client.post(self.new_url, self.data()).status_code, 302)
+        self.assertEqual(Dealer.objects.filter(name="Toy Shop").count(), 2)
+
+    def test_the_owner_changes_only_without_pieces(self) -> None:
+        dealer = make_dealer(owner=self.collector, name="Toy Shop")
+        url = reverse("manage_dealer_edit", args=[dealer.pk])
+        self.assertFalse(self.get(url).context["form"].owner_locked)
+        self.assertEqual(self.client.post(url, self.data(owner=str(self.manager.pk))).status_code, 302)
+        dealer.refresh_from_db()
+        self.assertEqual(dealer.owner, self.manager)
+
+    def test_the_owner_of_a_dealer_with_pieces_is_locked(self) -> None:
+        message = "The owner cannot change: this participant already has pieces."
+        for pieces in [{"collections": 1}, {"collectables": 1}]:
+            with self.subTest(pieces=pieces):
+                dealer = make_dealer(owner=self.collector)
+                self.add_pieces(dealer, **pieces)
+                url = reverse("manage_dealer_edit", args=[dealer.pk])
+                response = self.get(url)
+                choices = list(response.context["form"].fields["owner"].widget.choices)
+                self.assertEqual(choices, [(self.collector.pk, self.collector.username)])
+                self.assertContains(response, message)
+
+                # A forged or outdated submission is refused with the reason, not ignored.
+                response = self.client.post(url, self.data(name=dealer.name, owner=str(self.manager.pk)))
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.context["form"].errors["owner"], [message])
+                dealer.refresh_from_db()
+                self.assertEqual(dealer.owner, self.collector)
+                # The rest can still be edited.
+                response = self.client.post(url, self.data(name=dealer.name, real_name="Juan"))
+                self.assertEqual(response.status_code, 302)
+
+    def test_a_piece_added_while_the_owner_changes_is_a_form_error(self) -> None:
+        # The piece appears after the form checked the owner: Dealer.save refuses the change.
+        dealer = make_dealer(owner=self.collector, name="Toy Shop")
+        real_save = DealerForm.save
+
+        def racing_save(form: DealerForm, *args: object, **kwargs: object) -> Dealer:
+            self.add_pieces(Dealer.objects.get(pk=dealer.pk), collections=1)
+            return real_save(form, *args, **kwargs)
+
+        with mock.patch.object(DealerForm, "save", racing_save):
+            response = self.client.post(
+                reverse("manage_dealer_edit", args=[dealer.pk]), self.data(owner=str(self.manager.pk))
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("owner", response.context["form"].errors)
+        dealer.refresh_from_db()
+        self.assertEqual(dealer.owner, self.collector)
+
+    def test_a_fixed_owner_replaces_the_field_and_keeps_the_duplicate_check(self) -> None:
+        make_dealer(owner=self.manager, name="Toy Shop")
+        form = DealerForm({"name": "Toy Shop", "owner": self.collector.pk}, owner=self.manager)
+        self.assertNotIn("owner", form.fields)
+        self.assertEqual(form.errors["name"], ["A participant with that name already exists."])
+        form = DealerForm({"name": "Toy Shop", "owner": self.manager.pk}, owner=self.collector)
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.save().owner, self.collector)
+
     def test_a_rejected_post_keeps_showing_the_stored_name(self) -> None:
-        make_dealer(name="Toy Shop")
-        dealer = make_dealer(name="Comic Store")
+        make_dealer(owner=self.collector, name="Toy Shop")
+        dealer = make_dealer(owner=self.collector, name="Comic Store")
         response = self.client.post(reverse("manage_dealer_edit", args=[dealer.pk]), self.data())
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, '<span class="is-current">Comic Store</span>')
@@ -262,12 +340,13 @@ class ManageDealerFormTests(ManageDealersTestCase):
         # Two simultaneous saves of the same name: both pass the form's check, the database refuses the
         # second one (unique name). Here the "other request" inserts the name just before the save.
         real_save = DealerForm.save
+        collector = self.collector
 
         def racing_save(form: DealerForm, *args: object, **kwargs: object) -> Dealer:
-            Dealer.objects.create(name="Toy Shop")
+            Dealer.objects.create(owner=collector, name="Toy Shop")
             return real_save(form, *args, **kwargs)
 
-        dealer = make_dealer(name="Comic Store")
+        dealer = make_dealer(owner=self.collector, name="Comic Store")
         for url in [self.new_url, reverse("manage_dealer_edit", args=[dealer.pk])]:
             with self.subTest(url=url):
                 with mock.patch.object(DealerForm, "save", racing_save):
@@ -306,7 +385,7 @@ class ManageDealerDeleteTests(ManageDealersTestCase):
         self.assertFalse(LogEntry.objects.filter(object_id=str(dealer.pk), action_flag=DELETION).exists())
 
     def test_deletes_an_unused_dealer(self) -> None:
-        dealer = make_dealer(name="Toy Shop")
+        dealer = make_dealer(owner=self.collector, name="Toy Shop")
         back = f"{reverse('manage_dealers')}?q=toy"
         response = self.delete(dealer, next=back)
         self.assertRedirects(response, back, fetch_redirect_response=False)
@@ -316,14 +395,14 @@ class ManageDealerDeleteTests(ManageDealersTestCase):
         self.assertEqual(self.messages(response), ["Participant deleted: Toy Shop"])
 
     def test_a_dealer_used_by_a_collection_piece_is_kept(self) -> None:
-        dealer = make_dealer(name="Toy Shop")
+        dealer = make_dealer(owner=self.collector, name="Toy Shop")
         self.add_pieces(dealer, collections=1)
         response = self.delete(dealer)
         self.assert_kept(dealer, response, "“Toy Shop” cannot be deleted: it is the participant of 1 collection piece.")
         self.assertEqual(Collection.objects.filter(participant=dealer).count(), 1)
 
     def test_a_dealer_used_by_collectable_pieces_is_kept(self) -> None:
-        dealer = make_dealer(name="Toy Shop")
+        dealer = make_dealer(owner=self.collector, name="Toy Shop")
         self.add_pieces(dealer, collectables=2)
         response = self.delete(dealer)
         self.assert_kept(
@@ -332,7 +411,7 @@ class ManageDealerDeleteTests(ManageDealersTestCase):
         self.assertEqual(Collectable.objects.filter(participant=dealer).count(), 2)
 
     def test_a_dealer_used_by_both_kinds_names_both_counts(self) -> None:
-        dealer = make_dealer(name="Toy Shop")
+        dealer = make_dealer(owner=self.collector, name="Toy Shop")
         self.add_pieces(dealer, collections=2, collectables=1)
         response = self.delete(dealer)
         self.assert_kept(
@@ -344,14 +423,14 @@ class ManageDealerDeleteTests(ManageDealersTestCase):
     def test_a_piece_added_after_the_protect_check_keeps_the_dealer(self) -> None:
         # Another request adds a piece between Django's PROTECT check and the DELETE: the database's
         # foreign key refuses it. Here the piece exists and the deletion raises that refusal.
-        dealer = make_dealer(name="Toy Shop")
+        dealer = make_dealer(owner=self.collector, name="Toy Shop")
         self.add_pieces(dealer, collections=1)
         with mock.patch.object(Dealer, "delete", side_effect=IntegrityError("fk")):
             response = self.delete(dealer)
         self.assert_kept(dealer, response, "“Toy Shop” cannot be deleted: it is the participant of 1 collection piece.")
 
     def test_a_refused_deletion_with_no_pieces_left_asks_to_try_again(self) -> None:
-        dealer = make_dealer(name="Toy Shop")
+        dealer = make_dealer(owner=self.collector, name="Toy Shop")
         with mock.patch.object(Dealer, "delete", side_effect=IntegrityError("fk")):
             response = self.delete(dealer)
         self.assert_kept(dealer, response, "“Toy Shop” could not be deleted. Try again.")

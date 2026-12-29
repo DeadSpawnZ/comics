@@ -152,8 +152,14 @@ class ProfileAdmin(admin.ModelAdmin):
 @admin.register(Dealer)
 class DealerAdmin(admin.ModelAdmin):
     # Day-to-day editing happens in Gestión; the admin is the superusers' fallback.
-    list_display = ["name"]
-    search_fields = ["name"]
+    list_display = ["name", "owner"]
+    list_select_related = ["owner"]
+    list_filter = [("owner", admin.RelatedOnlyFieldListFilter)]
+    # Also what the participant autocomplete of the Collectable form searches: every owner's, since the
+    # model rejects one that is not the collector's (ParticipantRules).
+    search_fields = ["name", "owner__username"]
+    fields = ["owner", "name", "real_name", "fb"]
+    autocomplete_fields = ["owner"]
 
 
 @admin.register(Title)

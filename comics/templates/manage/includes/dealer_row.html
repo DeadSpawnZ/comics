@@ -1,15 +1,13 @@
 {% load i18n %}
-{# One row of the Gestión participant list. Needs `dealer` (with collection_count and collectable_count). #}
+{# One row of the Gestión participant list. Needs `dealer` (with owner, collection_count and collectable_count). #}
 <li class="manage-row manage-row--no-thumb">
   <div class="manage-row__main">
     <a class="manage-row__title" href="{% url 'manage_dealer_edit' dealer.pk %}?next={{ request.get_full_path|urlencode }}">
       {{ dealer.name }}
     </a>
-    {% if dealer.real_name or dealer.fb %}
-      <div class="md-body-medium">
-        {{ dealer.real_name }}{% if dealer.real_name and dealer.fb %} · {% endif %}{% if dealer.fb %}{% translate "Facebook" %}: {{ dealer.fb }}{% endif %}
-      </div>
-    {% endif %}
+    <div class="md-body-medium">
+      {% translate "Owner" %}: {{ dealer.owner.username }}{% if dealer.real_name %} · {{ dealer.real_name }}{% endif %}{% if dealer.fb %} · {% translate "Facebook" %}: {{ dealer.fb }}{% endif %}
+    </div>
   </div>
   <div class="manage-row__chips">
     {% include 'manage/includes/dealer_usage_chips.html' %}
