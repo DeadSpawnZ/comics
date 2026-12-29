@@ -98,6 +98,7 @@ class Editorial(Model):
         DE = "DE"
         ES = "ES"
         JP = "JP"
+        FR = "FR"
 
     name = CharField(max_length=30, unique=True)
     country = CharField(max_length=3, choices=CountryAbbr)
@@ -287,6 +288,7 @@ class Publishing(Model):
         EN = "en", _("English")
         ES = "es", _("Spanish")
         DE = "de", _("German")
+        FR = "fr", _("French")
 
     # Defined at module level because Meta (its constraint) cannot see this class body.
     SeriesTypeChoices = SeriesTypeChoices
