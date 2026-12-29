@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import copy
-import re
 from collections.abc import Mapping, Sequence
 from datetime import date
 from typing import Any
@@ -17,13 +16,14 @@ from django.http import QueryDict
 from django.utils.functional import Promise
 from django.utils.translation import gettext_lazy as _
 
-from ..catalog_sources import service as catalog_service
 from ..catalog_sources.batches import NameAction
-from ..catalog_sources.errors import CoverRejected, series_required_message
+from ..catalog_sources.errors import CoverRejected
 from ..catalog_sources.http import MAX_COVER_BYTES, download_cover, is_allowed_cover_url
+from ..catalog_sources.types import MAX_CATALOG_ID
 from ..helper import name_key
 from ..models import Artist, Edition, Editorial, EditorialAlias, Issue, Publishing, Title
 from .base import LimitedImageField, MaterialFieldsMixin, PlaceholderSelect, RequiredHintsMixin, UniqueNameMixin
+from .catalog_lookup import ListingLookupForm
 
 
 class EditionForm(forms.ModelForm):
@@ -295,80 +295,6 @@ class IssueSectionForm(MaterialFieldsMixin, forms.ModelForm):
             issue.creators.remove(*(shown - wanted))
 
 
-CATALOG_ID_PATTERN = re.compile(r"^(?:4000-)?(\d{1,10})$")
-SERIES_ID_PATTERN = re.compile(r"^\d{1,10}$")
-MAX_CATALOG_ID = 2_147_483_647  # the Issue id fields are PositiveIntegerField
-
-
-def clean_series_id(value: str) -> int:
-    """A catalogue's series id (MyComicShop's TID), as typed in the import box."""
-    value = value.strip()
-    number = int(value) if SERIES_ID_PATTERN.match(value) else 0
-    if not 0 < number <= MAX_CATALOG_ID:
-        raise ValidationError(_("Enter the series' number in the catalogue, e.g. 58451662."), code="invalid_series")
-    return number
-
-
-class CatalogLookupForm(forms.Form):
-    """What the import box asks a catalogue for: the source and the issue's id there (Comic Vine's
-    "4000-" prefix, as its URLs show it, is accepted too), plus the series id for the catalogues
-    whose issues are only reachable through their series (CatalogSource.requires_series:
-    MyComicShop's IVID needs its TID); the others ignore it."""
-
-    source = forms.ChoiceField(choices=[(source.key, source.name) for source in catalog_service.SOURCES.values()])
-    id = forms.CharField(max_length=20)
-    # No max_length: only the sources that require a series validate it (clean), so whatever else
-    # is sent with Metron or Comic Vine never makes their lookup fail.
-    series = forms.CharField(required=False)
-
-    def clean_id(self) -> int:
-        match = CATALOG_ID_PATTERN.match(self.cleaned_data["id"].strip())
-        number = int(match.group(1)) if match else 0
-        if not 0 < number <= MAX_CATALOG_ID:
-            raise ValidationError(_("Enter the issue's number in the catalogue, e.g. 15439."), code="invalid_id")
-        return number
-
-    def clean(self) -> dict[str, Any]:
-        """The series id as an int for the sources that require it (an error when it is missing or
-        not a number); None for the others, whatever was sent."""
-        cleaned = super().clean()
-        source = catalog_service.SOURCES.get(cleaned.get("source") or "")
-        value = (cleaned.get("series") or "").strip()
-        cleaned["series"] = None
-        if source is None or not source.requires_series:
-            return cleaned
-        if not value:
-            self.add_error("series", series_required_message(source.name))
-            return cleaned
-        try:
-            cleaned["series"] = clean_series_id(value)
-        except ValidationError as exc:
-            self.add_error("series", exc)
-        return cleaned
-
-
-class CatalogSeriesForm(forms.Form):
-    """The series a catalogue's series view (MyComicShop's variants modal) asks for."""
-
-    id = forms.CharField(max_length=20)
-
-    def clean_id(self) -> int:
-        return clean_series_id(self.cleaned_data["id"])
-
-
-class MyComicShopLinkForm(forms.Form):
-    """The edition and the MyComicShop cover (IVID) the variants modal links it to, and the cover's
-    series (TID), stored on the edition's publishing when it has none yet (optional)."""
-
-    edition = forms.IntegerField(min_value=1, error_messages={"required": _("Choose the edition to link.")})
-    ivid = forms.IntegerField(
-        min_value=1,
-        max_value=MAX_CATALOG_ID,  # Edition.mycomicshop_id is a PositiveIntegerField
-        error_messages={"required": _("The MyComicShop cover is missing.")},
-    )
-    tid = forms.IntegerField(min_value=1, max_value=MAX_CATALOG_ID, required=False)
-
-
 class BatchNameForm(forms.Form):
     """A credit name of an import batch, as the batch page posts it (e.g. to undo its resolution)."""
 
@@ -455,9 +381,10 @@ class BatchSelectionForm(forms.Form):
         return set(self.cleaned_data["rows"])
 
 
-class BatchCreateForm(forms.Form):
+class BatchCreateForm(ListingLookupForm):
     """The MyComicShop series (`tid`) and the variants of it (`ivids`) the series dialog makes an
-    import batch of (batches.create_batch, which rejects an empty or too long selection)."""
+    import batch of (batches.create_batch, which rejects an empty or too long selection), read from
+    the listing they were picked in, if any."""
 
     tid = forms.IntegerField(
         min_value=1,

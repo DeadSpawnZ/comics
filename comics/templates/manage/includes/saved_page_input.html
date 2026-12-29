@@ -1,0 +1,13 @@
+{% load i18n %}
+{% comment %}
+  "Use a saved page": the file input for a MyComicShop results page the user saved from the browser,
+  shown as a button (its label). Needs `id`. js/custom/catalog_lookup.js (onSavedPage) reads the file;
+  the input has no name, so it is never submitted with the form around it.
+{% endcomment %}
+<span class="saved-page">
+  <input type="file" class="visually-hidden saved-page__input" id="{{ id }}" accept=".html,.htm">
+  <label class="md-btn md-btn--text" for="{{ id }}">
+    <span class="material-symbols-outlined" aria-hidden="true">upload_file</span>
+    {% translate "Use a saved page" %}
+  </label>
+</span>

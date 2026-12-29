@@ -424,8 +424,8 @@ class ImportBoxTests(CatalogTestCase):
     def test_mycomicshop_is_offered_and_loaded_by_series(self) -> None:
         page = self.client.get(reverse("manage_edition_new"))
         self.assertContains(page, '<option value="mycomicshop" data-requires-series>MyComicShop</option>', html=True)
-        self.assertContains(page, 'data-series-label="MyComicShop series ID (TID)"')
-        self.assertContains(page, "With MyComicShop, enter the series ID and pick the cover among its variants.")
+        self.assertContains(page, 'data-series-label="Series ID (TID), URL or search"')
+        self.assertContains(page, "enter a series ID or a search and pick the cover among the variants found.")
         self.assertNotContains(page, "Fill in the form with an issue from Metron or Comic Vine.")
         self.assertContains(page, reverse("manage_catalog_mycomicshop_series"))
 

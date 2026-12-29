@@ -1279,7 +1279,31 @@
   border-color: var(--md-primary);
 }
 
-/* Shown when more variants are checked than a batch takes; pushes the buttons to the right. */
+/* One series of a search or a saved page, under its own heading. */
+.catalog-series__group + .catalog-series__group {
+  padding-top: 1rem;
+  border-top: 1px solid var(--md-outline-variant);
+}
+
+/* MyComicShop blocked Comi: what to do, below the error. */
+.catalog-series__blocked {
+  padding: 0.75rem;
+  border: 1px solid var(--md-outline-variant);
+  border-radius: 12px;
+}
+
+/* "Use a saved page" (includes/saved_page_input.html): the label is the button of its hidden input. */
+.saved-page {
+  position: relative;
+  display: inline-block;
+}
+
+.saved-page__input:focus-visible + .md-btn {
+  outline: 2px solid var(--md-primary);
+  outline-offset: 2px;
+}
+
+/* Shown when the checked variants cannot be a batch (too many, several series); pushes the buttons to the right. */
 .catalog-series__batch-hint {
   margin-right: auto;
   color: var(--md-error);
@@ -1311,9 +1335,10 @@
 }
 
 /* ---------- Import batches (Gestión → Imports) ---------- */
-/* "New batch" on the list: the series id and its button on one row. */
+/* "New batch" on the list: the series id or search and its buttons, on one row when they fit. */
 .import-new {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
 }

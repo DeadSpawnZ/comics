@@ -18,6 +18,10 @@ abiertas y las limitaciones conocidas, en [`BACKLOG.md`](BACKLOG.md).
   (respaldo) o [MyComicShop](https://www.mycomicshop.com), para las variantes que no están en los otros
   dos (incentivos, exclusivas de tienda o convención…): con el `TID` de la serie se abre un modal con
   todas sus portadas, se elige una y se rellenan variante, ratio, impresión, tirada y exclusivas.
+  En series muy largas conviene escribir una búsqueda ("Spawn 265", o pegar su URL) en el mismo cuadro:
+  el modal muestra solo esos resultados, agrupados por serie, y cada uno conserva el `TID` de la suya.
+  Si MyComicShop bloquea a Comi, se puede subir la página de resultados (o de la serie) guardada desde
+  el navegador; el archivo solo se lee, no se guarda.
   El modal marca como "Posiblemente en Comi" las ediciones ya catalogadas que parecen ser esa portada
   (mismo publishing, número y letra, misma condición de exclusiva y la impresión si MyComicShop la
   indica) y que aún no tienen ID de MyComicShop; "Vincular" guarda ese ID en la edición (como una

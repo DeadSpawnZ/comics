@@ -115,16 +115,17 @@ def batch_list(request: HttpRequest) -> HttpResponse:
 @require_POST
 def batch_new(request: HttpRequest) -> JsonResponse:
     """Create an import batch with the variants `ivids` of the MyComicShop series `tid`, as picked in
-    the series dialog (batches.create_batch). Answers {"url": the batch page}, or {"error": message}
-    with the form's first error (400) or the CatalogError's message and status: an invalid
-    selection (400), a variant the series does not list (404), one an edition already has (409),
+    the series dialog (batches.create_batch), from its series page or from the search (`q`) or saved
+    results page (the file `page`) they were listed in. Answers {"url": the batch page}, or
+    {"error": message} with the form's first error (400) or the CatalogError's body and status: an
+    invalid selection (400), a page without results (400), a variant the series does not list (404), one an edition already has (409),
     or MyComicShop's own errors. Nothing is logged: a batch has no history of its own."""
     user = cast(User, request.user)  # management_required: signed in
 
     def create(data: dict[str, Any]) -> dict[str, Any]:
-        return {"url": _batch_url(create_batch(data["tid"], data["ivids"], user))}
+        return {"url": _batch_url(create_batch(data["tid"], data["ivids"], user, data["listing"]))}
 
-    return catalog_answer(BatchCreateForm(request.POST), create)
+    return catalog_answer(BatchCreateForm(request.POST, request.FILES), create)
 
 
 # ---------- Batch page ----------
