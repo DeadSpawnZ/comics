@@ -1,13 +1,17 @@
+"""Gestión of the publishings (Publishing), and the JSON APIs behind the "Create" dialogs and the
+import box of the edition form, which create titles, editorials, publishings, editorial aliases and
+artists."""
+
 from __future__ import annotations
 
+import copy
 from urllib.parse import urlencode
 
 from django.contrib import messages
-from django.contrib.admin.models import ADDITION, CHANGE, DELETION
+from django.contrib.admin.models import ADDITION
 from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
-from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Model, ProtectedError, Q
+from django.db.models import Count, Q, QuerySet
 from django.forms import BaseForm, ModelForm
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -15,6 +19,7 @@ from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
+from comics.db_errors import is_duplicate_key
 from comics.decorators import management_required
 from comics.forms import (
     ArtistCreateForm,
@@ -26,72 +31,56 @@ from comics.forms import (
     publishing_label,
 )
 from comics.models import Artist, EditorialAlias, Publishing, Title
-from comics.views.manage_editions import PAGE_SIZE, RECENT_COUNT
+from comics.views.listing import RECENT_COUNT
+from comics.views.manage_crud import ORIGIN, M, delete_or_explain, list_context, save_with_history, saved_redirect
 from comics.views.utils import log_action, safe_next_url
 
 
 @management_required
 def publishing_list(request: HttpRequest) -> HttpResponse:
-    query = request.GET.get("q", "").strip()
+    # Not validated: an unknown language is kept and matches nothing.
     language = request.GET.get("language", "")
 
     all_publishings = Publishing.objects.annotate(edition_count=Count("edition", distinct=True)).prefetch_related(
         "editorials"
     )
-    publishings = all_publishings
-    if query:
-        publishings = publishings.filter(Q(publishing_title__icontains=query) | Q(title__name__icontains=query))
-    if language:
-        publishings = publishings.filter(language=language)
-    publishings = publishings.order_by("publishing_title", "year", "serie")
+    listed = all_publishings.filter(language=language) if language else all_publishings
+    context = list_context(request, listed.order_by("publishing_title", "year", "serie"), _search)
 
-    page_obj = Paginator(publishings, PAGE_SIZE).get_page(request.GET.get("page"))
     # The latest additions go first (only on the unfiltered first page), then the A-Z list.
-    recent = []
-    if page_obj.number == 1 and not (query or language):
-        recent = list(all_publishings.order_by("-id")[:RECENT_COUNT])
-    return render(
-        request,
-        "manage/publishing_list.html",
-        {
-            "recent": recent,
-            "page_obj": page_obj,
-            "elided_page_range": page_obj.paginator.get_elided_page_range(page_obj.number, on_each_side=1, on_ends=1),
-            "query": query,
-            "language": language,
-            "language_choices": Publishing.LangAbbr.choices,
-        },
-    )
+    first_page = context["page_obj"].number == 1
+    filtered = context["query"] or language
+    recent = list(all_publishings.order_by("-id")[:RECENT_COUNT]) if first_page and not filtered else []
+    context.update({"recent": recent, "language": language, "language_choices": Publishing.LangAbbr.choices})
+    return render(request, "manage/publishing_list.html", context)
 
 
 @management_required
 def publishing_form(request: HttpRequest, pk: int | None = None) -> HttpResponse:
     publishing = get_object_or_404(Publishing, pk=pk) if pk else None
     back_url = safe_next_url(request, reverse("manage_publishings"))
-    form = PublishingManageForm(request.POST or None, instance=publishing)
+    # The form gets a copy: a rejected post leaves its values on the form's instance, and the page
+    # keeps showing the stored publishing title.
+    form = PublishingManageForm(request.POST or None, instance=copy.copy(publishing))
 
     if request.method == "POST" and form.is_valid():
         try:
-            with transaction.atomic():
-                saved = form.save()
-        except ValidationError as exc:
+            # The rollback of a refused save also drops the title the form created for it.
+            saved = save_with_history(request, form)
+        except ValidationError as exc:  # Publishing.save() checks duplicates too
             form.add_error(None, exc)
         else:
-            created = publishing is None
-            log_action(
-                request,
-                saved,
-                ADDITION if created else CHANGE,
-                f"{'Creado' if created else 'Modificado'} desde Gestión.",
-            )
-            message = _("Publishing created: %(publishing)s") if created else _("Publishing saved: %(publishing)s")
-            messages.success(request, message % {"publishing": publishing_label(saved)})
+            if publishing is None:
+                message = _("Publishing created: %(publishing)s")
+            else:
+                message = _("Publishing saved: %(publishing)s")
+            message %= {"publishing": publishing_label(saved)}
             if "save_add_edition" in request.POST:
+                # Wins over "Save and continue", and its edition goes back to the edition list.
+                messages.success(request, message)
                 query = urlencode({"publishing": saved.pk, "next": reverse("manage_editions")})
                 return redirect(f"{reverse('manage_edition_new')}?{query}")
-            if "save_continue" in request.POST:
-                return redirect(f"{reverse('manage_publishing_edit', args=[saved.pk])}?{urlencode({'next': back_url})}")
-            return redirect(back_url)
+            return saved_redirect(request, saved, message, edit_url_name="manage_publishing_edit", back_url=back_url)
 
     return render(
         request,
@@ -111,19 +100,24 @@ def publishing_form(request: HttpRequest, pk: int | None = None) -> HttpResponse
 def publishing_delete(request: HttpRequest, pk: int) -> HttpResponseRedirect:
     publishing = get_object_or_404(Publishing, pk=pk)
     label = publishing_label(publishing)
-    back_url = safe_next_url(request, reverse("manage_publishings"))
-    try:
-        with transaction.atomic():
-            log_action(request, publishing, DELETION, "Eliminado desde Gestión.")
-            publishing.delete()
-    except ProtectedError:
-        messages.error(
-            request,
-            _("“%(name)s” cannot be deleted: it has editions or issues. Delete or move them first.") % {"name": label},
-        )
-    else:
-        messages.success(request, _("Publishing deleted: %(publishing)s") % {"publishing": label})
-    return redirect(back_url)
+    return delete_or_explain(
+        request,
+        publishing,
+        back_url=safe_next_url(request, reverse("manage_publishings")),
+        deleted_message=_("Publishing deleted: %(publishing)s") % {"publishing": label},
+        # Edition.publishing and Issue.publishing are PROTECT: those have to be deleted (or moved) first.
+        blocked_message=lambda: _in_use_message(label),
+    )
+
+
+def _search(publishings: QuerySet[Publishing], query: str) -> QuerySet[Publishing]:
+    """The publishings whose publishing title or title (group) contains `query`."""
+    return publishings.filter(Q(publishing_title__icontains=query) | Q(title__name__icontains=query))
+
+
+def _in_use_message(name: str) -> str:
+    """Why the publishing `name` cannot be deleted: editions or issues still belong to it."""
+    return _("“%(name)s” cannot be deleted: it has editions or issues. Delete or move them first.") % {"name": name}
 
 
 # ---------- "Create" dialogs and import helpers of the edition form (JSON APIs) ----------
@@ -141,20 +135,24 @@ def _invalid(form: BaseForm) -> JsonResponse:
     return JsonResponse({"errors": errors, "non_field_errors": non_field}, status=400)
 
 
-def _create(request: HttpRequest, form: ModelForm, log_message: str, duplicate: str) -> Model | None:
-    """Save `form` and log it, atomically; None (with the error on the form) when the database or a
-    model rule refuses it, e.g. another request created the same row in the meantime."""
+def _create(request: HttpRequest, form: ModelForm[M], duplicate: str, *, created_label: str = "Creado") -> M | None:
+    """Save the valid `form` with its history entry (save_with_history, "<created_label> desde
+    Gestión."); None, with the error among the form's non-field errors, when a model rule refuses it or
+    the database refuses it as a duplicate (`duplicate`: another request created the same row in the
+    meantime). Any other refusal of the database (e.g. a foreign key to a row deleted meanwhile) is
+    raised again, as save_logged does; the dialogs answer a response without errors with their generic
+    "try again" message. Not save_logged itself: that one puts the duplicate on the name field, which
+    the publishing form does not have."""
     try:
-        with transaction.atomic():
-            created = form.save()
-            log_action(request, created, ADDITION, log_message)
+        return save_with_history(request, form, created_label=created_label)
     except ValidationError as exc:  # Publishing.save() checks duplicates too
         form.add_error(None, exc)
         return None
-    except IntegrityError:
+    except IntegrityError as error:
+        if not is_duplicate_key(error):
+            raise
         form.add_error(None, duplicate)
         return None
-    return created
 
 
 @management_required
@@ -162,7 +160,7 @@ def _create(request: HttpRequest, form: ModelForm, log_message: str, duplicate: 
 def title_create_api(request: HttpRequest) -> JsonResponse:
     form = TitleDialogForm(request.POST)
     duplicate = _("A title with that name already exists.")
-    title = _create(request, form, "Creado desde Gestión.", duplicate) if form.is_valid() else None
+    title = _create(request, form, duplicate) if form.is_valid() else None
     if title is None:
         return _invalid(form)
     return JsonResponse({"id": title.pk, "label": title.name})
@@ -173,7 +171,8 @@ def title_create_api(request: HttpRequest) -> JsonResponse:
 def editorial_create_api(request: HttpRequest) -> JsonResponse:
     form = EditorialDialogForm(request.POST)
     duplicate = _("An editorial with that name already exists.")
-    editorial = _create(request, form, "Creada desde Gestión.", duplicate) if form.is_valid() else None
+    # Feminine, like the entries of the editorial pages (manage_editorials).
+    editorial = _create(request, form, duplicate, created_label="Creada") if form.is_valid() else None
     if editorial is None:
         return _invalid(form)
     return JsonResponse({"id": editorial.pk, "label": editorial.name})
@@ -186,7 +185,7 @@ def publishing_create_api(request: HttpRequest) -> JsonResponse:
     and the start date, which it proposes as the edition's release date."""
     form = PublishingDialogForm(request.POST)
     duplicate = _("A publishing with these values already exists.")
-    publishing = _create(request, form, "Creado desde Gestión.", duplicate) if form.is_valid() else None
+    publishing = _create(request, form, duplicate) if form.is_valid() else None
     if publishing is None:
         return _invalid(form)
     return JsonResponse(
@@ -212,7 +211,7 @@ def editorial_alias_create_api(request: HttpRequest) -> JsonResponse:
         with transaction.atomic():
             alias, created = EditorialAlias.objects.remember(form.cleaned_data["editorial"], form.cleaned_data["name"])
             if created:
-                log_action(request, alias, ADDITION, "Creado desde Gestión.")
+                log_action(request, alias, ADDITION, f"Creado desde {ORIGIN}.")
     except ValidationError as exc:  # keyed by the form's fields (name, editorial)
         form.add_error(None, exc)
         return _invalid(form)
@@ -235,7 +234,7 @@ def _ensure_artists(request: HttpRequest, names: list[str]) -> list[tuple[Artist
         results = Artist.objects.ensure_named(names)
         for artist, created in results:
             if created:
-                log_action(request, artist, ADDITION, "Creado desde Gestión.")
+                log_action(request, artist, ADDITION, f"Creado desde {ORIGIN}.")
     return results
 
 

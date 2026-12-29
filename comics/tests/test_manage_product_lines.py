@@ -2,17 +2,18 @@
 article in the Gestión article form and list, the "code needs a line" rule of Article.clean, and the
 "Brands" and "Lines" entries of the Collectables submenu."""
 
+from unittest import mock
 from urllib.parse import urlencode
 
 from django.contrib.admin.models import ADDITION, CHANGE, DELETION, LogEntry
 from django.contrib.messages import get_messages
 from django.core.exceptions import ValidationError
-from django.db import connection
+from django.db import IntegrityError, connection
 from django.http import HttpResponse
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse, reverse_lazy
 
-from comics.forms import ArticleManageForm
+from comics.forms import ArticleManageForm, BrandForm, ProductLineForm
 from comics.models import Article, Brand, ProductLine
 from comics.roles import ADMINISTRATORS
 
@@ -202,6 +203,29 @@ class BrandFormTests(ManageProductLinesTestCase):
         self.assertEqual(response.context["form"].errors["name"], ["A brand with that name already exists."])
         self.assertEqual(Brand.objects.count(), 1)
 
+    def test_a_name_saved_by_another_request_meanwhile_is_a_form_error(self) -> None:
+        # Two simultaneous saves of the same name: both pass the form's check, the database refuses the
+        # second one (unique name). Here the "other request" inserts the name just before the save.
+        real_save = BrandForm.save
+
+        def racing_save(form: BrandForm, *args: object, **kwargs: object) -> Brand:
+            Brand.objects.create(name="Bandai")
+            return real_save(form, *args, **kwargs)
+
+        funko = make_brand(name="Funko")
+        for url in [self.new_url, reverse("manage_brand_edit", args=[funko.pk])]:
+            with self.subTest(url=url):
+                with mock.patch.object(BrandForm, "save", racing_save):
+                    response = self.client.post(url, {"name": "Bandai"})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.context["form"].errors["name"], ["A brand with that name already exists."])
+                self.assertEqual(self.messages(response), [])
+        # The edit page keeps the stored name as its title.
+        self.assertContains(response, '<span class="is-current">Funko</span>', html=True)
+        # The other request's row is rolled back with the refused save in this test.
+        self.assertEqual(list(Brand.objects.values_list("name", flat=True)), ["Funko"])
+        self.assertFalse(LogEntry.objects.exists())
+
     def test_a_rejected_post_keeps_the_title(self) -> None:
         brand = make_brand(name="Bandai")
         response = self.client.post(reverse("manage_brand_edit", args=[brand.pk]), {"name": ""})
@@ -372,6 +396,52 @@ class ProductLineFormTests(ManageProductLinesTestCase):
                 )
                 self.assertContains(response, "This brand already has a line with that name.")
         self.assertEqual(ProductLine.objects.count(), 1)
+
+    def test_a_line_saved_by_another_request_meanwhile_is_a_form_error(self) -> None:
+        # Two simultaneous saves of the same brand and name: both pass the form's check, the database
+        # refuses the second one (unique brand and name). Here the "other request" inserts the line
+        # just before the save.
+        real_save = ProductLineForm.save
+
+        def racing_save(form: ProductLineForm, *args: object, **kwargs: object) -> ProductLine:
+            ProductLine.objects.create(brand=self.bandai, name="Soul of Chogokin")
+            return real_save(form, *args, **kwargs)
+
+        line = make_product_line(brand=self.bandai, name="Masterpiece")
+        for url in [self.new_url, reverse("manage_product_line_edit", args=[line.pk])]:
+            with self.subTest(url=url):
+                with mock.patch.object(ProductLineForm, "save", racing_save):
+                    response = self.client.post(url, {"brand": self.bandai.pk, "name": "Soul of Chogokin"})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(
+                    response.context["form"].errors, {"name": ["This brand already has a line with that name."]}
+                )
+                self.assertEqual(self.messages(response), [])
+        # The edit page keeps the stored line as its title.
+        self.assertContains(response, '<span class="is-current">Bandai · Masterpiece</span>', html=True)
+        # The other request's row is rolled back with the refused save in this test.
+        self.assertEqual(list(ProductLine.objects.values_list("name", flat=True)), ["Masterpiece"])
+        self.assertFalse(LogEntry.objects.exists())
+
+    def test_a_refusal_that_is_not_a_duplicate_is_raised(self) -> None:
+        # E.g. the brand deleted by another request after the form checked it: the database refuses the
+        # foreign key, which must not be reported as a repeated name. Both engines' refusals, as
+        # Django raises them (the driver's arguments), since SQLite only checks foreign keys on commit.
+        refusals = [
+            IntegrityError(1452, "Cannot add or update a child row: a foreign key constraint fails"),
+            IntegrityError("FOREIGN KEY constraint failed"),
+        ]
+        line = make_product_line(brand=self.bandai, name="Masterpiece")
+        for url in [self.new_url, reverse("manage_product_line_edit", args=[line.pk])]:
+            for refusal in refusals:
+                with (
+                    self.subTest(url=url, refusal=refusal),
+                    mock.patch.object(ProductLineForm, "save", side_effect=refusal),
+                    self.assertRaises(IntegrityError),
+                ):
+                    self.client.post(url, {"brand": self.bandai.pk, "name": "Soul of Chogokin"})
+        self.assertEqual(list(ProductLine.objects.values_list("name", flat=True)), ["Masterpiece"])
+        self.assertFalse(LogEntry.objects.exists())
 
     def test_moving_a_line_onto_a_duplicate_is_a_form_error(self) -> None:
         make_product_line(brand=self.bandai, name="Masterpiece")

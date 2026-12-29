@@ -41,6 +41,8 @@ class ProductLineForm(MaterialFieldsMixin, forms.ModelForm):
     ignoring case like MySQL's collation does, so a duplicate is a form error instead of an
     IntegrityError."""
 
+    duplicate_message = DUPLICATE_PRODUCT_LINE
+
     class Meta:
         model = ProductLine
         fields = ["brand", "name", "description"]
@@ -59,7 +61,7 @@ class ProductLineForm(MaterialFieldsMixin, forms.ModelForm):
         if brand and name:
             others = ProductLine.objects.filter(brand=brand, name__iexact=name).exclude(pk=self.instance.pk)
             if others.exists():
-                self.add_error("name", ValidationError(DUPLICATE_PRODUCT_LINE, code="unique"))
+                self.add_error("name", ValidationError(self.duplicate_message, code="unique"))
         return cleaned
 
 

@@ -5,11 +5,7 @@ generic rules, which take their parameters (time windows) from the row."""
 
 from __future__ import annotations
 
-from urllib.parse import urlencode
-
 from django.contrib import messages
-from django.contrib.admin.models import ADDITION, CHANGE, DELETION
-from django.db import transaction
 from django.db.models import Count
 from django.forms.models import BaseInlineFormSet
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
@@ -33,11 +29,13 @@ from comics.forms import (
     save_formset_reinserting,
 )
 from comics.models import Achievement
-from comics.views.utils import log_action, safe_next_url, save_with_fresh_code
+from comics.views.manage_crud import delete_with_history, edit_url, save_with_history, saved_redirect
+from comics.views.utils import safe_next_url, save_with_fresh_code
 
 
 @management_required
 def achievement_list(request: HttpRequest) -> HttpResponse:
+    # Every achievement, grouped by category, with no search or pages: not list_context.
     rules = all_rules()
     achievements = list(
         Achievement.objects.select_related("category")
@@ -82,18 +80,17 @@ def achievement_form(request: HttpRequest, pk: int) -> HttpResponse:
         # not enough: login_in_window only sees the last sign-in, which the next one overwrites.
         was_active = achievement.is_active
         changed = set(form.changed_data)
-        with transaction.atomic():
-            saved = form.save()
+
+        def save_tiers_and_reevaluate(saved: Achievement) -> None:
             save_formset_reinserting(tiers)
-            log_action(request, saved, CHANGE, "Modificado desde Gestión.")
             became_active = saved.is_active and not was_active
             reevaluate = bool(changed & {"is_enabled", *WINDOW_FIELDS}) or tiers.has_changed() or became_active
             if rule is not None and reevaluate and saved.is_active:
                 schedule_for_everyone(saved.code)
-        messages.success(request, _("Achievement saved: %(name)s") % {"name": saved.name})
-        if "save_continue" in request.POST:
-            return redirect(f"{reverse('manage_achievement_edit', args=[saved.pk])}?{urlencode({'next': back_url})}")
-        return redirect(back_url)
+
+        saved = save_with_history(request, form, after_save=save_tiers_and_reevaluate)
+        message = _("Achievement saved: %(name)s") % {"name": saved.name}
+        return saved_redirect(request, saved, message, edit_url_name="manage_achievement_edit", back_url=back_url)
     return render(
         request,
         "manage/achievement_form.html",
@@ -120,21 +117,18 @@ def achievement_create(request: HttpRequest) -> HttpResponse:
     tiers = AchievementTierFormSet(data, instance=new, prefix="tiers", counted=rule.counted)
     if request.method == "POST" and form.is_valid() and tiers.is_valid():
 
-        def create() -> Achievement:
-            with transaction.atomic():
-                saved = form.save()
-                tiers.instance = saved
-                save_formset_reinserting(tiers)
-                log_action(request, saved, ADDITION, "Creado desde Gestión.")
-                if saved.is_active:
-                    schedule_for_everyone(saved.code)
-            return saved
+        def save_tiers_and_reevaluate(saved: Achievement) -> None:
+            tiers.instance = saved
+            save_formset_reinserting(tiers)
+            if saved.is_active:
+                schedule_for_everyone(saved.code)
 
-        saved = save_with_fresh_code(form, create)
-        messages.success(request, _("Achievement created: %(name)s") % {"name": saved.name})
-        if "save_continue" in request.POST:
-            return redirect(f"{reverse('manage_achievement_edit', args=[saved.pk])}?{urlencode({'next': back_url})}")
-        return redirect(back_url)
+        # The code comes from the name: save_with_fresh_code retries if another request took it meanwhile.
+        saved = save_with_fresh_code(
+            form, lambda: save_with_history(request, form, after_save=save_tiers_and_reevaluate)
+        )
+        message = _("Achievement created: %(name)s") % {"name": saved.name}
+        return saved_redirect(request, saved, message, edit_url_name="manage_achievement_edit", back_url=back_url)
     return render(request, "manage/achievement_form.html", _form_context(None, rule, form, tiers, back_url))
 
 
@@ -144,13 +138,12 @@ def achievement_delete(request: HttpRequest, pk: int) -> HttpResponseRedirect:
     achievement = get_object_or_404(Achievement, pk=pk)
     label = achievement.name
     back_url = safe_next_url(request, reverse("manage_achievements"))
+    # Not delete_or_explain: a refusal shows its own reason and opens the achievement's edit page.
     try:
-        with transaction.atomic():
-            log_action(request, achievement, DELETION, "Eliminado desde Gestión.")
-            delete_achievement(achievement)
+        delete_with_history(request, achievement, delete=lambda: delete_achievement(achievement))
     except DeletionRefusedError as refused:
         messages.error(request, _("“%(name)s” cannot be deleted. %(reason)s") % {"name": label, "reason": refused})
-        return redirect(f"{reverse('manage_achievement_edit', args=[pk])}?{urlencode({'next': back_url})}")
+        return redirect(edit_url("manage_achievement_edit", pk, back_url))
     messages.success(request, _("Achievement deleted: %(name)s") % {"name": label})
     return redirect(back_url)
 

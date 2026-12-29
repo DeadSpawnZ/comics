@@ -3,11 +3,7 @@ category is deleted only while it has no achievements."""
 
 from __future__ import annotations
 
-from urllib.parse import urlencode
-
 from django.contrib import messages
-from django.contrib.admin.models import ADDITION, CHANGE, DELETION
-from django.db import transaction
 from django.db.models import Count
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
@@ -21,12 +17,14 @@ from comics.achievements.medals import category_icon_url
 from comics.decorators import management_required
 from comics.forms import AchievementCategoryForm
 from comics.models import AchievementCategory
-from comics.views.utils import log_action, safe_next_url, save_with_fresh_code
+from comics.views.manage_crud import delete_with_history, edit_url, save_with_history, saved_redirect
+from comics.views.utils import safe_next_url, save_with_fresh_code
 
 
 @management_required
 def category_list(request: HttpRequest) -> HttpResponse:
-    # Explicit order: Meta.ordering is ignored by aggregated queries.
+    # Every category, with no search or pages, so not list_context. Explicit order: Meta.ordering is
+    # ignored by aggregated queries.
     categories = list(
         AchievementCategory.objects.annotate(achievement_count=Count("achievements")).order_by("display_order", "code")
     )
@@ -46,23 +44,24 @@ def category_form(request: HttpRequest, pk: int | None = None) -> HttpResponse:
     if request.method == "POST" and form.is_valid():
         created = category is None
 
-        def save() -> AchievementCategory:
-            with transaction.atomic():
-                saved = form.save()
-                action = ADDITION if created else CHANGE
-                log_action(request, saved, action, f"{'Creado' if created else 'Modificado'} desde Gestión.")
-                if not created and "is_enabled" in form.changed_data and saved.is_enabled:
-                    # Its achievements are awarded again: whoever already qualifies gets them now.
-                    schedule_for_everyone(*saved.achievements.values_list("code", flat=True))
-            return saved
+        def reaward(saved: AchievementCategory) -> None:
+            if not created and "is_enabled" in form.changed_data and saved.is_enabled:
+                # Its achievements are awarded again: whoever already qualifies gets them now.
+                schedule_for_everyone(*saved.achievements.values_list("code", flat=True))
 
+        def save() -> AchievementCategory:
+            return save_with_history(request, form, after_save=reaward)
+
+        # A new category's code comes from its name: save_with_fresh_code retries if it was taken meanwhile.
         saved = save_with_fresh_code(form, save) if created else save()
         message = _("Category created: %(name)s") if created else _("Category saved: %(name)s")
-        messages.success(request, message % {"name": saved.name})
-        if "save_continue" in request.POST:
-            edit_url = reverse("manage_achievement_category_edit", args=[saved.pk])
-            return redirect(f"{edit_url}?{urlencode({'next': back_url})}")
-        return redirect(back_url)
+        return saved_redirect(
+            request,
+            saved,
+            message % {"name": saved.name},
+            edit_url_name="manage_achievement_category_edit",
+            back_url=back_url,
+        )
     return render(
         request,
         "manage/achievement_category_form.html",
@@ -82,12 +81,11 @@ def category_delete(request: HttpRequest, pk: int) -> HttpResponseRedirect:
     category = get_object_or_404(AchievementCategory, pk=pk)
     label = category.name
     back_url = safe_next_url(request, reverse("manage_achievement_categories"))
+    # Not delete_or_explain: a refusal shows its own reason and opens the category's edit page.
     try:
-        with transaction.atomic():
-            log_action(request, category, DELETION, "Eliminado desde Gestión.")
-            delete_category(category)
+        delete_with_history(request, category, delete=lambda: delete_category(category))
     except DeletionRefusedError as refused:
         messages.error(request, _("“%(name)s” cannot be deleted. %(reason)s") % {"name": label, "reason": refused})
-        return redirect(f"{reverse('manage_achievement_category_edit', args=[pk])}?{urlencode({'next': back_url})}")
+        return redirect(edit_url("manage_achievement_category_edit", pk, back_url))
     messages.success(request, _("Category deleted: %(name)s") % {"name": label})
     return redirect(back_url)

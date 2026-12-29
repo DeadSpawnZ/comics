@@ -158,3 +158,21 @@ class ManageSideNavParticipantsTests(ManageSideNavTestCase):
                 nav = self.nav(url)
                 self.assertEqual(nav.count('aria-current="page"'), 1)
                 self.assertNotIn("has-active", nav)
+
+
+class SideNavScrollScriptTests(ManageSideNavTestCase):
+    """side_nav_scroll.js keeps the side menu's scroll between the pages its links open."""
+
+    def test_pages_with_a_side_menu_load_the_script(self) -> None:
+        for url in [reverse("manage_home"), reverse("manage_dealers"), reverse("comics_hunt")]:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertContains(response, "js/custom/side_nav_scroll.js")
+                # The markup the script reads: the scrolling column, the menu's top list (the bar of
+                # narrow screens) and the current link.
+                content = response.content.decode()
+                self.assertRegex(
+                    content,
+                    r'class="md-side-column"[^>]*>\s*<nav class="md-side-nav"[^>]*>\s*<div[^>]*>[^<]*</div>\s*<ul>',
+                )
+                self.assertRegex(content, r'class="md-side-nav__link is-active"\s+aria-current="page"')

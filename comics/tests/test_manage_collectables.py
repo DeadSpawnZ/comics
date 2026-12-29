@@ -4,22 +4,24 @@ entries, and the query-string helpers shared with the comics piece forms (views.
 
 import datetime
 from decimal import Decimal
+from unittest import mock
 from urllib.parse import urlencode
 
 from django.contrib.admin.models import ADDITION, CHANGE, DELETION, LogEntry
 from django.contrib.messages import get_messages
+from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.db import connection
+from django.db import IntegrityError, connection
 from django.http import HttpResponse
 from django.test import RequestFactory
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse, reverse_lazy
 from PIL import Image
 
-from comics.forms import CollectableEntryForm, CollectionEntryForm
+from comics.forms import ArticleManageForm, CollectableEntryForm, CollectionEntryForm
 from comics.models import Article, Collectable, Collection
 from comics.roles import ADMINISTRATORS
-from comics.views.manage_editions import PAGE_SIZE, RECENT_COUNT
+from comics.views.listing import PAGE_SIZE, RECENT_COUNT
 from comics.views.utils import carry_over_query, initial_from_query
 
 from .base import ComiTestCase
@@ -265,6 +267,16 @@ class ManageArticleFormTests(ManageCollectablesTestCase):
         response = self.client.post(self.new_url, self.data(next="https://evil.example/"))
         self.assertRedirects(response, reverse("manage_articles"), fetch_redirect_response=False)
 
+    def test_an_integrity_error_is_not_taken_for_a_duplicate_name(self) -> None:
+        # Article names may repeat, so a database refusal (e.g. its line deleted meanwhile) is raised
+        # instead of being reported as a duplicate name, and nothing is logged.
+        with (
+            mock.patch.object(ArticleManageForm, "save", side_effect=IntegrityError("fk")),
+            self.assertRaises(IntegrityError),
+        ):
+            self.client.post(self.new_url, self.data())
+        self.assertFalse(LogEntry.objects.exists())
+
 
 class ManageArticleDeleteTests(ManageCollectablesTestCase):
     def test_deletes_an_article_without_pieces(self) -> None:
@@ -288,6 +300,28 @@ class ManageArticleDeleteTests(ManageCollectablesTestCase):
         self.assertEqual(self.messages(response), ["“Spawn figure” cannot be deleted: 2 pieces of it are registered."])
         # The history entry is rolled back with the failed deletion.
         self.assertFalse(LogEntry.objects.filter(object_id=str(article.pk), action_flag=DELETION).exists())
+
+    def test_deleting_an_article_removes_its_image_only_once_committed(self) -> None:
+        article = make_article(name="Spawn pin", image=image_upload())
+        image = article.image.name
+        with self.captureOnCommitCallbacks(execute=False) as callbacks:
+            self.client.post(reverse("manage_article_delete", args=[article.pk]))
+        self.assertFalse(Article.objects.exists())
+        # Until the deletion is committed, the file is still there.
+        self.assertTrue(default_storage.exists(image))
+        for callback in callbacks:
+            callback()
+        self.assertFalse(default_storage.exists(image))
+
+    def test_an_article_with_pieces_keeps_its_image(self) -> None:
+        article = make_article(name="Spawn figure", image=image_upload())
+        make_collectable(collector=self.collector, article=article)
+        with self.captureOnCommitCallbacks(execute=True) as callbacks:
+            response = self.client.post(reverse("manage_article_delete", args=[article.pk]))
+        self.assertEqual(self.messages(response), ["“Spawn figure” cannot be deleted: 1 piece of it is registered."])
+        self.assertEqual(callbacks, [])
+        article.refresh_from_db()
+        self.assertTrue(default_storage.exists(article.image.name))
 
 
 # ---------- Pieces ----------
