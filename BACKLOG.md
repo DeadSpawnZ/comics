@@ -9,7 +9,7 @@ Cómo trabajar un punto: seguir `CLAUDE.md` (flujo backend con `backend-senior` 
 tests solo en MySQL, Ruff una vez por feature, migraciones ensayadas en `comic_refactor` antes de la
 base real). Quitar el punto de este archivo en el mismo commit que lo resuelve.
 
-Última actualización: 2026-12-24, al fusionar el PR #15 (`feat/manage-dealers`).
+Última actualización: 2026-12-29, con la búsqueda por texto de MyComicShop (`feat/mycomicshop-search`).
 
 ## Primera tarea de la próxima sesión
 
@@ -278,9 +278,10 @@ Implementado (ver `PRODUCT.md`) y en `develop` con el PR #5. Falta:
   (Batman Spawn) y `65211284` (Vampirella X Witchblade): modal, teclado, importar una RI, una
   exclusiva con tirada y una 2.ª impresión, re-importar otra portada, portada ya existente
   deshabilitada, errores (TID `1`, texto no numérico) y que Metron/Comic Vine sigan igual.
-- **Fragilidad:** solo funciona `POST https://www.mycomicshop.com/search?TID=<id>`; un `GET` (también
-  a `search?q=`) devuelve un reto JS de Imperva. Si el POST deja de funcionar: subir el HTML guardado
-  desde el navegador y pasarlo por el mismo parser, o valorar Playwright (~400 MB más en la imagen).
+- **Bloqueo (2026-12-29):** el `POST` a `search?TID=` y a `search?q=` devolvía el reto JS de Imperva (antes
+  solo lo hacía el `GET`); no se sabe si es temporal, y la búsqueda directa por texto nunca se ha visto
+  responder. Mientras dure, se sube la página guardada desde el navegador. Si es permanente: quitar la
+  petición directa o valorar Playwright (~400 MB más en la imagen).
   **Límite acordado con el usuario:** nada de plugins "stealth", falseo de huella ni proxies.
 - **Límites conocidos del parser** (`comics/catalog_sources/mycomicshop.py`):
   - Formato "(W) (A) (CA)": si tres o más variantes de un número tienen artistas de portada con el
@@ -321,8 +322,18 @@ Implementado (ver `PRODUCT.md`) y en `develop` con el PR #5. Falta:
   (pasar a un `NamedTuple`); la URL de la serie está duplicada en `Publishing` y
   `mycomicshop.series_url` (un test la vigila); en `test_publishing_mycomicshop_tid.py`, helpers
   con `Any` y un parche global de `QuerySet.exists`.
-- **Para más adelante:** búsqueda por nombre (`search?q=` por POST, sin probar), importar como
-  solicitudes de cambio. Importar varias variantes de golpe: ver "Lotes de importación desde
+- **Búsqueda y páginas guardadas, límites:** solo se lee la primera página de resultados; las consultas
+  crecen con el número de series distintas del resultado (no con las variantes); un lote es de una
+  sola serie; el publishing nuevo se propone con fecha 1 de enero del año de la serie, porque un
+  resultado parcial no dice cuándo salió el primer número. `mycomicshop.py` pasa de 800 líneas: separar
+  el lector del texto libre en su propio módulo.
+  Menores de revisión: volver a guardar la página sobre el mismo archivo con el diálogo abierto hace
+  fallar la importación hasta elegirlo otra vez (copiar el contenido al elegirlo, `onSavedPage` en
+  `catalog_lookup.js`); no hay límite de series por resultado (unas 5-9 consultas por serie) ni test que lo
+  mida; un POST sin archivo responde 400 o 405 según el caso (`_posts_no_page`); un título solo numérico
+  ("1602") se lee como TID (pegar la URL `search?q=1602` sí funciona); el diálogo no avisa de que solo lee
+  la primera página de resultados.
+- **Para más adelante:** importar como solicitudes de cambio. Importar varias variantes de golpe: ver "Lotes de importación desde
   MyComicShop".
 
 ### Lotes de importación desde MyComicShop (diseño aprobado el 2026-10-31, implementado: ver arriba)

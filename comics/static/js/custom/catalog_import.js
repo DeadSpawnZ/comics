@@ -1,8 +1,9 @@
 // Import box of the Gestión edition form: loads an issue from Metron, Comic Vine or MyComicShop
 // (through comics.views.manage_editions.catalog_lookup) and fills the form with it. MyComicShop is
-// loaded by series (its TID, or a pasted URL holding it): its variants are shown in the series
-// dialog (catalog_series_dialog.js, window.ComiSeriesDialog), the user picks one and that variant is
-// looked up and filled in like a Metron or Comic Vine issue. Linking a variant to the edition open
+// loaded by series ID (TID), by a search or from a results page the user saved (catalog_lookup.js):
+// the variants are shown in the series dialog (catalog_series_dialog.js, window.ComiSeriesDialog),
+// the user picks one and that variant is looked up, with the same search or page, and filled in like
+// a Metron or Comic Vine issue. Linking a variant to the edition open
 // here (from the dialog) also fills its MyComicShop ID field. The import itself saves nothing: the
 // user reviews the values and saves the form. The imported cover is only a URL (a hidden
 // field); the server downloads it when the form is saved. When the publishing is not in Comi, the
@@ -31,6 +32,10 @@
   const sourceLink = document.getElementById("catalog-source-link");
   const sourceLinkText = document.getElementById("catalog-source-link-text");
   const idLabel = document.querySelector('label[for="catalog-id"]');
+  const seriesHelp = document.getElementById("catalog-series-help");
+  const savedPageBox = document.getElementById("catalog-page-box");
+  const savedPageInput = document.getElementById("catalog-page");
+  const catalogLookup = window.ComiCatalogLookup; // catalog_lookup.js
   const seriesDialog = window.ComiSeriesDialog; // catalog_series_dialog.js
 
   const coverUrlInput = document.getElementById("id_catalog_cover_url");
@@ -433,29 +438,28 @@
 
   // ---------- Loading ----------
 
-  // {proposal} or {error} (a message for the user) for the catalogue lookup with `params`.
-  async function fetchProposal(params) {
+  // {proposal} or {error} (a message for the user, with `blocked` and `url` when MyComicShop blocked
+  // Comi) for the catalogue lookup with `params` and, for a MyComicShop variant, the search or saved
+  // page it was found in.
+  async function fetchProposal(params, lookup = {}) {
     const failed = { error: gettext("The catalogue could not be read. Try again.") };
     try {
-      const url = new URL(data.catalogUrl, window.location.origin);
-      for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value);
-      const response = await fetch(url, { headers: { Accept: "application/json" }, credentials: "same-origin" });
-      const body = await response.json().catch(() => null);
-      if (!response.ok || !body || !body.proposal) return body && body.error ? { error: body.error } : failed;
+      const { ok, body } = await catalogLookup.read(data.catalogUrl, params, lookup, csrfToken);
+      if (!ok || !body || !body.proposal) return body && body.error ? body : failed;
       return { proposal: body.proposal };
     } catch (error) {
       return failed;
     }
   }
 
-  // Whether the chosen source is loaded by series (MyComicShop): the id is then the series'.
+  // Whether the chosen source is loaded by series (MyComicShop): the input is then a lookup.
   function bySeries() {
     const option = sourceSelect.selectedOptions[0];
     return Boolean(option && option.hasAttribute("data-requires-series"));
   }
 
-  // The id input asks for an issue id or, for a source loaded by series, the series id (a pasted
-  // URL is accepted too, so it may be longer and not only digits).
+  // The id input asks for an issue id or, for a source loaded by series, a series id, a pasted URL or
+  // a search (so it may be longer and not only digits), with its help and "Use a saved page".
   function syncIdInput() {
     const series = bySeries();
     const label = series ? idInput.dataset.seriesLabel : idInput.dataset.issueLabel;
@@ -463,18 +467,22 @@
     idInput.placeholder = label;
     idInput.inputMode = series ? "text" : "numeric";
     idInput.maxLength = series ? 500 : 20;
+    if (series) idInput.setAttribute("aria-describedby", seriesHelp.id);
+    else idInput.removeAttribute("aria-describedby");
+    seriesHelp.hidden = !series;
+    savedPageBox.hidden = !series;
   }
 
   // What the series dialog does on this page: "Import" fills the form with the chosen variant, and a
   // variant linked to the edition open here fills its MyComicShop ID field too, or saving the form
-  // would write the old (empty) value back and drop the link.
-  function seriesOptions() {
+  // would write the old (empty) value back and drop the link. `returnFocus` is what opened it.
+  function seriesOptions(returnFocus) {
     const source = sourceSelect.value;
     return {
       fill: {
-        load: async (ivid, tid) => {
-          const answer = await fetchProposal({ source, id: ivid, series: tid });
-          return answer.error ? { error: answer.error } : { value: answer.proposal };
+        load: async (ivid, tid, lookup) => {
+          const answer = await fetchProposal({ source, id: ivid, series: tid }, lookup);
+          return answer.error ? answer : { value: answer.proposal };
         },
         apply: async (loaded) => {
           try {
@@ -487,7 +495,7 @@
       onLinked: (ivid, existing) => {
         if (data.editionId && existing.id === data.editionId) setField("id_mycomicshop_id", ivid);
       },
-      returnFocus: loadButton,
+      returnFocus,
     };
   }
 
@@ -497,14 +505,14 @@
     if (loadButton.disabled) return;
     const id = idInput.value.trim();
     if (bySeries()) {
-      const tid = seriesDialog ? seriesDialog.seriesIdFrom(id) : "";
-      if (!tid) {
-        showStatus(gettext("Enter the series ID (TID) or paste its MyComicShop URL."), true);
+      const lookup = catalogLookup.parse(id);
+      if (lookup.error) {
+        showStatus(lookup.error, true);
         idInput.focus();
         return;
       }
       showStatus("");
-      seriesDialog.open(tid, seriesOptions());
+      seriesDialog.open(lookup, seriesOptions(loadButton));
       return;
     }
     if (!id) {
@@ -528,6 +536,11 @@
   sourceSelect.addEventListener("change", syncIdInput);
   syncIdInput();
   loadButton.addEventListener("click", load);
+  catalogLookup.onSavedPage(savedPageInput, (lookup) => {
+    if (loadButton.disabled) return; // as in load()
+    showStatus("");
+    seriesDialog.open(lookup, seriesOptions(savedPageInput));
+  });
   idInput.addEventListener("keydown", (event) => {
     if (event.key !== "Enter") return;
     event.preventDefault(); // do not submit the edition form

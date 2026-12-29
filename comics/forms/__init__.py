@@ -38,9 +38,7 @@ from .base import (
 from .catalog import (
     BATCH_DEFAULT_FIELDS,
     BATCH_ROW_FIELDS,
-    CATALOG_ID_PATTERN,
     COVER_EXTENSIONS,
-    MAX_CATALOG_ID,
     NEWEST_PUBLISHINGS,
     RECENT_PUBLISHINGS,
     ArtistCreateForm,
@@ -55,8 +53,6 @@ from .catalog import (
     BatchRowLinkForm,
     BatchSelectionForm,
     CatalogCoverField,
-    CatalogLookupForm,
-    CatalogSeriesForm,
     EditionForm,
     EditionManageForm,
     EditorialAliasForm,
@@ -65,7 +61,6 @@ from .catalog import (
     EditorialDialogForm,
     EditorialForm,
     IssueSectionForm,
-    MyComicShopLinkForm,
     NameListField,
     PublishingDialogForm,
     PublishingManageForm,
@@ -78,6 +73,13 @@ from .catalog import (
     publishing_label,
     publishings_for_select,
     recent_publishings,
+)
+from .catalog_lookup import (
+    CATALOG_ID_PATTERN,
+    MAX_CATALOG_ID,
+    CatalogLookupForm,
+    CatalogSeriesForm,
+    MyComicShopLinkForm,
 )
 from .change_requests import EditionProposalForm, IssueProposalForm, ProposalForm, ReviewNoteForm
 from .collectables import (

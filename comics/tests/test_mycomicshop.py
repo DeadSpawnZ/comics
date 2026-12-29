@@ -625,7 +625,10 @@ class FetchSeriesTests(CatalogTestCase):
         self.assertTrue(mycomicshop.is_configured())
 
     def test_challenge_and_missing_series(self) -> None:
-        blocked = "MyComicShop is refusing automated requests right now. Try again later."
+        blocked = (
+            "MyComicShop is refusing automated requests right now. "
+            "Open the page in your browser, save it as HTML and upload it here."
+        )
         cases = [
             (FakeResponse(CHALLENGE), Unavailable, blocked),
             (FakeResponse(NO_RESULTS), NotFound, "MyComicShop has no series with the id 5."),

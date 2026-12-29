@@ -1,27 +1,31 @@
-// MyComicShop series dialog (includes/catalog_series_dialog.html): the variants of a series
-// (catalog_mycomicshop_series), one card per variant grouped by issue number. Opened by the import
-// box of the edition form (catalog_import.js) and by Gestión → Imports (import_batch_list.html)
-// through window.ComiSeriesDialog:
+// MyComicShop series dialog (includes/catalog_series_dialog.html): the variants of a series, or of
+// each series found by a search or listed in a saved page (catalog_mycomicshop_series), one card per
+// variant grouped by issue number. Opened by the import box of the edition form (catalog_import.js)
+// and by Gestión → Imports (import_batch_list.html) through window.ComiSeriesDialog:
 //
-//   ComiSeriesDialog.open(tid, {
-//     fill: { load(ivid, tid), apply(value) },  // optional: "Import" fills a form with one variant
-//     onLinked(ivid, existing),                 // optional: a variant was linked to an edition
-//     returnFocus,                              // optional: the element focused once it closes
+//   ComiSeriesDialog.open(lookup, {                     // {tid}, {q} or {page}: catalog_lookup.js
+//     fill: { load(ivid, tid, lookup), apply(value) },  // optional: "Import" fills a form
+//     onLinked(ivid, existing),                         // optional: a variant was linked
+//     returnFocus,                                      // optional: focused once it closes
 //   });
-//   ComiSeriesDialog.seriesIdFrom(text);        // the TID typed or held by a pasted URL, else ""
 //
 // With `fill`, each card is a radio: "Import" (or a double click, or Enter) calls fill.load with the
-// chosen variant's IVID, which resolves to {error: message} (shown in the dialog) or {value}; the
-// dialog then closes and fill.apply(value) runs. Without it, "Import" is hidden and a card only
-// checks its variant. Every variant not in Comi yet has a checkbox, unchecked at first (a probable
-// match too: the user may know the match is false); "Import selected" makes an import batch of the
-// checked ones (manage_import_batch_new, at most `maxBatchRows`) and opens its page. A variant that
-// is probably an edition Comi already has (same number and letter, no MyComicShop ID yet) can be
-// linked to it from its card (catalog_mycomicshop_link), which saves that ID on it. Every text from
-// the catalogue goes into the page with textContent, never as HTML.
+// chosen variant's IVID, its series' TID (null when the page does not say it) and the lookup, sent
+// again so the server reads the same results and not the whole series. It resolves to the answer's
+// {error, blocked, url} (shown in the dialog) or {value}; the dialog then closes and
+// fill.apply(value) runs. Without it, "Import" is hidden and a card only checks its variant. Every
+// variant not in Comi yet has a checkbox, unchecked at first (a probable match too: the user may
+// know the match is false); "Import selected" makes an import batch of the checked ones
+// (manage_import_batch_new, at most `maxBatchRows`, all of one series) and opens its page. A variant
+// that is probably an edition Comi already has (same number and letter, no MyComicShop ID yet) can
+// be linked to it from its card (confirmed in catalog_link_dialog.js, saved by
+// catalog_mycomicshop_link), which saves that ID on it. When MyComicShop blocks Comi, the dialog
+// links to the page and takes the copy the user saves of it. Every text from the catalogue goes into
+// the page with textContent, never as HTML.
 (function () {
   "use strict";
 
+  const catalogLookup = window.ComiCatalogLookup; // catalog_lookup.js
   const seriesDialog = document.getElementById("catalog-series-dialog");
   if (!seriesDialog) return; // the page does not include the dialog
 
@@ -32,62 +36,96 @@
   const seriesLinkText = document.getElementById("catalog-series-link-text");
   const seriesPublishing = document.getElementById("catalog-series-publishing");
   const seriesStatus = document.getElementById("catalog-series-status");
+  const blockedHelp = document.getElementById("catalog-series-blocked");
+  const blockedLink = document.getElementById("catalog-series-blocked-link");
+  const blockedLinkText = document.getElementById("catalog-series-blocked-link-text");
+  const blockedPage = document.getElementById("catalog-series-blocked-page");
   const seriesIssues = document.getElementById("catalog-series-issues");
   const seriesImport = document.getElementById("catalog-series-import");
   const seriesBatch = document.getElementById("catalog-series-batch");
   const seriesBatchText = document.getElementById("catalog-series-batch-text");
   const seriesBatchHint = document.getElementById("catalog-series-batch-hint");
   const seriesDefaultTitle = seriesTitle.textContent;
-  const linkDialog = document.getElementById("catalog-link-dialog");
-  const linkConfirm = document.getElementById("catalog-link-confirm");
   const csrfToken = seriesDialog.querySelector("[name=csrfmiddlewaretoken]").value;
 
-  let series = null; // {name, tid} of the series shown in the dialog
+  let shownLookup = null; // the lookup whose variants are shown, sent again with every import
   let options = {}; // those of the open() that shows it
   // Bumped by every request the dialog makes and when it closes: an answer that arrives for an older
   // request (or once the dialog is closed) is dropped.
   let seriesRequest = 0;
-  // The variants of the series shown, by IVID: a card is rebuilt from them after a link.
+  // The variants shown, by IVID, each as {variant, series}: a card is rebuilt from it after a link,
+  // and importing, linking or batching a variant uses the TID of its own series.
   const shownVariants = new Map();
   const picked = new Set(); // the IVIDs checked for an import batch
   let batchBusy = false; // the batch is being created
 
-  // MyComicShop's series id: the digits typed, or the TID of a pasted URL ("…/search?TID=57389539").
-  function seriesIdFrom(value) {
-    if (/^\d{1,10}$/.test(value)) return value;
-    const match = value.match(/[?&]TID=(\d{1,10})(?!\d)/i);
-    return match ? match[1] : "";
-  }
+  const isShown = () => seriesDialog.classList.contains("show");
+  const tidOf = (ivid) => shownVariants.get(Number(ivid)).series.tid;
 
   function showSeriesStatus(text, isError = false) {
     seriesStatus.textContent = text;
     seriesStatus.classList.toggle("catalog-import__status--error", isError);
+    blockedHelp.hidden = true;
   }
+
+  // "Open in MyComicShop", hidden when `url` is not a page of the site.
+  function setSiteLink(link, linkText, url) {
+    const href = catalogLookup.siteUrl(url);
+    link.hidden = !href;
+    if (href) link.href = href;
+    else link.removeAttribute("href");
+    linkText.textContent = interpolate(gettext("Open in %(source)s"), { source: config.sourceName }, true);
+  }
+
+  // The error of an answer (`fallback` when it has none) and, when MyComicShop blocked Comi, what to
+  // do: open the page in the browser, save it and give it to the dialog.
+  function showFailure(answer, fallback) {
+    showSeriesStatus((answer && answer.error) || fallback, true);
+    if (!answer || !answer.blocked) return;
+    setSiteLink(blockedLink, blockedLinkText, answer.url);
+    blockedHelp.hidden = false;
+    if (isShown()) focusBlockedHelp();
+  }
+
+  const focusBlockedHelp = () => (blockedLink.hidden ? blockedPage : blockedLink).focus();
 
   const seriesRadios = () => [...seriesIssues.querySelectorAll("input[type=radio]")];
   const chosenRadio = () => seriesRadios().find((radio) => radio.checked) || null;
 
-  // The chosen variant, else the first one that can be chosen or checked, else Cancel.
+  // The chosen variant, else the first one that can be chosen or checked, else what to do when the
+  // site blocked Comi, else Cancel.
   function focusInDialog() {
     const target =
       chosenRadio() ||
       seriesRadios().find((radio) => !radio.disabled) ||
-      seriesIssues.querySelector("input[data-pick]") ||
-      seriesDialog.querySelector("[data-bs-dismiss=modal]");
-    target.focus();
+      seriesIssues.querySelector("input[data-pick]");
+    if (target) target.focus();
+    else if (!blockedHelp.hidden) focusBlockedHelp();
+    else seriesDialog.querySelector("[data-bs-dismiss=modal]").focus();
   }
 
-  // "Import selected (N)": disabled with nothing checked, more than a batch takes (with a hint
-  // saying so) or while the batch is being created.
+  // Why the checked variants cannot be a batch, "" when they can: it takes one series, with its TID.
+  function batchProblem() {
+    const tids = new Set([...picked].map(tidOf));
+    if (tids.size > 1) return gettext("A batch takes variants of a single series.");
+    if (picked.size && ![...tids][0]) {
+      return gettext("The page does not give the ID of this series, so its variants cannot be a batch.");
+    }
+    if (picked.size > config.maxBatchRows) {
+      return interpolate(gettext("A batch can have at most %(count)s variants."), { count: config.maxBatchRows }, true);
+    }
+    return "";
+  }
+
+  // "Import selected (N)": disabled with nothing checked, a selection that cannot be a batch (with a
+  // hint saying why) or while the batch is being created.
   function updateBatch() {
     const count = picked.size;
-    const tooMany = count > config.maxBatchRows;
+    const problem = batchProblem();
     seriesBatchText.textContent = interpolate(gettext("Import selected (%(count)s)"), { count }, true);
-    seriesBatchHint.textContent = tooMany
-      ? interpolate(gettext("A batch can have at most %(count)s variants."), { count: config.maxBatchRows }, true)
-      : "";
-    seriesBatchHint.hidden = !tooMany;
-    seriesBatch.disabled = !series || count === 0 || tooMany || batchBusy;
+    seriesBatchHint.textContent = problem;
+    seriesBatchHint.hidden = !problem;
+    seriesBatch.disabled = count === 0 || Boolean(problem) || batchBusy;
   }
 
   function chip(text, extraClass = "") {
@@ -136,100 +174,24 @@
     return block;
   }
 
-  // ---------- Link confirmation (a dialog on top of the series dialog) ----------
-
-  // Bootstrap gives every modal the same z-index (dialog 1055, backdrop 1050): the confirmation goes
-  // one level higher, with its backdrop just below it (as publishing_dialogs.js stacks its dialogs).
-  const MODAL_Z = 1055;
-  const LEVEL_STEP = 20;
-  let linkAnswer = null; // resolves the open confirmation once it is hidden
-  let linkConfirmed = false; // "Link" was pressed (Cancel, Escape: false)
-
-  function showLinkImage(id, url) {
-    const image = document.getElementById(id);
-    image.hidden = !url;
-    if (url) image.src = url;
-    else image.removeAttribute("src");
-  }
-
-  // Ask whether the variant is the edition, showing both covers. Resolves to true or false.
-  function confirmLink(variant, edition) {
-    if (!linkDialog) return Promise.resolve(false);
-    showLinkImage("catalog-link-source-image", variant.thumb_url);
-    showLinkImage("catalog-link-target-image", edition.thumb_url);
-    document.getElementById("catalog-link-source").textContent = `#${variant.label}`;
-    document.getElementById("catalog-link-target").textContent = edition.label;
-    document.getElementById("catalog-link-text").textContent = interpolate(
-      gettext("Mark the MyComicShop cover #%(label)s as %(edition)s? Its MyComicShop ID is saved on that edition."),
-      { label: variant.label, edition: edition.label },
-      true
-    );
-    return new Promise((resolve) => {
-      linkAnswer = resolve;
-      linkConfirmed = false;
-      linkDialog.style.zIndex = String(MODAL_Z + LEVEL_STEP);
-      bootstrap.Modal.getOrCreateInstance(linkDialog).show();
-      // Bootstrap appends the new backdrop synchronously in show().
-      const backdrops = document.querySelectorAll(".modal-backdrop");
-      if (backdrops.length > 1) backdrops[backdrops.length - 1].style.zIndex = String(MODAL_Z - 5 + LEVEL_STEP);
-    });
-  }
-
-  if (linkDialog) {
-    linkConfirm.addEventListener("click", () => {
-      linkConfirmed = true;
-      bootstrap.Modal.getOrCreateInstance(linkDialog).hide();
-    });
-    linkDialog.addEventListener("shown.bs.modal", () => linkConfirm.focus());
-    // The answer is given once the dialog is gone and the series dialog has its focus trap back, so
-    // whatever the caller focuses next is not taken away by the trap.
-    linkDialog.addEventListener("hidden.bs.modal", () => {
-      linkDialog.style.zIndex = "";
-      if (seriesDialog.classList.contains("show")) {
-        // Closing a modal makes Bootstrap unlock the page and drop its focus trap, but the series
-        // dialog is still open: take both back (the trap is Bootstrap's own, re-armed).
-        document.body.classList.add("modal-open");
-        const instance = bootstrap.Modal.getInstance(seriesDialog);
-        const trap = instance && instance._focustrap;
-        if (trap && typeof trap.activate === "function") {
-          trap.deactivate();
-          trap.activate();
-        }
-      }
-      const resolve = linkAnswer;
-      linkAnswer = null;
-      if (resolve) resolve(linkConfirmed);
-    });
-  }
-
   // Store the variant's IVID on the probable edition (after the user confirms) and show the card as
   // already in Comi. Errors go to the dialog's status line.
   async function linkVariant(variant, edition, button) {
     if (button.disabled) return;
-    const confirmed = await confirmLink(variant, edition);
+    const confirmed = await window.ComiLinkDialog.confirm(variant, edition);
     if (!confirmed || !document.contains(button)) {
       if (document.contains(button)) button.focus();
       return;
     }
     const request = seriesRequest; // not bumped: an import or a reload in progress keeps going
-    const body = new FormData();
-    body.append("csrfmiddlewaretoken", csrfToken);
-    body.append("edition", String(edition.id));
-    body.append("ivid", String(variant.ivid));
-    // The series' TID: stored on the edition's publishing when it has none yet.
-    if (series && series.tid) body.append("tid", String(series.tid));
+    // The series' TID is stored on the edition's publishing when it has none yet.
+    const fields = { edition: edition.id, ivid: variant.ivid, tid: tidOf(variant.ivid) };
     button.disabled = true;
     try {
-      const response = await fetch(config.linkUrl, {
-        method: "POST",
-        body,
-        headers: { Accept: "application/json" },
-        credentials: "same-origin",
-      });
-      const answer = await response.json().catch(() => null);
+      const { ok, body: answer } = await catalogLookup.post(config.linkUrl, fields, csrfToken);
       if (request !== seriesRequest) return; // the dialog was closed or shows another series
-      if (!response.ok || !answer || !answer.existing) {
-        showSeriesStatus((answer && answer.error) || gettext("The cover could not be linked. Try again."), true);
+      if (!ok || !answer || !answer.existing) {
+        showFailure(answer, gettext("The cover could not be linked. Try again."));
         return;
       }
       showLinked(variant, answer.existing);
@@ -249,7 +211,7 @@
   // and the edition is no longer a probable match of any other variant (it has an IVID now).
   function showLinked(variant, existing) {
     picked.delete(variant.ivid);
-    shownVariants.forEach((other) => {
+    shownVariants.forEach(({ variant: other, series }) => {
       const linked = other.ivid === variant.ivid;
       const probable = linked ? [] : (other.probable || []).filter((item) => item.id !== existing.id);
       if (!linked && probable.length === (other.probable || []).length) return;
@@ -258,7 +220,7 @@
       if (!card) return;
       const oldRadio = card.querySelector("input[type=radio]");
       const wasChosen = Boolean(oldRadio && oldRadio.checked);
-      const replacement = variantCard(updated);
+      const replacement = variantCard(updated, series);
       card.replaceWith(replacement);
       const radio = replacement.querySelector("input[type=radio]");
       if (radio) radio.checked = wasChosen && !radio.disabled;
@@ -293,9 +255,9 @@
   // A variant's card. Its label holds the cover and the details: with `fill`, it is a radio
   // (disabled when Comi already has the variant); without it, it checks the variant's checkbox.
   // The variants already in Comi link to their edition and have no checkbox; the others show their
-  // probable editions with their "Link".
-  function variantCard(variant) {
-    shownVariants.set(variant.ivid, variant);
+  // probable editions with their "Link". `series` is the one the variant is listed in.
+  function variantCard(variant, series) {
+    shownVariants.set(variant.ivid, { variant, series });
     const fills = Boolean(options.fill);
     const probable = variant.existing ? [] : variant.probable || [];
     const card = document.createElement("div");
@@ -398,56 +360,103 @@
     return card;
   }
 
-  function renderSeries(body) {
-    const info = body.series;
+  const seriesName = (info) => {
     const details = [info.year, info.publisher].filter(Boolean).join(", ");
-    seriesTitle.textContent = details ? `${info.title} (${details})` : info.title;
-    seriesLink.hidden = !(info.url && info.url.startsWith("https://"));
-    if (!seriesLink.hidden) {
-      seriesLink.href = info.url;
-      seriesLinkText.textContent = interpolate(gettext("Open in %(source)s"), { source: series.name }, true);
-    }
-    seriesPublishing.textContent = info.publishing
+    return details ? `${info.title} (${details})` : info.title;
+  };
+
+  const publishingNote = (info) =>
+    info.publishing
       ? interpolate(gettext("Publishing in Comi: %(name)s"), { name: info.publishing.label }, true)
       : gettext("No publishing in Comi matches this series, so the covers it already has without a MyComicShop ID are not detected.");
-    seriesPublishing.hidden = false;
-    shownVariants.clear();
-    const groups = body.issues.map((issue) => {
-      const group = document.createElement("fieldset");
-      group.className = "catalog-series__issue";
+
+  // One fieldset per issue number, with a card per variant.
+  function issueFields({ series, issues }) {
+    return issues.map((issue) => {
+      const field = document.createElement("fieldset");
+      field.className = "catalog-series__issue";
       const legend = document.createElement("legend");
       legend.className = "md-title-small";
       legend.textContent = `#${issue.number}`;
       const grid = document.createElement("div");
       grid.className = "catalog-series__grid";
-      grid.append(...issue.variants.map(variantCard));
-      group.append(legend, grid);
-      return group;
+      grid.append(...issue.variants.map((variant) => variantCard(variant, series)));
+      field.append(legend, grid);
+      return field;
     });
-    seriesIssues.replaceChildren(...groups);
-    const variants = body.issues.flatMap((issue) => issue.variants);
-    const count = variants.length;
-    const available = variants.filter((variant) => !variant.existing).length;
-    if (!count) showSeriesStatus(gettext("The catalogue lists no covers for this series."), true);
-    else if (!available) showSeriesStatus(gettext("Every cover of this series is already in Comi."));
-    else if (options.fill) {
-      showSeriesStatus(
-        interpolate(ngettext("%(count)s cover. Choose the one to import.", "%(count)s covers. Choose the one to import.", count), { count }, true)
-      );
-    } else {
-      showSeriesStatus(
-        interpolate(ngettext("%(count)s cover. Select the ones to import.", "%(count)s covers. Select the ones to import.", count), { count }, true)
-      );
-    }
-    updateBatch();
-    if (seriesDialog.classList.contains("show")) focusInDialog();
   }
 
-  // Show the variants of the series `tid` (see the header for `opts`).
-  async function open(tid, opts = {}) {
+  // One series of a search or a saved page: its own heading (what the dialog's header says of the
+  // series when it is loaded by TID) and its issues.
+  function seriesSection(group, index) {
+    const section = document.createElement("section");
+    section.className = "catalog-series__group";
+    const heading = document.createElement("h3");
+    heading.className = "md-title-medium mb-0";
+    heading.id = `catalog-series-group-${index}`;
+    heading.textContent = seriesName(group.series);
+    section.setAttribute("aria-labelledby", heading.id);
+    const link = document.createElement("a");
+    link.className = "md-btn md-btn--text catalog-series__link";
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    const icon = document.createElement("span");
+    icon.className = "material-symbols-outlined";
+    icon.setAttribute("aria-hidden", "true");
+    icon.textContent = "open_in_new";
+    const linkText = document.createElement("span");
+    link.append(icon, linkText);
+    setSiteLink(link, linkText, group.series.url);
+    const publishing = document.createElement("p");
+    publishing.className = "catalog-series__publishing mb-2";
+    publishing.textContent = publishingNote(group.series);
+    section.append(heading, link, publishing, ...issueFields(group));
+    return section;
+  }
+
+  // The answer for a TID ({series, issues}): the series is the dialog's title.
+  function renderSeries(body) {
+    seriesTitle.textContent = seriesName(body.series);
+    setSiteLink(seriesLink, seriesLinkText, body.series.url);
+    seriesPublishing.textContent = publishingNote(body.series);
+    seriesPublishing.hidden = false;
+    seriesIssues.replaceChildren(...issueFields(body));
+  }
+
+  // The answer for a search or a saved page ({query, url, groups}): a section per series.
+  function renderGroups(body) {
+    seriesTitle.textContent = body.query
+      ? interpolate(gettext("Results for “%(query)s”"), { query: body.query }, true)
+      : gettext("Covers in the saved page");
+    setSiteLink(seriesLink, seriesLinkText, body.url);
+    seriesIssues.replaceChildren(...body.groups.map(seriesSection));
+  }
+
+  // What the dialog says once the variants are shown.
+  function showCount(isSeries) {
+    const count = shownVariants.size;
+    if (!count) {
+      const none = isSeries ? gettext("The catalogue lists no covers for this series.") : gettext("No covers found.");
+      showSeriesStatus(none, true);
+    } else if ([...shownVariants.values()].every(({ variant }) => variant.existing)) {
+      showSeriesStatus(
+        isSeries ? gettext("Every cover of this series is already in Comi.") : gettext("Every cover found is already in Comi.")
+      );
+    } else {
+      const text = options.fill
+        ? ngettext("%(count)s cover. Choose the one to import.", "%(count)s covers. Choose the one to import.", count)
+        : ngettext("%(count)s cover. Select the ones to import.", "%(count)s covers. Select the ones to import.", count);
+      showSeriesStatus(interpolate(text, { count }, true));
+    }
+  }
+
+  // Show the variants found by `lookup` (see the header for it and for `opts`).
+  async function open(lookup, opts = {}) {
     const request = ++seriesRequest;
+    const reloaded = isShown(); // from the dialog itself, with a saved page
     options = opts;
-    series = { name: config.sourceName, tid };
+    shownLookup = lookup;
+    shownVariants.clear();
     picked.clear();
     // batchBusy is not reset here: a batch still being created from a previous opening keeps the
     // button disabled until createBatch ends, so the same selection cannot be posted twice.
@@ -459,20 +468,24 @@
     seriesImport.disabled = true;
     updateBatch();
     showSeriesStatus(gettext("Loading…"));
-    bootstrap.Modal.getOrCreateInstance(seriesDialog).show();
+    // The control that had the focus is hidden now: keep the focus in the dialog.
+    if (reloaded) focusInDialog();
+    else bootstrap.Modal.getOrCreateInstance(seriesDialog).show();
+    const failed = gettext("The catalogue could not be read. Try again.");
     try {
-      const url = new URL(config.seriesUrl, window.location.origin);
-      url.searchParams.set("id", tid);
-      const response = await fetch(url, { headers: { Accept: "application/json" }, credentials: "same-origin" });
-      const body = await response.json().catch(() => null);
+      const { ok, body } = await catalogLookup.read(config.seriesUrl, { id: lookup.tid }, lookup, csrfToken);
       if (request !== seriesRequest) return;
-      if (!response.ok || !body || !body.series) {
-        showSeriesStatus((body && body.error) || gettext("The catalogue could not be read. Try again."), true);
+      if (!ok || !body || !(body.series || body.groups)) {
+        showFailure(body, failed);
         return;
       }
-      renderSeries(body);
+      if (body.groups) renderGroups(body);
+      else renderSeries(body);
+      showCount(!body.groups);
+      updateBatch();
+      if (isShown()) focusInDialog();
     } catch (error) {
-      if (request === seriesRequest) showSeriesStatus(gettext("The catalogue could not be read. Try again."), true);
+      if (request === seriesRequest) showSeriesStatus(failed, true);
     }
   }
 
@@ -480,18 +493,18 @@
   async function importChosen() {
     const fill = options.fill;
     const radio = chosenRadio();
-    if (!fill || !radio || radio.disabled || !series || seriesImport.dataset.busy) return;
+    if (!fill || !radio || radio.disabled || seriesImport.dataset.busy) return;
     const request = ++seriesRequest;
     seriesImport.dataset.busy = "true";
     seriesImport.disabled = true;
     showSeriesStatus(gettext("Loading…"));
-    const answer = await fill.load(radio.value, series.tid);
+    const answer = await fill.load(radio.value, tidOf(radio.value), shownLookup);
     delete seriesImport.dataset.busy;
     seriesImport.disabled = !chosenRadio();
     if (request !== seriesRequest) return; // the dialog was closed meanwhile
     if (answer.error) {
-      showSeriesStatus(answer.error, true);
       seriesImport.disabled = false;
+      showFailure(answer, answer.error);
       return;
     }
     bootstrap.Modal.getOrCreateInstance(seriesDialog).hide();
@@ -504,31 +517,23 @@
   async function createBatch() {
     if (seriesBatch.disabled) return;
     const request = seriesRequest; // not bumped: a link in progress keeps going
-    const body = new FormData();
-    body.append("csrfmiddlewaretoken", csrfToken);
-    body.append("tid", String(series.tid));
-    picked.forEach((ivid) => body.append("ivids", String(ivid)));
+    const ivids = [...picked];
+    const fields = { tid: tidOf(ivids[0]), ivids, q: shownLookup.q, page: shownLookup.page };
     batchBusy = true;
     updateBatch();
     showSeriesStatus(gettext("Creating the import batch…"));
     try {
-      const response = await fetch(config.batchUrl, {
-        method: "POST",
-        body,
-        headers: { Accept: "application/json" },
-        credentials: "same-origin",
-      });
-      const answer = await response.json().catch(() => null);
+      const { ok, body: answer } = await catalogLookup.post(config.batchUrl, fields, csrfToken);
       // Only a page of this site is opened ("//host/..." also starts with "/", so compare origins).
       const target = answer && typeof answer.url === "string" ? new URL(answer.url, window.location.origin) : null;
-      if (response.ok && target && target.origin === window.location.origin) {
+      if (ok && target && target.origin === window.location.origin) {
         // The batch exists now: open it even if the dialog was closed meanwhile (the button stays
         // disabled while the page leaves).
         window.location.assign(target.href);
         return;
       }
       if (request === seriesRequest) {
-        showSeriesStatus((answer && answer.error) || gettext("The import batch could not be created. Try again."), true);
+        showFailure(answer, gettext("The import batch could not be created. Try again."));
       }
     } catch (error) {
       if (request === seriesRequest) {
@@ -560,11 +565,12 @@
   });
   seriesImport.addEventListener("click", importChosen);
   seriesBatch.addEventListener("click", createBatch);
+  catalogLookup.onSavedPage(blockedPage, (lookup) => open(lookup, options));
   seriesDialog.addEventListener("shown.bs.modal", focusInDialog);
   seriesDialog.addEventListener("hidden.bs.modal", () => {
     seriesRequest += 1;
     if (options.returnFocus) options.returnFocus.focus();
   });
 
-  window.ComiSeriesDialog = { open, seriesIdFrom };
+  window.ComiSeriesDialog = { open };
 })();

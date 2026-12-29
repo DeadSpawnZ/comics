@@ -6,6 +6,8 @@ the query string and the Metron credentials in a header, so neither may reach a 
 
 from __future__ import annotations
 
+from typing import Any
+
 from django.utils.translation import gettext as _
 
 
@@ -15,6 +17,10 @@ class CatalogError(Exception):
     def __init__(self, message: str) -> None:
         super().__init__(message)
         self.message = message
+
+    def as_dict(self) -> dict[str, Any]:
+        """The JSON body the Gestión endpoints answer with."""
+        return {"error": self.message}
 
 
 class NotConfigured(CatalogError):  # noqa: N818
@@ -45,6 +51,19 @@ class Unavailable(CatalogError):  # noqa: N818
     status = 504
 
 
+class Blocked(Unavailable):
+    """MyComicShop answered with its anti-bot challenge (or a 401/403). `url` is the page the user can
+    open in the browser, save and upload instead; it is one of its public search URLs, built by
+    comics.catalog_sources.mycomicshop, never one the site answered with."""
+
+    def __init__(self, message: str, url: str) -> None:
+        super().__init__(message)
+        self.url = url
+
+    def as_dict(self) -> dict[str, Any]:
+        return {**super().as_dict(), "blocked": True, "url": self.url}
+
+
 class BadResponse(CatalogError):  # noqa: N818
     """The source answered something we cannot read (not JSON, too large, unexpected shape)."""
 
@@ -52,7 +71,8 @@ class BadResponse(CatalogError):  # noqa: N818
 
 
 class InvalidLookup(CatalogError):  # noqa: N818
-    """The request lacks something the source needs (MyComicShop's series id)."""
+    """The request lacks something the source needs (MyComicShop's series id), or the page uploaded
+    with it has no results."""
 
     status = 400
 

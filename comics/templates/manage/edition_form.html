@@ -77,8 +77,8 @@
     </div>
     <p class="md-body-medium">
       {% blocktranslate trimmed %}
-        Fill in the form with an issue from a catalogue. With MyComicShop, enter the series ID and pick the
-        cover among its variants. Check the values: nothing is saved until you save the form.
+        Fill in the form with an issue from a catalogue. With MyComicShop, enter a series ID or a search and
+        pick the cover among the variants found. Check the values: nothing is saved until you save the form.
       {% endblocktranslate %}
     </p>
     <div class="row g-2 align-items-center">
@@ -96,7 +96,7 @@
         <div class="form-floating md-field">
           {# catalog_import.js swaps the label for the series one when the source is loaded by series. #}
           <input type="text" class="form-control" id="catalog-id" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="{% translate 'Issue ID in the catalogue' %}"
-                 data-issue-label="{% translate 'Issue ID in the catalogue' %}" data-series-label="{% translate 'MyComicShop series ID (TID)' %}">
+                 data-issue-label="{% translate 'Issue ID in the catalogue' %}" data-series-label="{% translate 'Series ID (TID), URL or search' %}">
           <label for="catalog-id">{% translate "Issue ID in the catalogue" %}</label>
         </div>
       </div>
@@ -106,7 +106,12 @@
           {% translate "Load" %}
         </button>
       </div>
+      {# Only for the sources loaded by series (MyComicShop), like the help below: catalog_import.js. #}
+      <div class="col-12 col-md-3" id="catalog-page-box" hidden>
+        {% include 'manage/includes/saved_page_input.html' with id="catalog-page" %}
+      </div>
     </div>
+    <p class="md-body-medium mt-2 mb-0" id="catalog-series-help" hidden>{% translate "For long series, a search such as “Spawn 265” is better than the TID: only its results are loaded." %}</p>
     <div class="catalog-import__status mt-2" id="catalog-status" role="status" aria-live="polite"></div>
     <div class="catalog-import__result mt-3" id="catalog-result" hidden>
       <div class="row g-2 align-items-center mb-2" id="catalog-variant-row" hidden>
@@ -337,6 +342,8 @@
 <script src="{% static 'js/custom/issue_picker.js' %}"></script>
 <script src="{% static 'js/custom/edition_form.js' %}"></script>
 <script src="{% static 'js/custom/publishing_dialogs.js' %}"></script>
+<script src="{% static 'js/custom/catalog_lookup.js' %}"></script>
+<script src="{% static 'js/custom/catalog_link_dialog.js' %}"></script>
 <script src="{% static 'js/custom/catalog_series_dialog.js' %}"></script>
 <script src="{% static 'js/custom/catalog_import.js' %}"></script>
 <script src="{% static 'js/custom/force_uppercase_variant.js' %}"></script>

@@ -3094,8 +3094,36 @@ msgstr "%(source)s no tiene ninguna serie con el id %(id)s."
 
 #: comics/catalog_sources/mycomicshop.py
 #, python-format
-msgid "%(source)s is refusing automated requests right now. Try again later."
-msgstr "%(source)s está rechazando las peticiones automáticas en este momento. Inténtalo más tarde."
+msgid "%(source)s is refusing automated requests right now. Open the page in your browser, save it as HTML and upload it here."
+msgstr "%(source)s está rechazando las peticiones automáticas en este momento. Abre la página en tu navegador, guárdala como HTML y súbela aquí."
+
+#: comics/catalog_sources/mycomicshop_listing.py
+#, python-format
+msgid "The %(source)s results do not list the series %(id)s."
+msgstr "Los resultados de %(source)s no incluyen la serie %(id)s."
+
+#: comics/catalog_sources/mycomicshop_listing.py
+#, python-format
+msgid "%(source)s has no results for “%(query)s”."
+msgstr "%(source)s no tiene resultados para “%(query)s”."
+
+#: comics/catalog_sources/mycomicshop_listing.py
+#, python-format
+msgid "The file has no %(source)s results. Save the results page from your browser as HTML and upload it."
+msgstr "El archivo no tiene resultados de %(source)s. Guarda la página de resultados desde tu navegador como HTML y súbela."
+
+#: comics/forms/catalog_lookup.py
+msgid "Give one of these, and only one: the series ID, a search or a saved results page."
+msgstr "Indica solo una de estas opciones: el ID de la serie, una búsqueda o una página de resultados guardada."
+
+#: comics/forms/catalog_lookup.py
+#, python-format
+msgid "The saved page is too large (maximum %(size)s MB)."
+msgstr "La página guardada es demasiado grande (máximo %(size)s MB)."
+
+#: comics/forms/catalog_lookup.py
+msgid "Enter the text to search for."
+msgstr "Escribe el texto que quieres buscar."
 
 #: comics/catalog_sources/mycomicshop.py
 #, python-format
@@ -3480,12 +3508,26 @@ msgid "Edit title"
 msgstr "Editar título"
 
 #: comics/templates/manage/edition_form.html
-msgid "Fill in the form with an issue from a catalogue. With MyComicShop, enter the series ID and pick the cover among its variants. Check the values: nothing is saved until you save the form."
-msgstr "Rellena el formulario con un issue de un catálogo. Con MyComicShop, escribe el ID de la serie y elige la portada entre sus variantes. Revisa los valores: no se guarda nada hasta que guardes el formulario."
+msgid "Fill in the form with an issue from a catalogue. With MyComicShop, enter a series ID or a search and pick the cover among the variants found. Check the values: nothing is saved until you save the form."
+msgstr "Rellena el formulario con un issue de un catálogo. Con MyComicShop, escribe el ID de una serie o una búsqueda y elige la portada entre las variantes encontradas. Revisa los valores: no se guarda nada hasta que guardes el formulario."
 
 #: comics/templates/manage/edition_form.html
-msgid "MyComicShop series ID (TID)"
-msgstr "ID de la serie en MyComicShop (TID)"
+#: comics/templates/manage/import_batch_list.html
+msgid "Series ID (TID), URL or search"
+msgstr "ID de la serie (TID), URL o búsqueda"
+
+#: comics/templates/manage/edition_form.html
+#: comics/templates/manage/import_batch_list.html
+msgid "For long series, a search such as “Spawn 265” is better than the TID: only its results are loaded."
+msgstr "En series largas, una búsqueda como “Spawn 265” es mejor que el TID: solo se cargan sus resultados."
+
+#: comics/templates/manage/includes/saved_page_input.html
+msgid "Use a saved page"
+msgstr "Usar una página guardada"
+
+#: comics/templates/manage/includes/catalog_series_dialog.html
+msgid "Open the page in MyComicShop, save it from your browser (Ctrl+S) as HTML and choose the saved file here."
+msgstr "Abre la página en MyComicShop, guárdala desde tu navegador (Ctrl+S) como HTML y elige aquí el archivo guardado."
 
 #: comics/templates/manage/includes/catalog_series_dialog.html
 msgid "Choose the cover to import"
@@ -3745,11 +3787,11 @@ msgid_plural "“%(name)s” cannot be deleted: %(count)d pieces of it are regis
 msgstr[0] "“%(name)s” no se puede eliminar: tiene %(count)d pieza registrada."
 msgstr[1] "“%(name)s” no se puede eliminar: tiene %(count)d piezas registradas."
 
-#: comics/forms/catalog.py
+#: comics/forms/catalog_lookup.py
 msgid "Choose the edition to link."
 msgstr "Elige la edición que quieres vincular."
 
-#: comics/forms/catalog.py
+#: comics/forms/catalog_lookup.py
 msgid "The MyComicShop cover is missing."
 msgstr "Falta la portada de MyComicShop."
 
@@ -4375,8 +4417,8 @@ msgid "New batch"
 msgstr "Nuevo lote"
 
 #: comics/templates/manage/import_batch_list.html
-msgid "To start a batch, enter a MyComicShop series ID or paste its URL, then check the variants to import."
-msgstr "Para empezar un lote, escribe el ID de una serie de MyComicShop o pega su URL y marca las variantes que quieres importar."
+msgid "To start a batch, enter a MyComicShop series ID, its URL or a search, then check the variants to import."
+msgstr "Para empezar un lote, escribe el ID de una serie de MyComicShop, su URL o una búsqueda y marca las variantes que quieres importar."
 
 #: comics/forms/catalog.py
 msgid "The MyComicShop series is missing."

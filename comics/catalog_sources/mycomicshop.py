@@ -11,6 +11,9 @@ regular expressions. The credits come in two styles:
 - solicitation codes: "(W) X (A) Y (CA) Z Synopsis…", where nothing separates the last name from the
   synopsis. The synopsis starts the same way in every variant of an issue, so the other variants
   tell where the name ends; when none does, the name is guessed (two words) and flagged uncertain.
+
+The results of a text search, downloaded or saved by the user from the browser, have the same
+structure and are read in comics.catalog_sources.mycomicshop_listing with the functions of this module.
 """
 
 from __future__ import annotations
@@ -23,7 +26,7 @@ from datetime import date
 from decimal import Decimal
 from itertools import pairwise
 from typing import Any
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 from bs4 import BeautifulSoup, Tag
 from django.core.cache import cache
@@ -31,9 +34,10 @@ from django.utils.translation import gettext as _
 
 from comics.helper import MYCOMICSHOP_KEY
 
-from .errors import AuthFailed, CatalogError, InvalidLookup, NotFound, Unavailable, series_required_message
+from .errors import AuthFailed, Blocked, CatalogError, InvalidLookup, NotFound, series_required_message
 from .http import post_html, throttle
 from .types import (
+    MAX_CATALOG_ID,
     PRINTING_PATTERN,
     RATIO_PATTERN,
     SourceCredit,
@@ -203,7 +207,8 @@ class McsVariant:
 
 @dataclass
 class McsSeries:
-    """A series page (TID): the series as its title says it, and every variant it lists."""
+    """A series page (TID): the series as its title says it, and every variant it lists. Or one of
+    the series of a search or a saved page, with only the variants found there (`partial`)."""
 
     tid: int | None
     title: str
@@ -211,6 +216,7 @@ class McsSeries:
     publisher_short: str  # as in the title, e.g. "IDW"
     publisher: str  # full name, e.g. "IDW Publishing"
     variants: list[McsVariant]
+    partial: bool = False  # not the whole series: its lowest number is not the series' first issue
 
 
 # ---------- Download ----------
@@ -221,15 +227,38 @@ def is_configured() -> bool:
 
 
 def series_url(tid: int) -> str:
-    return f"{SEARCH_URL}?TID={int(tid)}"
+    return f"{SEARCH_URL}?{urlencode({'TID': int(tid)})}"
+
+
+def search_url(query: str) -> str:
+    return f"{SEARCH_URL}?{urlencode({'q': query})}"
 
 
 def _not_found(tid: int) -> str:
     return _("%(source)s has no series with the id %(id)s.") % {"source": NAME, "id": tid}
 
 
-def _blocked() -> str:
-    return _("%(source)s is refusing automated requests right now. Try again later.") % {"source": NAME}
+def _blocked(url: str) -> Blocked:
+    message = _(
+        "%(source)s is refusing automated requests right now. "
+        "Open the page in your browser, save it as HTML and upload it here."
+    ) % {"source": NAME}
+    return Blocked(message, url)
+
+
+def download_results(url: str, not_found: str) -> str:
+    """The results page at `url` (series_url or search_url), throttled. Raises Blocked when the site
+    refuses the request, and NotFound with the message `not_found` for a 404."""
+    throttle(KEY, REQUESTS_PER_MINUTE, NAME)
+    try:
+        return post_html(url, source=NAME, not_found=not_found)
+    except AuthFailed:  # a 401/403 here is Imperva, not credentials
+        raise _blocked(url) from None
+
+
+def no_results_error(page: str, url: str, not_found: str) -> CatalogError:
+    """Why the page downloaded from `url` lists no variants: the site's challenge, or nothing found."""
+    return _blocked(url) if CHALLENGE_MARKER in page else NotFound(not_found)
 
 
 def fetch_series(tid: int) -> McsSeries:
@@ -241,16 +270,10 @@ def fetch_series(tid: int) -> McsSeries:
     series = cache.get(cache_key)
     if series is not None:
         return series
-    throttle(KEY, REQUESTS_PER_MINUTE, NAME)
-    try:
-        page = post_html(series_url(tid), source=NAME, not_found=_not_found(tid))
-    except AuthFailed:  # a 401/403 here is Imperva, not credentials
-        raise Unavailable(_blocked()) from None
+    page = download_results(series_url(tid), _not_found(tid))
     series = parse_series(page)
     if not series.variants:
-        if CHALLENGE_MARKER in page:
-            raise Unavailable(_blocked())
-        raise NotFound(_not_found(tid))
+        raise no_results_error(page, series_url(tid), _not_found(tid))
     series.tid = tid  # the page answered for the TID that was asked for, whatever its links say
     cache.set(cache_key, series, SERIES_CACHE_SECONDS)
     return series
@@ -308,7 +331,7 @@ def to_source_issue(series: McsSeries, variant: McsVariant) -> SourceIssue:
         comicvine_id=None,
         gcd_id=None,
         mycomicshop_series_id=series.tid,
-        source_series_id=series.tid,
+        source_series_id=None if series.partial else series.tid,
         variant=variant.suffix,
         printing=details.printing,
         ratio=details.ratio,
@@ -326,7 +349,8 @@ def fetch_series_ids(source_issue: SourceIssue) -> SourceSeries:
 
 def fetch_series_details(source_issue: SourceIssue, with_publisher: bool) -> SourceSeries:
     """The first issue's cover date, from the same (cached) series page; the publisher's country is
-    unknown. Optional: when the page cannot be read again it stays unknown."""
+    unknown. Optional: when the page cannot be read again it stays unknown, and also for a variant of
+    a partial listing (no source_series_id), which never downloads the whole series."""
     if not source_issue.source_series_id:
         return SourceSeries()
     try:
@@ -354,8 +378,18 @@ def parse_series(page: str) -> McsSeries:
     """The series and its variants as the page lists them. Stock tables, eBay listings and the
     "not in stock" paragraph are ignored. A page without variants gives an empty list."""
     soup = BeautifulSoup(page, "html.parser")
-    items = [item for item in soup.select("#resultstab ul.results-detailed > li.issue") if _ivid(item)]
-    texts = [" ".join(_free_text(item, _ivid(item) or 0).split()) for item in items]
+    return build_series(result_items(soup), _text(soup.select_one("h1.top")).removesuffix(" comic books"))
+
+
+def result_items(soup: BeautifulSoup) -> list[Tag]:
+    """The issues and variants a results page lists, in page order."""
+    return [item for item in soup.select("#resultstab ul.results-detailed > li.issue") if item_ivid(item)]
+
+
+def build_series(items: Sequence[Tag], heading: str) -> McsSeries:
+    """The series of `items` (result_items, all of the same series) and its variants. The first item
+    that links its series gives the title and the TID; `heading` is the title when none does."""
+    texts = [" ".join(_free_text(item, item_ivid(item) or 0).split()) for item in items]
     parts = [_split(text) for text in texts]
     labels = [_label(item) for item in items]
     numbers = [split_label(label)[0] for label in labels]
@@ -367,17 +401,16 @@ def parse_series(page: str) -> McsSeries:
         siblings = [parts[other] for other in by_number[numbers[index]] if other != index]
         variants.append(_variant(item, labels[index], _details(texts[index], parts[index], siblings)))
 
-    title_link = soup.select_one("#resultstab li.issue .othercolleft .title a")
-    title_text = _text(title_link) if title_link else _text(soup.select_one("h1.top")).removesuffix(" comic books")
+    title_link = next((link for item in items if (link := _title_link(item))), None)
+    title_text = _text(title_link) if title_link else heading
     title_match = TITLE_PATTERN.fullmatch(title_text)
-    tid = parse_int(_query_value(title_link.get("href", ""), "TID")) if title_link else None
     publisher = ""
-    for link in soup.select("#resultstab li.issue .othercolright a[href]"):
+    for link in (link for item in items for link in item.select(".othercolright a[href]")):
         publisher = _query_value(link["href"], "pl")
         if publisher:
             break
     return McsSeries(
-        tid=tid,
+        tid=_link_tid(title_link) if title_link else None,
         title=title_match.group("title") if title_match else title_text,
         year=int(title_match.group("year")) if title_match else None,
         publisher_short=(title_match.group("publisher") or "").strip() if title_match else "",
@@ -411,9 +444,34 @@ def _query_value(href: str, name: str) -> str:
     return ""
 
 
-def _ivid(item: Tag) -> int | None:
+def _page_id(value: str) -> int | None:
+    """An id written in the page; None when it is not one Comi can store."""
+    number = parse_int(value)
+    return number if number and number <= MAX_CATALOG_ID else None
+
+
+def item_ivid(item: Tag) -> int | None:
     anchor = item.find("a", attrs={"name": True})
-    return parse_int(anchor["name"]) if anchor else None
+    return _page_id(anchor["name"]) if anchor else None
+
+
+def item_series(item: Tag) -> tuple[int | None, str]:
+    """(TID, title) of the series an item belongs to, as its own title says them: the TID is None
+    when the title does not link one."""
+    link = _title_link(item)
+    if link:
+        return _link_tid(link), _text(link)
+    title = item.select_one(".othercolleft .title")
+    texts = title.find_all(string=True) if title else []
+    return None, " ".join(" ".join(text for text in texts if not text.find_parent(class_="issuenum")).split())
+
+
+def _title_link(item: Tag) -> Tag | None:
+    return item.select_one(".othercolleft .title a")
+
+
+def _link_tid(link: Tag) -> int | None:
+    return _page_id(_query_value(link.get("href", ""), "TID"))
 
 
 def _label(item: Tag) -> str:
@@ -453,7 +511,7 @@ def _variant(item: Tag, label: str, details: McsDetails) -> McsVariant:
             break
     cover_url, thumb_url = _images(item)
     return McsVariant(
-        ivid=_ivid(item) or 0,
+        ivid=item_ivid(item) or 0,
         label=label,
         number=number,
         suffix=suffix,
