@@ -34,6 +34,9 @@ STORY_ROLE_WORDS = (
 RATIO_PATTERN = re.compile(r"(?<![\d:])(\d{1,3}):(\d{1,3})(?![\d:])")
 PRINTING_PATTERN = re.compile(r"(?i)\b(\d{1,2})\s*(?:st|nd|rd|th)\s+print")
 
+# The largest catalogue id Comi stores (the id fields are PositiveIntegerField).
+MAX_CATALOG_ID = 2_147_483_647
+
 
 def parse_int(value: Any) -> int | None:
     try:
@@ -118,7 +121,8 @@ class SourceIssue:
     comicvine_volume_id: int | None = None
     mycomicshop_series_id: int | None = None  # the TID, matched against Publishing.mycomicshop_series_id
     source_publisher_id: int | None = None
-    # The series id in the source when its series hooks need it (MyComicShop's TID).
+    # The series id in the source when its series hooks need it (MyComicShop's TID). None when they
+    # must not be asked: the issue comes from a partial listing (McsSeries.partial).
     source_series_id: int | None = None
     # Edition-level values, for catalogues with one record per cover and printing (MyComicShop).
     # Empty/None: the mapper proposes the main cover (A) of the first printing, as for Metron and

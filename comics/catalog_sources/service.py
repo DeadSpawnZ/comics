@@ -1,9 +1,10 @@
 """What the views use: which catalogues are available, loading an issue as a proposal, and
-MyComicShop's series (the variants the user picks one from, and linking one to an edition)."""
+MyComicShop's series and listings (the variants the user picks one from, and linking one to an
+edition)."""
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -19,6 +20,7 @@ from comics.versions import apply_changes
 from . import comicvine, metron, mycomicshop
 from .errors import Conflict, InvalidLookup, NotConfigured, NotFound, series_required_message
 from .mapper import Proposal, SeriesLoaders, build_proposal, match_publishing, ordinal
+from .mycomicshop_listing import ListingLookup, fetch_listed_issue, read_listing
 from .types import SourceIssue, SourceSeries
 
 
@@ -37,6 +39,9 @@ class CatalogSource:
     fetch_series: Callable[[SourceIssue, bool], SourceSeries]
     # Its issues are only reachable through their series (MyComicShop's IVID needs its TID).
     requires_series: bool = False
+    # As `fetch`, for an issue of a listing (a search or a saved page), where the series id is
+    # optional; None for the catalogues without listings.
+    fetch_listed: Callable[[int, int | None, ListingLookup], dict[str, Any]] | None = None
 
 
 # In the order the import box offers them: Metron first (primary), Comic Vine as the fallback, and
@@ -69,6 +74,7 @@ SOURCES = {
         mycomicshop.fetch_series_ids,
         mycomicshop.fetch_series_details,
         requires_series=True,
+        fetch_listed=fetch_listed_issue,
     ),
 }
 
@@ -87,17 +93,24 @@ def source_choices() -> list[dict[str, Any]]:
     ]
 
 
-def load_proposal(source_key: str, issue_id: int, series_id: int | None = None) -> Proposal:
+def load_proposal(
+    source_key: str, issue_id: int, series_id: int | None = None, listing: ListingLookup | None = None
+) -> Proposal:
     """The catalogue's issue `issue_id` as a proposal for the edition form; `series_id` is the
     issue's series in that catalogue, required by the sources that need it (requires_series) and
-    ignored by the others. Raises a comics.catalog_sources.errors.CatalogError with a message for
-    the user when it cannot."""
+    ignored by the others. `listing` is where to look for the issue instead of its series page, in the
+    catalogues that have listings (fetch_listed); `series_id` is then optional. Raises a
+    comics.catalog_sources.errors.CatalogError with a message for the user when it cannot."""
     source = SOURCES[source_key]
     if not source.is_configured():
         raise NotConfigured(_("%(source)s is not configured.") % {"source": source.name})
-    if source.requires_series and not series_id:
+    if listing is not None and source.fetch_listed is not None:
+        data = source.fetch_listed(issue_id, series_id, listing)
+    elif source.requires_series and not series_id:
         raise InvalidLookup(series_required_message(source.name))
-    source_issue = source.normalize(source.fetch(issue_id, series_id if source.requires_series else None))
+    else:
+        data = source.fetch(issue_id, series_id if source.requires_series else None)
+    source_issue = source.normalize(data)
     loaders = SeriesLoaders(
         ids=lambda: source.fetch_series_ids(source_issue),
         details=lambda with_publisher: source.fetch_series(source_issue, with_publisher),
@@ -122,11 +135,34 @@ def mycomicshop_series(tid: int) -> dict[str, Any]:
     match (Editorial.objects.matching and match_publishing, at most a handful, see those) and one
     for every candidate edition. Raises a CatalogError like load_proposal."""
     series = mycomicshop.fetch_series(tid)
-    ivids = [variant.ivid for variant in series.variants]
-    existing = {
-        edition.mycomicshop_id: edition
-        for edition in Edition.objects.filter(mycomicshop_id__in=ivids).select_related("publishing")
+    return _series_payload(series, _editions_by_ivid([series]))
+
+
+def mycomicshop_listing(lookup: ListingLookup) -> dict[str, Any]:
+    """A MyComicShop search or saved page for the variants modal: {"query", "url" (both "" for a
+    page), "groups"}, with one group per series listed, as mycomicshop_series gives them (`tid` is
+    None and `url` "" when the listing does not link the series).
+
+    Queries do not grow with the variants: one for the editions holding the IVIDs, and per series
+    the publishing match and the candidate editions. Raises a CatalogError like load_proposal."""
+    listing = read_listing(lookup)
+    existing = _editions_by_ivid(listing)
+    return {
+        "query": lookup.query,
+        "url": lookup.url,
+        "groups": [_series_payload(series, existing) for series in listing],
     }
+
+
+def _editions_by_ivid(listing: Iterable[mycomicshop.McsSeries]) -> dict[int, Edition]:
+    """{IVID: the edition that has it} for every variant of `listing`, in one query."""
+    ivids = [variant.ivid for series in listing for variant in series.variants]
+    editions = Edition.objects.filter(mycomicshop_id__in=ivids).select_related("publishing")
+    return {edition.mycomicshop_id: edition for edition in editions}
+
+
+def _series_payload(series: mycomicshop.McsSeries, existing: Mapping[int, Edition]) -> dict[str, Any]:
+    """A series as the variants modal shows it (see mycomicshop_series)."""
     publishing = mycomicshop_publishing(series)
     probable = probable_editions(
         publishing,
@@ -143,7 +179,7 @@ def mycomicshop_series(tid: int) -> dict[str, Any]:
             "title": series.title,
             "year": series.year,
             "publisher": series.publisher or series.publisher_short,
-            "url": mycomicshop.series_url(tid),
+            "url": mycomicshop.series_url(series.tid) if series.tid else "",
             "publishing": {"id": publishing.pk, "label": publishing.select_label} if publishing else None,
         },
         "issues": [{"number": number, "variants": variants} for number, variants in issues.items()],

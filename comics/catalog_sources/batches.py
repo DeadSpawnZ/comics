@@ -1,10 +1,11 @@
 """MyComicShop import batches (comics.models.ImportBatch): building one from the variants picked on a
-series page (its TID), the values a row's edition gets, and the credit names resolved once for the
-whole batch.
+series page (its TID) or a listing (a search or a saved page), the values a row's edition gets, and
+the credit names resolved once for the whole batch.
 
-Building a batch makes one request to MyComicShop (the series page, cached) and a fixed number of
-queries, whatever the number of variants. Nothing is created in the catalogue here: the rows become
-editions later, through the edition form (comics.catalog_sources.batch_creation)."""
+Building a batch makes at most one request to MyComicShop (the series page or the search, cached; none
+for a saved page) and a fixed number of queries, whatever the number of variants. Nothing is created in
+the catalogue here: the rows become editions later, through the edition form
+(comics.catalog_sources.batch_creation)."""
 
 from __future__ import annotations
 
@@ -24,6 +25,7 @@ from comics.models import Artist, Edition, ImportBatch, ImportBatchNumber, Impor
 from . import mycomicshop
 from .errors import Conflict, InvalidSelection, NotFound
 from .mapper import ArtistMatcher, allowed_cover_url, edition_values
+from .mycomicshop_listing import ListingLookup, listed_series
 from .service import CoverKey, mycomicshop_publishing, probable_editions
 from .types import SourceCredit
 
@@ -63,8 +65,10 @@ class NameAction(StrEnum):
 # ---------- Building a batch ----------
 
 
-def create_batch(tid: int, ivids: Sequence[int], user: User) -> ImportBatch:
-    """A new batch with the variants `ivids` of MyComicShop's series `tid`, created by `user`.
+def create_batch(tid: int, ivids: Sequence[int], user: User, listing: ListingLookup | None = None) -> ImportBatch:
+    """A new batch with the variants `ivids` of MyComicShop's series `tid`, created by `user`. They are
+    read from the series page or, when given, from `listing`, whose variants of that series must
+    include them (the series page is then never requested).
 
     One number per issue number and one row per variant, both in page order. Every number keeps the
     story credits its variants propose (`creators`), but they are only used while its issue is new:
@@ -74,13 +78,13 @@ def create_batch(tid: int, ivids: Sequence[int], user: User) -> ImportBatch:
 
     Raises InvalidSelection for no variants, more than MAX_BATCH_ROWS or a number longer than
     Edition.number allows; NotFound for an IVID the series does not list; Conflict when an edition
-    already has one of the IVIDs; and any CatalogError of fetching the series page."""
+    already has one of the IVIDs; and any CatalogError of reading the series page or the listing."""
     wanted = set(ivids)
     if not wanted:
         raise InvalidSelection(_("Select at least one variant."))
     if len(wanted) > MAX_BATCH_ROWS:
         raise InvalidSelection(_("A batch can have at most %(count)s variants.") % {"count": MAX_BATCH_ROWS})
-    series = mycomicshop.fetch_series(tid)
+    series = mycomicshop.fetch_series(tid) if listing is None else listed_series(listing, tid)
     variants = _selected_variants(series, ivids, wanted)
     with transaction.atomic():
         owner = Edition.objects.filter(mycomicshop_id__in=wanted).select_related("publishing").order_by("pk").first()

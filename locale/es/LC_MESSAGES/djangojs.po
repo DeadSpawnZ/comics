@@ -385,9 +385,42 @@ msgstr "Evento (exclusiva)"
 msgid "MyComicShop ID"
 msgstr "ID de MyComicShop"
 
-#: comics/static/js/custom/catalog_import.js
-msgid "Enter the series ID (TID) or paste its MyComicShop URL."
-msgstr "Escribe el ID de la serie (TID) o pega su URL de MyComicShop."
+#: comics/static/js/custom/catalog_lookup.js
+msgid "Enter a series ID (TID), a MyComicShop URL or a search."
+msgstr "Escribe el ID de una serie (TID), una URL de MyComicShop o una búsqueda."
+
+#: comics/static/js/custom/catalog_lookup.js
+msgid "The series ID (TID) has too many digits."
+msgstr "El ID de la serie (TID) tiene demasiados dígitos."
+
+#: comics/static/js/custom/catalog_lookup.js
+msgid "This URL has no series (TID) and no MyComicShop search (q)."
+msgstr "Esta URL no tiene una serie (TID) ni una búsqueda de MyComicShop (q)."
+
+#: comics/static/js/custom/catalog_series_dialog.js
+#, python-format
+msgid "Results for “%(query)s”"
+msgstr "Resultados de “%(query)s”"
+
+#: comics/static/js/custom/catalog_series_dialog.js
+msgid "Covers in the saved page"
+msgstr "Portadas de la página guardada"
+
+#: comics/static/js/custom/catalog_series_dialog.js
+msgid "No covers found."
+msgstr "No se encontraron portadas."
+
+#: comics/static/js/custom/catalog_series_dialog.js
+msgid "Every cover found is already in Comi."
+msgstr "Todas las portadas encontradas ya están en Comi."
+
+#: comics/static/js/custom/catalog_series_dialog.js
+msgid "A batch takes variants of a single series."
+msgstr "Un lote solo admite variantes de una misma serie."
+
+#: comics/static/js/custom/catalog_series_dialog.js
+msgid "The page does not give the ID of this series, so its variants cannot be a batch."
+msgstr "La página no indica el ID de esta serie, así que sus variantes no pueden formar un lote."
 
 #: comics/static/js/custom/catalog_series_dialog.js
 #, python-format
@@ -471,7 +504,7 @@ msgstr "Posiblemente en Comi: %(cover)s"
 msgid "Mark this MyComicShop cover as %(edition)s"
 msgstr "Marcar esta portada de MyComicShop como %(edition)s"
 
-#: comics/static/js/custom/catalog_series_dialog.js
+#: comics/static/js/custom/catalog_link_dialog.js
 #, python-format
 msgid "Mark the MyComicShop cover #%(label)s as %(edition)s? Its MyComicShop ID is saved on that edition."
 msgstr "¿Marcar la portada #%(label)s de MyComicShop como %(edition)s? Su ID de MyComicShop se guarda en esa edición."

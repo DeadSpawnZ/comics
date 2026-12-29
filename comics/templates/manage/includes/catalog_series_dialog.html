@@ -1,16 +1,19 @@
 {% load i18n %}
 {% comment %}
-  The variants of a catalogue series (MyComicShop), opened from the import box of the edition form
+  The variants of a catalogue series (MyComicShop), or of each series found by a search or listed in
+  a results page the user saved, opened from the import box of the edition form
   (to pick the one to fill the form with) or from Gestión → Imports (to start an import batch).
-  js/custom/catalog_series_dialog.js fills it from the series API: one fieldset per issue number with
-  a card per variant; the variants already in Comi cannot be picked and link to their edition. Each
+  js/custom/catalog_series_dialog.js (after js/custom/catalog_lookup.js) fills it from the series API:
+  one fieldset per issue number with a card per variant, under a heading per series unless it was
+  loaded by series ID; the variants already in Comi cannot be picked and link to their edition. Each
   other variant has a checkbox: "Import selected" makes an import batch of the checked ones and opens
   its page. On the edition form a card is also a radio, and "Import" fills the form with the chosen
   variant; elsewhere that button is hidden. A variant that is probably an existing edition (same
   number and letter) stays selectable and shows that edition with a "Link" button, which saves the
   variant's MyComicShop ID on it (the status line below reports the result or the error). The header
   says which Comi publishing the series matched, or that none did (then no probable match is looked
-  for). A sibling of the edition form, so its inputs are never submitted with it.
+  for). When MyComicShop blocks Comi, the box under the status line links to the page and takes the
+  copy the user saves of it, which reloads the dialog. A sibling of the edition form, so its inputs are never submitted with it.
   Needs `series_dialog` in the context (comics.views.manage_editions.series_dialog_data).
 {% endcomment %}
 <div class="modal fade md-dialog" id="catalog-series-dialog" tabindex="-1" aria-labelledby="catalog-series-title" aria-hidden="true">
@@ -26,6 +29,14 @@
       </div>
       <div class="modal-body">
         <div class="catalog-import__status mb-2" id="catalog-series-status" role="status" aria-live="polite"></div>
+        <div class="catalog-series__blocked mb-3" id="catalog-series-blocked" hidden>
+          <p class="md-body-medium mb-1">{% translate "Open the page in MyComicShop, save it from your browser (Ctrl+S) as HTML and choose the saved file here." %}</p>
+          <a class="md-btn md-btn--text" id="catalog-series-blocked-link" target="_blank" rel="noopener noreferrer" hidden>
+            <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>
+            <span id="catalog-series-blocked-link-text"></span>
+          </a>
+          {% include 'manage/includes/saved_page_input.html' with id="catalog-series-blocked-page" %}
+        </div>
         <div class="catalog-series" id="catalog-series-issues"></div>
       </div>
       <div class="modal-footer">
@@ -46,7 +57,7 @@
   </div>
 </div>
 
-{# Confirms a "Link" of the series dialog, opened on top of it: both covers side by side, so the user can check they are the same before the MyComicShop ID is saved on the edition. #}
+{# Confirms a "Link" of the series dialog, opened on top of it: both covers side by side, so the user can check they are the same before the MyComicShop ID is saved on the edition (js/custom/catalog_link_dialog.js). #}
 <div class="modal fade md-dialog" id="catalog-link-dialog" tabindex="-1" aria-labelledby="catalog-link-title" aria-describedby="catalog-link-text" aria-hidden="true" data-bs-backdrop="static">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">

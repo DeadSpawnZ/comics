@@ -8,16 +8,18 @@ from django.contrib import messages
 from django.contrib.admin.models import ADDITION, CHANGE, DELETION
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import UploadedFile
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Exists, OuterRef, ProtectedError, Q, QuerySet
 from django.forms import Form
-from django.http import HttpRequest, HttpResponse, HttpResponseRedirect, JsonResponse
+from django.http import HttpRequest, HttpResponse, HttpResponseNotAllowed, HttpResponseRedirect, JsonResponse, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.datastructures import MultiValueDict
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy, ngettext, pgettext_lazy
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from comics.catalog_sources import mycomicshop
 from comics.catalog_sources import service as catalog
@@ -341,24 +343,52 @@ def publishing_issues(request: HttpRequest) -> JsonResponse:
     return JsonResponse({"results": [_issue_payload(issue) for issue in _issues_for_publishing(publishing_id)]})
 
 
+def _lookup_data(request: HttpRequest) -> tuple[QueryDict, MultiValueDict[str, UploadedFile] | None]:
+    """The (data, files) of a catalogue lookup's form: the query string, or a POST with a saved page."""
+    return (request.POST, request.FILES) if request.method == "POST" else (request.GET, None)
+
+
+def _posts_no_page(request: HttpRequest) -> bool:
+    """Whether a request to an API that only reads is a POST without the saved `page`, the one
+    thing it takes by POST: everything else is asked with a GET. An empty POST is left to the form,
+    which says what is missing."""
+    return request.method == "POST" and "page" not in request.FILES and bool(request.POST)
+
+
 @management_required
-@require_GET
-def catalog_lookup(request: HttpRequest) -> JsonResponse:
+@require_http_methods(["GET", "POST"])
+def catalog_lookup(request: HttpRequest) -> HttpResponse:
     """An issue from an external catalogue (?source=metron|comicvine|mycomicshop&id=...[&series=...],
     the series being required by MyComicShop) as a proposal for the edition form
-    (comics.catalog_sources.mapper). Reads only: nothing is created or saved."""
-    return catalog_answer(
-        CatalogLookupForm(request.GET),
-        lambda data: {"proposal": catalog.load_proposal(data["source"], data["id"], data["series"]).as_dict()},
-    )
+    (comics.catalog_sources.mapper). With MyComicShop the issue can also come from a search (&q=...)
+    or from a results page saved from the browser (the same values by POST, with the file `page`);
+    the series is then optional. Reads only: nothing is created or saved."""
+    if _posts_no_page(request):
+        return HttpResponseNotAllowed(["GET"])
+
+    def load(data: dict[str, Any]) -> dict[str, Any]:
+        proposal = catalog.load_proposal(data["source"], data["id"], data["series"], data["listing"])
+        return {"proposal": proposal.as_dict()}
+
+    return catalog_answer(CatalogLookupForm(*_lookup_data(request)), load)
 
 
 @management_required
-@require_GET
-def catalog_mycomicshop_series(request: HttpRequest) -> JsonResponse:
-    """A MyComicShop series (?id=<TID>) with all its variants, for the modal the user picks the
-    variant to import from (comics.catalog_sources.service.mycomicshop_series). Reads only."""
-    return catalog_answer(CatalogSeriesForm(request.GET), lambda data: catalog.mycomicshop_series(data["id"]))
+@require_http_methods(["GET", "POST"])
+def catalog_mycomicshop_series(request: HttpRequest) -> HttpResponse:
+    """The variants the user picks from in the MyComicShop modal: a whole series (?id=<TID>,
+    comics.catalog_sources.service.mycomicshop_series), or the series listed by a search (?q=<text>)
+    or by a results page saved from the browser (POST, the file `page`), see mycomicshop_listing.
+    Reads only."""
+    if _posts_no_page(request):
+        return HttpResponseNotAllowed(["GET"])
+
+    def read(data: dict[str, Any]) -> dict[str, Any]:
+        if data["listing"] is not None:
+            return catalog.mycomicshop_listing(data["listing"])
+        return catalog.mycomicshop_series(data["id"])
+
+    return catalog_answer(CatalogSeriesForm(*_lookup_data(request)), read)
 
 
 @management_required
@@ -404,13 +434,13 @@ def series_dialog_data() -> dict[str, Any]:
 
 def catalog_answer(form: Form, read: Callable[[dict[str, Any]], dict[str, Any]]) -> JsonResponse:
     """The catalogue APIs' answer (also comics.views.manage_imports.batch_new's): `read(cleaned_data)`
-    as JSON, or {"error": message} with the first form error (400) or the CatalogError's message and
-    status."""
+    as JSON, or {"error": message} with the first form error (400) or the CatalogError's body
+    (CatalogError.as_dict) and status."""
     if not form.is_valid():
         message = next(iter(form.errors.values()))[0]
         return JsonResponse({"error": message}, status=400)
     try:
         answer = read(form.cleaned_data)
     except CatalogError as exc:
-        return JsonResponse({"error": exc.message}, status=exc.status)
+        return JsonResponse(exc.as_dict(), status=exc.status)
     return JsonResponse(answer)
