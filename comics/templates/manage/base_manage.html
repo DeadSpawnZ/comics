@@ -29,27 +29,77 @@
         </a>
       </li>
       <li>
-        <a class="md-side-nav__link {% if 'edition' in url_name %}is-active{% endif %}"
-           {% if 'edition' in url_name %}aria-current="page"{% endif %}
-           href="{% url 'manage_editions' %}">
+        <a class="md-side-nav__link {% if 'manage_dealer' in url_name %}is-active{% endif %}"
+           {% if 'manage_dealer' in url_name %}aria-current="page"{% endif %}
+           href="{% url 'manage_dealers' %}">
+          <span class="material-symbols-outlined" aria-hidden="true">storefront</span>
+          {% translate "Participants" %}
+        </a>
+      </li>
+      {# Submenu: the editions and the import batches, a tool to create editions in bulk. #}
+      <li class="md-side-nav__group {% if 'edition' in url_name or 'import_batch' in url_name %}has-active{% endif %}">
+        <span class="md-side-nav__group-title" id="manage-nav-editions">
           <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
           {% translate "Editions" %}
-        </a>
+        </span>
+        <ul class="md-side-nav__sublist" aria-labelledby="manage-nav-editions">
+          <li>
+            <a class="md-side-nav__link {% if 'edition' in url_name %}is-active{% endif %}"
+               {% if 'edition' in url_name %}aria-current="page"{% endif %}
+               href="{% url 'manage_editions' %}">
+              <span class="material-symbols-outlined" aria-hidden="true">book</span>
+              {% translate "Editions" %}
+            </a>
+          </li>
+          <li>
+            <a class="md-side-nav__link {% if 'import_batch' in url_name %}is-active{% endif %}"
+               {% if 'import_batch' in url_name %}aria-current="page"{% endif %}
+               href="{% url 'manage_import_batches' %}">
+              <span class="material-symbols-outlined" aria-hidden="true">download</span>
+              {% translate "Imports" %}
+            </a>
+          </li>
+        </ul>
       </li>
-      <li>
-        <a class="md-side-nav__link {% if 'import_batch' in url_name %}is-active{% endif %}"
-           {% if 'import_batch' in url_name %}aria-current="page"{% endif %}
-           href="{% url 'manage_import_batches' %}">
-          <span class="material-symbols-outlined" aria-hidden="true">download</span>
-          {% translate "Imports" %}
-        </a>
-      </li>
-      <li>
-        <a class="md-side-nav__link {% if 'publishing' in url_name %}is-active{% endif %}"
-           {% if 'publishing' in url_name %}aria-current="page"{% endif %}
-           href="{% url 'manage_publishings' %}">
-          <span class="material-symbols-outlined" aria-hidden="true">collections_bookmark</span>
+      {# Submenu: the publishings and the catalogue data they point to (their titles and editorials). #}
+      <li class="md-side-nav__group {% if 'publishing' in url_name or 'manage_title' in url_name or 'manage_editorial' in url_name %}has-active{% endif %}">
+        <span class="md-side-nav__group-title" id="manage-nav-publishings">
+          <span class="material-symbols-outlined" aria-hidden="true">library_books</span>
           Publishings
+        </span>
+        <ul class="md-side-nav__sublist" aria-labelledby="manage-nav-publishings">
+          <li>
+            <a class="md-side-nav__link {% if 'publishing' in url_name %}is-active{% endif %}"
+               {% if 'publishing' in url_name %}aria-current="page"{% endif %}
+               href="{% url 'manage_publishings' %}">
+              <span class="material-symbols-outlined" aria-hidden="true">collections_bookmark</span>
+              Publishings
+            </a>
+          </li>
+          <li>
+            <a class="md-side-nav__link {% if 'manage_title' in url_name %}is-active{% endif %}"
+               {% if 'manage_title' in url_name %}aria-current="page"{% endif %}
+               href="{% url 'manage_titles' %}">
+              <span class="material-symbols-outlined" aria-hidden="true">title</span>
+              {% translate "Titles" %}
+            </a>
+          </li>
+          <li>
+            <a class="md-side-nav__link {% if 'manage_editorial' in url_name %}is-active{% endif %}"
+               {% if 'manage_editorial' in url_name %}aria-current="page"{% endif %}
+               href="{% url 'manage_editorials' %}">
+              <span class="material-symbols-outlined" aria-hidden="true">domain</span>
+              {% translate "Editorials" %}
+            </a>
+          </li>
+        </ul>
+      </li>
+      <li>
+        <a class="md-side-nav__link {% if 'manage_artist' in url_name %}is-active{% endif %}"
+           {% if 'manage_artist' in url_name %}aria-current="page"{% endif %}
+           href="{% url 'manage_artists' %}">
+          <span class="material-symbols-outlined" aria-hidden="true">brush</span>
+          {% translate "Artists" %}
         </a>
       </li>
       <li>
@@ -93,8 +143,9 @@
           {% translate "Announcements" %}
         </a>
       </li>
-      {# Submenu: the article catalogue and the collectors' pieces of the Collectables module. #}
-      <li class="md-side-nav__group {% if 'manage_article' in url_name or 'manage_collectable' in url_name %}has-active{% endif %}">
+      {# Submenu: the article catalogue (with its brands and lines) and the collectors' pieces of the #}
+      {# Collectables module. The active checks match url_name prefixes (manage_brand*, manage_product_line*...). #}
+      <li class="md-side-nav__group {% if 'manage_article' in url_name or 'manage_brand' in url_name or 'manage_product_line' in url_name or 'manage_collectable' in url_name %}has-active{% endif %}">
         <span class="md-side-nav__group-title" id="manage-nav-collectables">
           <span class="material-symbols-outlined" aria-hidden="true">toys</span>
           Collectables
@@ -106,6 +157,22 @@
                href="{% url 'manage_articles' %}">
               <span class="material-symbols-outlined" aria-hidden="true">category</span>
               {% translate "Articles" %}
+            </a>
+          </li>
+          <li>
+            <a class="md-side-nav__link {% if 'manage_brand' in url_name %}is-active{% endif %}"
+               {% if 'manage_brand' in url_name %}aria-current="page"{% endif %}
+               href="{% url 'manage_brands' %}">
+              <span class="material-symbols-outlined" aria-hidden="true">sell</span>
+              {% translate "Brands" %}
+            </a>
+          </li>
+          <li>
+            <a class="md-side-nav__link {% if 'manage_product_line' in url_name %}is-active{% endif %}"
+               {% if 'manage_product_line' in url_name %}aria-current="page"{% endif %}
+               href="{% url 'manage_product_lines' %}">
+              <span class="material-symbols-outlined" aria-hidden="true">view_list</span>
+              {% translate "Lines" %}
             </a>
           </li>
           <li>

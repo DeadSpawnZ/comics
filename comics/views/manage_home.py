@@ -23,10 +23,12 @@ from comics.models import (
     AchievementCategory,
     Announcement,
     Article,
+    Brand,
     Collectable,
     Collection,
     Connecting,
     Edition,
+    ProductLine,
     Publishing,
     ReadingArc,
 )
@@ -44,6 +46,8 @@ MANAGE_PAGES = {
     "achievementcategory": (AchievementCategory, "manage_achievement_category_edit"),
     "announcement": (Announcement, "manage_announcement_edit"),
     "article": (Article, "manage_article_edit"),
+    "brand": (Brand, "manage_brand_edit"),
+    "productline": (ProductLine, "manage_product_line_edit"),
     "collectable": (Collectable, "manage_collectable_edit"),
 }
 
@@ -58,6 +62,8 @@ TYPE_FILTERS = [
     ("achievementcategory", gettext_lazy("Achievement categories")),
     ("announcement", gettext_lazy("Announcements")),
     ("article", gettext_lazy("Articles")),
+    ("brand", gettext_lazy("Brands")),
+    ("productline", gettext_lazy("Lines")),
     ("collectable", "Collectables"),
     ("other", gettext_lazy("Other")),
 ]
@@ -72,6 +78,8 @@ TYPE_LABELS = {
     "achievementcategory": gettext_lazy("Achievement category"),
     "announcement": gettext_lazy("Announcement"),
     "article": gettext_lazy("Article"),
+    "brand": gettext_lazy("Brand"),
+    "productline": gettext_lazy("Line"),
     "collectable": "Collectable",
     "issue": "Issue",
     "title": gettext_lazy("Title"),

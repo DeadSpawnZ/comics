@@ -1,0 +1,89 @@
+{% extends 'manage/base_manage.html' %}
+{% load i18n %}
+
+{% block breadcrumb %}
+<span>Collectables</span>
+<span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+<span class="is-current">{% translate "Lines" %}</span>
+{% endblock %}
+
+{% block manage_content %}
+<div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+  <div>
+    <h1 class="md-headline-small mb-0">{% translate "Lines" %}</h1>
+    <span class="md-body-medium">{% blocktranslate count counter=page_obj.paginator.count %}{{ counter }} line{% plural %}{{ counter }} lines{% endblocktranslate %}</span>
+  </div>
+  {# With a brand filter, the new line starts with that brand. #}
+  <a class="md-btn md-btn--filled" href="{% url 'manage_product_line_new' %}?{% if brand_filter %}brand={{ brand_filter }}&amp;{% endif %}next={{ request.get_full_path|urlencode }}">
+    <span class="material-symbols-outlined" aria-hidden="true">add</span>
+    {% translate "New line" %}
+  </a>
+</div>
+
+<div class="md-surface-card manage-table">
+  <div class="manage-toolbar">
+    <form method="get" class="manage-filters" role="search">
+      <div class="form-floating md-field">
+        <select class="form-select" id="filter-brand" name="brand" onchange="this.form.submit()">
+          <option value="">{% translate "All" context "brands" %}</option>
+          {% for brand in brands %}
+            <option value="{{ brand.pk }}" {% if brand.pk|stringformat:"s" == brand_filter %}selected{% endif %}>{{ brand.name }}</option>
+          {% endfor %}
+        </select>
+        <label for="filter-brand">{% translate "Brand" %}</label>
+      </div>
+      <div class="form-floating md-field">
+        <input type="search" class="form-control" id="filter-q" name="q" value="{{ query }}" placeholder="{% translate 'Search' %}">
+        <label for="filter-q">{% translate "Search line or brand" %}</label>
+      </div>
+      {% if query or brand_filter %}
+        <a class="md-btn md-btn--text" href="{% querystring q=None brand=None page=None %}">{% translate "Clear" %}</a>
+      {% endif %}
+    </form>
+  </div>
+
+  {% if not page_obj.object_list %}
+    <div class="text-center py-5">
+      <span class="material-symbols-outlined d-block mb-2 empty-state-icon" aria-hidden="true">search_off</span>
+      <p class="md-body-medium mb-0">{% translate "No lines match these filters." %}</p>
+    </div>
+  {% else %}
+    <ul class="manage-rows">
+      {% for line in page_obj %}
+        <li class="manage-row manage-row--no-thumb">
+          <div class="manage-row__main">
+            <a class="manage-row__title" href="{% url 'manage_product_line_edit' line.pk %}?next={{ request.get_full_path|urlencode }}">{{ line.name }}</a>
+            <div class="md-body-medium">
+              <a href="{% url 'manage_brand_edit' line.brand_id %}?next={{ request.get_full_path|urlencode }}">{{ line.brand.name }}</a>
+            </div>
+          </div>
+          <div class="manage-row__chips">
+            <a class="md-assist-chip text-decoration-none{% if line.article_count %} md-assist-chip--primary{% endif %}"
+               href="{% url 'manage_articles' %}?line={{ line.pk }}"
+               title="{% translate 'See its articles' %}">
+              <span class="material-symbols-outlined" aria-hidden="true">category</span>
+              {% blocktranslate count counter=line.article_count %}{{ counter }} article{% plural %}{{ counter }} articles{% endblocktranslate %}
+            </a>
+          </div>
+          <div class="manage-row__actions">
+            <a class="md-icon-btn" href="{% url 'manage_product_line_edit' line.pk %}?next={{ request.get_full_path|urlencode }}"
+               aria-label="{% blocktranslate with name=line.name %}Edit {{ name }}{% endblocktranslate %}" title="{% translate 'Edit' %}">
+              <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+            </a>
+            <button type="button" class="md-btn md-btn--danger-outlined" data-bs-toggle="modal" data-bs-target="#deleteDialog"
+                    data-delete-url="{% url 'manage_product_line_delete' line.pk %}" data-delete-name="{{ line }}"
+                    {% if line.article_count %}data-delete-blocked="{% blocktranslate count counter=line.article_count %}{{ counter }} article belongs to it: move it to another line first.{% plural %}{{ counter }} articles belong to it: move them to another line first.{% endblocktranslate %}"{% endif %}>
+              <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+              {% translate "Delete" %}
+            </button>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+</div>
+
+{% include 'includes/paginator.html' %}
+{% translate "Delete line?" as delete_title %}
+{% include 'manage/includes/delete_dialog.html' with delete_title=delete_title %}
+{% endblock %}

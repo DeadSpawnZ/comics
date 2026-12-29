@@ -462,6 +462,43 @@ NEW_TRANSLATIONS = {
     "Article created: %(article)s": "Artículo creado: %(article)s",
     "Article saved: %(article)s": "Artículo guardado: %(article)s",
     "Article deleted: %(article)s": "Artículo eliminado: %(article)s",
+    # Product lines of a brand (Article.line / Article.code).
+    "Number or code inside its line, e.g. GX-01.": "Número o código dentro de su línea, p. ej. GX-01.",
+    # Gestión of brands and product lines.
+    "A code needs a line: choose the line or leave the code empty.": "Un código necesita una línea: elige la línea o deja el código vacío.",
+    "This brand already has a line with that name.": "Esta marca ya tiene una línea con ese nombre.",
+    "A brand with that name already exists.": "Ya existe una marca con ese nombre.",
+    "Brand": "Marca",
+    "Line": "Línea",
+    "Code": "Código",
+    "No line": "Sin línea",
+    "Brand created: %(brand)s": "Marca creada: %(brand)s",
+    "Brand saved: %(brand)s": "Marca guardada: %(brand)s",
+    "Brand deleted: %(brand)s": "Marca eliminada: %(brand)s",
+    "Line created: %(line)s": "Línea creada: %(line)s",
+    "Line saved: %(line)s": "Línea guardada: %(line)s",
+    "Line deleted: %(line)s": "Línea eliminada: %(line)s",
+    "Brands": "Marcas",
+    "Lines": "Líneas",
+    "New brand": "Nueva marca",
+    "Search name": "Buscar nombre",
+    "No brands match these filters.": "Ninguna marca coincide con estos filtros.",
+    "See its lines": "Ver sus líneas",
+    "Delete brand?": "¿Eliminar marca?",
+    "Back to brands": "Volver a marcas",
+    "Edit brand": "Editar marca",
+    "New line": "Nueva línea",
+    "Search line or brand": "Buscar línea o marca",
+    "No lines match these filters.": "Ninguna línea coincide con estos filtros.",
+    "See its articles": "Ver sus artículos",
+    "Delete line?": "¿Eliminar línea?",
+    "Back to lines": "Volver a líneas",
+    "Edit line": "Editar línea",
+    # Collectables: product lines with the user's progress.
+    "All brands": "Todas las marcas",
+    "There are no lines with articles yet.": "Todavía no hay líneas con artículos.",
+    "You have %(owned)s of %(total)s": "Tienes %(owned)s de %(total)s",
+    "This line has no articles yet.": "Esta línea todavía no tiene artículos.",
     # Linking a MyComicShop cover to an existing edition (catalog_mycomicshop_link).
     "Choose the edition to link.": "Elige la edición que quieres vincular.",
     "The MyComicShop cover is missing.": "Falta la portada de MyComicShop.",
@@ -662,11 +699,77 @@ NEW_TRANSLATIONS = {
     "Series type": "Tipo de serie",
     "Magazine": "Revista",
     "A publishing with that title, year, series and language already exists for this kind of series.": "Ya existe un publishing con ese título, año, serie e idioma para este tipo de serie.",
+    # Gestión of the participants (Dealer).
+    "Participants": "Participantes",
+    "Owner": "Propietario",
+    "The owner cannot change: this participant already has pieces.": "El propietario no se puede cambiar: este participante ya tiene piezas.",
+    "The participant must belong to the collector of the piece.": "El participante debe pertenecer al coleccionista de la pieza.",
+    "New participant": "Nuevo participante",
+    "Search name, real name or Facebook": "Buscar nombre, nombre real o Facebook",
+    "No participants match this search.": "Ningún participante coincide con esta búsqueda.",
+    "Delete participant?": "¿Eliminar participante?",
+    "Back to participants": "Volver a participantes",
+    "Edit participant": "Editar participante",
+    "See its collection pieces": "Ver sus piezas de colección",
+    "Real name": "Nombre real",
+    "A participant with that name already exists.": "Ya existe un participante con ese nombre.",
+    "Participant created: %(dealer)s": "Participante creado: %(dealer)s",
+    "Participant saved: %(dealer)s": "Participante guardado: %(dealer)s",
+    "Participant deleted: %(dealer)s": "Participante eliminado: %(dealer)s",
+    "“%(name)s” cannot be deleted: it is the participant of %(pieces)s.": "“%(name)s” no se puede eliminar: es el participante de %(pieces)s.",
+    "“%(name)s” cannot be deleted: it is the participant of %(collections)s and %(collectables)s.": "“%(name)s” no se puede eliminar: es el participante de %(collections)s y %(collectables)s.",
+    # Gestión of the titles (Title).
+    "Titles": "Títulos",
+    "New title": "Nuevo título",
+    "No titles match this search.": "Ningún título coincide con esta búsqueda.",
+    "Delete title?": "¿Eliminar título?",
+    "Back to titles": "Volver a títulos",
+    "Title created: %(title)s": "Título creado: %(title)s",
+    "Title saved: %(title)s": "Título guardado: %(title)s",
+    "Title deleted: %(title)s": "Título eliminado: %(title)s",
+    "“%(name)s” cannot be deleted: it is the title of %(publishings)s.": "“%(name)s” no se puede eliminar: es el título de %(publishings)s.",
+    # Gestión of the artists (Artist).
+    "Artists": "Artistas",
+    "Search artist": "Buscar artista",
+    "No artists match this search.": "Ningún artista coincide con esta búsqueda.",
+    "Delete artist?": "¿Eliminar artista?",
+    "Back to artists": "Volver a artistas",
+    "Edit artist": "Editar artista",
+    "Photo": "Foto",
+    "Current photo": "Foto actual",
+    "Photo (JPEG, PNG or WebP, up to 5 MB)": "Foto (JPEG, PNG o WebP, hasta 5 MB)",
+    "An artist with that name already exists.": "Ya existe un artista con ese nombre.",
+    "“%(name)s” already exists: artist names are compared ignoring case, accents and spaces.": "“%(name)s” ya existe: los nombres de artista se comparan sin distinguir mayúsculas, acentos ni espacios.",
+    "Artist created: %(artist)s": "Artista creado: %(artist)s",
+    "Artist saved: %(artist)s": "Artista guardado: %(artist)s",
+    "Artist deleted: %(artist)s": "Artista eliminado: %(artist)s",
+    "“%(name)s” cannot be deleted: it has %(first)s.": "“%(name)s” no se puede eliminar: tiene %(first)s.",
+    "“%(name)s” cannot be deleted: it has %(first)s and %(second)s.": "“%(name)s” no se puede eliminar: tiene %(first)s y %(second)s.",
+    "“%(name)s” cannot be deleted: it has %(first)s, %(second)s and %(third)s.": "“%(name)s” no se puede eliminar: tiene %(first)s, %(second)s y %(third)s.",
+    "“%(name)s” could not be deleted. Try again.": "“%(name)s” no se pudo eliminar. Inténtalo de nuevo.",
+    # Gestión of the editorials (Editorial) and their aliases.
+    "Editorials": "Editoriales",
+    "Aliases": "Alias",
+    "No aliases": "Sin alias",
+    "Search editorial or alias": "Buscar editorial o alias",
+    "New editorial": "Nueva editorial",
+    "No editorials match this search.": "Ninguna editorial coincide con esta búsqueda.",
+    "Delete editorial?": "¿Eliminar editorial?",
+    "Back to editorials": "Volver a editoriales",
+    "Edit editorial": "Editar editorial",
+    "Other names of this editorial in the external catalogues: an import matches a publisher by the editorial's name or by one of its aliases. To add an alias, fill in the empty row; to add more, save and continue editing.": "Otros nombres de esta editorial en los catálogos externos: una importación reconoce a una editorial por su nombre o por uno de sus alias. Para añadir un alias, llena la fila vacía; para añadir más, guarda y sigue editando.",
+    "“%(name)s” is repeated: aliases are compared ignoring case, accents and spaces.": "“%(name)s” está repetido: los alias se comparan sin distinguir mayúsculas, acentos ni espacios.",
+    "Editorial created: %(editorial)s": "Editorial creada: %(editorial)s",
+    "Editorial saved: %(editorial)s": "Editorial guardada: %(editorial)s",
+    "Editorial deleted: %(editorial)s": "Editorial eliminada: %(editorial)s",
+    "“%(name)s” cannot be deleted: it is the editorial of %(publishings)s.": "“%(name)s” no se puede eliminar: es la editorial de %(publishings)s.",
+    "The aliases could not be saved: one of them matches another alias. Check them and try again.": "No se pudieron guardar los alias: uno de ellos coincide con otro alias. Revísalos e inténtalo de nuevo.",
 }
 
 
 # JavaScript texts (djangojs.po), checked the same way.
 NEW_JS_TRANSLATIONS = {
+    "The participants could not be loaded": "No se pudieron cargar los participantes",
     # MyComicShop series dialog and the cover values of an import (catalog_import.js).
     "Cover: %(values)s": "Portada: %(values)s",
     "MyComicShop ID": "ID de MyComicShop",
@@ -826,6 +929,37 @@ NEW_PLURALS = {
         "“%(name)s” no se puede eliminar: tiene %(count)d pieza registrada.",
         "“%(name)s” no se puede eliminar: tiene %(count)d piezas registradas.",
     ),
+    ("%(counter)s brand", "%(counter)s brands"): ("%(counter)s marca", "%(counter)s marcas"),
+    ("%(counter)s line", "%(counter)s lines"): ("%(counter)s línea", "%(counter)s líneas"),
+    (
+        "“%(name)s” cannot be deleted: it has %(count)d line.",
+        "“%(name)s” cannot be deleted: it has %(count)d lines.",
+    ): (
+        "“%(name)s” no se puede eliminar: tiene %(count)d línea.",
+        "“%(name)s” no se puede eliminar: tiene %(count)d líneas.",
+    ),
+    (
+        "“%(name)s” cannot be deleted: %(count)d article belongs to it.",
+        "“%(name)s” cannot be deleted: %(count)d articles belong to it.",
+    ): (
+        "“%(name)s” no se puede eliminar: tiene %(count)d artículo.",
+        "“%(name)s” no se puede eliminar: tiene %(count)d artículos.",
+    ),
+    # Why a brand or line of the Gestión lists cannot be deleted (data-delete-blocked).
+    (
+        "It has %(counter)s line: delete it or move it to another brand first.",
+        "It has %(counter)s lines: delete them or move them to another brand first.",
+    ): (
+        "Tiene %(counter)s línea: elimínala o muévela a otra marca primero.",
+        "Tiene %(counter)s líneas: elimínalas o muévelas a otra marca primero.",
+    ),
+    (
+        "%(counter)s article belongs to it: move it to another line first.",
+        "%(counter)s articles belong to it: move them to another line first.",
+    ): (
+        "Tiene %(counter)s artículo: muévelo a otra línea primero.",
+        "Tiene %(counter)s artículos: muévelos a otra línea primero.",
+    ),
     # Reverting an issue's series or number while editions follow it.
     (
         "it changes the series or number, and %(count)d edition that shares them would no longer match "
@@ -871,6 +1005,39 @@ NEW_PLURALS = {
         "Portada: %(counter)s variante",
         "Portada: %(counter)s variantes",
     ),
+    # Gestión of the participants (Dealer).
+    ("%(counter)s participant", "%(counter)s participants"): ("%(counter)s participante", "%(counter)s participantes"),
+    ("%(counter)s collection piece", "%(counter)s collection pieces"): (
+        "%(counter)s pieza de colección",
+        "%(counter)s piezas de colección",
+    ),
+    ("%(counter)s collectable piece", "%(counter)s collectable pieces"): (
+        "%(counter)s pieza de collectables",
+        "%(counter)s piezas de collectables",
+    ),
+    # Gestión of the titles (Title). The publishing count reuses the publishing list's entry.
+    ("%(counter)s title", "%(counter)s titles"): ("%(counter)s título", "%(counter)s títulos"),
+    ("%(counter)s publishing", "%(counter)s publishings"): ("%(counter)s publishing", "%(counter)s publishings"),
+    # Gestión of the artists (Artist).
+    ("%(counter)s artist", "%(counter)s artists"): ("%(counter)s artista", "%(counter)s artistas"),
+    ("%(counter)s story credit", "%(counter)s story credits"): (
+        "%(counter)s crédito de historia",
+        "%(counter)s créditos de historia",
+    ),
+    ("%(counter)s cover credit", "%(counter)s cover credits"): (
+        "%(counter)s crédito de portada",
+        "%(counter)s créditos de portada",
+    ),
+    ("%(counter)s signature", "%(counter)s signatures"): ("%(counter)s firma", "%(counter)s firmas"),
+    # Gestión of the editorials (Editorial). The publishing count reuses the publishing list's entry.
+    ("%(counter)s editorial", "%(counter)s editorials"): ("%(counter)s editorial", "%(counter)s editoriales"),
+    (
+        "It has %(counter)s alias, which is deleted with it.",
+        "It has %(counter)s aliases, which are deleted with it.",
+    ): (
+        "Tiene %(counter)s alias, que se elimina con ella.",
+        "Tiene %(counter)s alias, que se eliminan con ella.",
+    ),
 }
 
 
@@ -886,6 +1053,7 @@ NEW_JS_PLURALS = {
 }
 
 NEW_CONTEXT_TRANSLATIONS = {
+    ("pieces", "All (newest trade first)"): "Todas (más recientes primero)",
     ("rarities", "All"): "Todas",
     ("challenge", "Earned"): "Conseguido",
     ("challenge", "Not earned yet"): "Aún no conseguido",
@@ -895,6 +1063,8 @@ NEW_CONTEXT_TRANSLATIONS = {
     ("categories", "All"): "Todas",
     ("article", "Limited to"): "Limitado a",
     ("articles", "All"): "Todos",
+    ("lines", "All"): "Todas",
+    ("brands", "All"): "Todas",
     # MyComicShop import batches.
     ("import batch", "Open"): "Abierto",
     ("import batch", "Closed"): "Cerrado",

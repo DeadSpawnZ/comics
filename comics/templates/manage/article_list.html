@@ -32,11 +32,24 @@
         <label for="filter-category">{% translate "Category" %}</label>
       </div>
       <div class="form-floating md-field">
+        <select class="form-select" id="filter-line" name="line" onchange="this.form.submit()">
+          <option value="">{% translate "All" context "lines" %}</option>
+          {% for brand, options in line_options %}
+            <optgroup label="{{ brand }}">
+              {% for value, name in options %}
+                <option value="{{ value }}" {% if value|stringformat:"s" == line_filter %}selected{% endif %}>{{ name }}</option>
+              {% endfor %}
+            </optgroup>
+          {% endfor %}
+        </select>
+        <label for="filter-line">{% translate "Line" %}</label>
+      </div>
+      <div class="form-floating md-field">
         <input type="search" class="form-control" id="filter-q" name="q" value="{{ query }}" placeholder="{% translate 'Search' %}">
         <label for="filter-q">{% translate "Search name or description" %}</label>
       </div>
-      {% if query or category_filter %}
-        <a class="md-btn md-btn--text" href="{% querystring q=None category=None page=None %}">{% translate "Clear" %}</a>
+      {% if query or category_filter or line_filter %}
+        <a class="md-btn md-btn--text" href="{% querystring q=None category=None line=None page=None %}">{% translate "Clear" %}</a>
       {% endif %}
     </form>
   </div>

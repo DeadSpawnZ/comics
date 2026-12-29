@@ -53,7 +53,7 @@
           <option value="">{% translate "All participants" %}</option>
           <option value="{{ no_participant }}" {% if filters.participant == no_participant %}selected{% endif %}>{% translate "No participant" %}</option>
           {% for dealer in participants %}
-            <option value="{{ dealer.pk }}" {% if dealer.pk|stringformat:"s" == filters.participant %}selected{% endif %}>{{ dealer.name }}</option>
+            <option value="{{ dealer.pk }}" {% if dealer.pk|stringformat:"s" == filters.participant %}selected{% endif %}>{{ dealer.name }}{% if not filters.collector %} · {{ dealer.owner.username }}{% endif %}</option>
           {% endfor %}
         </select>
         <label for="filter-participant">{% translate "Participant" %}</label>
@@ -90,7 +90,7 @@
         {% include 'manage/includes/collection_row.html' %}
         {% endfor %}
       </ul>
-      <div class="list-section-label">{% translate "All (A–Z)" context "pieces" %}</div>
+      <div class="list-section-label">{% translate "All (newest trade first)" context "pieces" %}</div>
     {% endif %}
     <ul class="manage-rows">
       {% for piece in page_obj %}

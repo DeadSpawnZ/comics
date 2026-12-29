@@ -1,0 +1,18 @@
+{% load i18n %}
+{% comment %}
+  The product line filter of the Collectables pages (a select grouped by brand that submits its form).
+  Params: line_options (product_line_choices), selected_line (the id, or None).
+{% endcomment %}
+<div class="form-floating md-field">
+  <select name="line" id="filter-line" class="form-select" onchange="this.form.submit()">
+    <option value="">{% translate "All" context "lines" %}</option>
+    {% for brand, options in line_options %}
+      <optgroup label="{{ brand }}">
+        {% for value, name in options %}
+          <option value="{{ value }}" {% if value == selected_line %}selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </optgroup>
+    {% endfor %}
+  </select>
+  <label for="filter-line">{% translate "Line" %}</label>
+</div>

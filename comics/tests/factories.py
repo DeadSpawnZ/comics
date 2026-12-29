@@ -14,12 +14,15 @@ from comics.models import (
     Achievement,
     AchievementCategory,
     Article,
+    Brand,
     Collectable,
     Collection,
     Dealer,
     Edition,
     Editorial,
+    ProductLine,
     Publishing,
+    Title,
     WantedEdition,
 )
 
@@ -47,6 +50,11 @@ def make_editorial(**fields: Any) -> Editorial:
     return Editorial.objects.create(**fields)
 
 
+def make_title(**fields: Any) -> Title:
+    fields.setdefault("name", f"Title {next(_sequence)}")
+    return Title.objects.create(**fields)
+
+
 def make_publishing(*, editorials: list[Editorial] | None = None, **fields: Any) -> Publishing:
     fields.setdefault("publishing_title", f"Series {next(_sequence)}")
     fields.setdefault("year", 2000)
@@ -64,9 +72,10 @@ def make_edition(*, publishing: Publishing | None = None, **fields: Any) -> Edit
     return edition
 
 
-def make_dealer(**fields: Any) -> Dealer:
+def make_dealer(*, owner: User | None = None, **fields: Any) -> Dealer:
+    """A participant of `owner` (a new user if not given). A piece only accepts its collector's."""
     fields.setdefault("name", f"Dealer {next(_sequence)}")
-    return Dealer.objects.create(**fields)
+    return Dealer.objects.create(owner=owner or make_user(), **fields)
 
 
 def make_collection(*, collector: User, edition: Edition, **fields: Any) -> Collection:
@@ -77,6 +86,16 @@ def make_collection(*, collector: User, edition: Edition, **fields: Any) -> Coll
 
 def make_wanted_edition(*, collector: User, edition: Edition, notes: str = "") -> WantedEdition:
     return WantedEdition.objects.create(collector=collector, edition=edition, notes=notes)
+
+
+def make_brand(**fields: Any) -> Brand:
+    fields.setdefault("name", f"Brand {next(_sequence)}")
+    return Brand.objects.create(**fields)
+
+
+def make_product_line(*, brand: Brand | None = None, **fields: Any) -> ProductLine:
+    fields.setdefault("name", f"Line {next(_sequence)}")
+    return ProductLine.objects.create(brand=brand or make_brand(), **fields)
 
 
 def make_article(**fields: Any) -> Article:

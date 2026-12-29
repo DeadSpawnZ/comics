@@ -31,6 +31,7 @@ from .catalog import (
 )
 from .collections import (
     Article,
+    Brand,
     Collectable,
     CollectableQuerySet,
     Collection,
@@ -38,6 +39,7 @@ from .collections import (
     Connecting,
     ConnectingPiece,
     Dealer,
+    ProductLine,
     ReadingArc,
     ReadingArcEntry,
     Signature,
@@ -88,6 +90,7 @@ __all__ = [
     "current_year",
     # collections
     "Article",
+    "Brand",
     "Collectable",
     "CollectableQuerySet",
     "Collection",
@@ -95,6 +98,7 @@ __all__ = [
     "Connecting",
     "ConnectingPiece",
     "Dealer",
+    "ProductLine",
     "ReadingArc",
     "ReadingArcEntry",
     "Signature",

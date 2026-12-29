@@ -188,10 +188,11 @@ class CollectableTests(ComiTestCase):
         self.assertEqual(list(theirs), [own])
 
     def test_duplicate_trade_of_the_same_collector_is_rejected(self) -> None:
-        dealer = make_dealer()
+        dealer = make_dealer(owner=self.collector)
         fields = {"article": self.article, "amount": Decimal("10"), "participant": dealer}
         make_collectable(collector=self.collector, **fields)
-        make_collectable(collector=make_user(), **fields)  # another collector may record the same trade
+        other = make_user()  # another collector may record the same trade, with their own participant
+        make_collectable(collector=other, **{**fields, "participant": make_dealer(owner=other, name=dealer.name)})
 
         with self.assertRaises(IntegrityError), transaction.atomic():
             make_collectable(collector=self.collector, **fields)
@@ -237,7 +238,8 @@ class CollectablesCollectionPageTests(CollectablesPagesTestCase):
 
     def test_shows_only_the_pieces_the_user_still_owns(self) -> None:
         mine = make_article(name="Batman bust", description="Resin", category=Article.CategoryChoices.FIGURE)
-        make_collectable(collector=self.collector, article=mine, participant=make_dealer(name="Comic Shop"))
+        shop = make_dealer(owner=self.collector, name="Comic Shop")
+        make_collectable(collector=self.collector, article=mine, participant=shop)
         self.sell(make_collectable(collector=self.collector, article=make_article(name="Sold pin")))
         make_collectable(collector=self.other, article=make_article(name="Not mine"))
         make_collectable(collector=self.other, article=mine, notes="Note of another collector")
@@ -268,6 +270,14 @@ class CollectablesCollectionPageTests(CollectablesPagesTestCase):
     def test_empty_state(self) -> None:
         self.assertContains(self.get(self.url), "No pieces match these filters.")
 
+    def test_the_filters_sit_above_the_grid_not_in_the_side_column(self) -> None:
+        page = self.get(self.url, letter="B").content.decode()
+        self.assertNotIn("filtersPanel", page)
+        toolbar = page.index('class="collection-toolbar"')
+        self.assertLess(toolbar, page.index('<div class="row g-3">'))
+        # The search and category form keeps the picked letter.
+        self.assertIn('<input type="hidden" name="letter" value="B">', page[toolbar:])
+
     def test_is_paginated(self) -> None:
         article = make_article()
         for _ in range(collectables_views.PAGE_LIMIT + 1):
@@ -277,10 +287,14 @@ class CollectablesCollectionPageTests(CollectablesPagesTestCase):
         self.assertEqual(len(self.get(self.url, page="2").context["page_obj"]), 1)
 
     def test_query_count_does_not_grow_with_the_pieces(self) -> None:
-        make_collectable(collector=self.collector, article=make_article(), participant=make_dealer())
+        make_collectable(
+            collector=self.collector, article=make_article(), participant=make_dealer(owner=self.collector)
+        )
         few = self.queries(self.url)
         for _ in range(5):
-            make_collectable(collector=self.collector, article=make_article(), participant=make_dealer())
+            make_collectable(
+                collector=self.collector, article=make_article(), participant=make_dealer(owner=self.collector)
+            )
         self.assertEqual(self.queries(self.url), few)
 
     def test_top_nav_and_side_nav_mark_the_section(self) -> None:
@@ -362,7 +376,7 @@ class CollectablesArticleDetailTests(CollectablesPagesTestCase):
     def test_shows_the_article_and_only_the_users_trades(self) -> None:
         make_collectable(collector=self.collector, article=self.article, amount=Decimal("120.00"), notes="Mint in box")
         sold = make_collectable(collector=self.collector, article=self.article, amount=Decimal("80.00"))
-        self.sell(sold, amount=Decimal("150.00"), participant=make_dealer(name="Buyer Shop"))
+        self.sell(sold, amount=Decimal("150.00"), participant=make_dealer(owner=self.collector, name="Buyer Shop"))
         make_collectable(collector=self.other, article=self.article, notes="Note of another collector")
 
         response = self.get(self.url)
@@ -402,11 +416,13 @@ class CollectablesArticleDetailTests(CollectablesPagesTestCase):
         self.assertContains(self.get(self.url), f'href="{url}"')
 
     def test_query_count_does_not_grow_with_the_trades(self) -> None:
-        self.sell(make_collectable(collector=self.collector, article=self.article, participant=make_dealer()))
+        dealer = make_dealer(owner=self.collector)
+        self.sell(make_collectable(collector=self.collector, article=self.article, participant=dealer))
         few = self.queries(self.url)
         for _ in range(5):
-            purchase = make_collectable(collector=self.collector, article=self.article, participant=make_dealer())
-            self.sell(purchase, participant=make_dealer())
+            dealer = make_dealer(owner=self.collector)
+            purchase = make_collectable(collector=self.collector, article=self.article, participant=dealer)
+            self.sell(purchase, participant=make_dealer(owner=self.collector))
         self.assertEqual(self.queries(self.url), few)
 
 
@@ -418,7 +434,7 @@ class CollectablePieceNewTests(CollectablesPagesTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.article = make_article(name="Spawn figure", category=Article.CategoryChoices.FIGURE, image=image_upload())
-        self.dealer = make_dealer(name="Toy Shop")
+        self.dealer = make_dealer(owner=self.collector, name="Toy Shop")
 
     def post(self, **fields: object) -> HttpResponse:
         data = {
@@ -589,7 +605,7 @@ class CollectableEntryFormGestionTests(ComiTestCase):
         self.assertIn("previous_trade", form.errors)
 
     def test_duplicate_uses_the_form_message(self) -> None:
-        dealer = make_dealer()
+        dealer = make_dealer(owner=self.collector)
         self.form(participant=dealer.pk).save()
         form = self.form(participant=dealer.pk)
         self.assertFalse(form.is_valid())
@@ -618,7 +634,7 @@ class CollectablePurchasesApiTests(CollectablesPagesTestCase):
             article=self.article,
             trade_date=datetime.date(2024, 1, 1),
             amount=Decimal("15.50"),
-            participant=make_dealer(name="Shop"),
+            participant=make_dealer(owner=self.collector, name="Shop"),
         )
         late = make_collectable(collector=self.collector, article=self.article, trade_date=datetime.date(2024, 6, 1))
         self.sell(make_collectable(collector=self.collector, article=self.article))
@@ -660,7 +676,8 @@ class CollectablePurchasesApiTests(CollectablesPagesTestCase):
 class CollectableAdminTests(ComiTestCase):
     def setUp(self) -> None:
         self.client.force_login(make_superuser())
-        self.piece = make_collectable(collector=make_user(), article=make_article(), participant=make_dealer())
+        owner = make_user()
+        self.piece = make_collectable(collector=owner, article=make_article(), participant=make_dealer(owner=owner))
 
     def test_pages_load(self) -> None:
         for url in [

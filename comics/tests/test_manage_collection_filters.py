@@ -38,8 +38,8 @@ URL = reverse("manage_collections")
 
 class CollectionListFilterTestCase(ComiTestCase):
     """Two collectors, each with an unsold purchase and a sold one (with its sale); one of them also
-    has a sale that points to no purchase. Two titles, two dealers in comic trades, one idle dealer
-    and one that only trades articles."""
+    has a sale that points to no purchase. Two titles, two dealers of each collector in comic
+    trades (with the same names), one idle dealer and one that only trades articles."""
 
     def setUp(self) -> None:
         self.manager = make_user(role=ADMINISTRATORS)
@@ -47,10 +47,12 @@ class CollectionListFilterTestCase(ComiTestCase):
         self.alice = make_user(username="alice")
         self.bob = make_user(username="bob")
 
-        self.alpha = make_dealer(name="Alpha Comics")
-        self.zeta = make_dealer(name="Zeta Store")
-        self.idle = make_dealer(name="Idle Dealer")
-        self.articles_only = make_dealer(name="Article Dealer")
+        self.alpha = make_dealer(owner=self.alice, name="Alpha Comics")
+        self.zeta = make_dealer(owner=self.alice, name="Zeta Store")
+        self.bob_alpha = make_dealer(owner=self.bob, name="Alpha Comics")
+        self.bob_zeta = make_dealer(owner=self.bob, name="Zeta Store")
+        self.idle = make_dealer(owner=self.alice, name="Idle Dealer")
+        self.articles_only = make_dealer(owner=self.alice, name="Article Dealer")
         make_collectable(collector=self.alice, article=make_article(), participant=self.articles_only)
 
         batman = make_edition(publishing=make_publishing(publishing_title="Batman"), number="1")
@@ -66,9 +68,9 @@ class CollectionListFilterTestCase(ComiTestCase):
         self.a_sold = piece(self.alice, spawn, datetime.date(2024, 2, 1), 30, participant=self.zeta)
         self.a_sale = piece(self.alice, spawn, datetime.date(2024, 5, 1), 50, previous_trade=self.a_sold, **sale)
         # Same date as a_sold and same amount as b_sold, so both sorts need their pk tiebreaker.
-        self.b_unlinked = piece(self.bob, batman, datetime.date(2024, 2, 1), 7, participant=self.zeta, **sale)
+        self.b_unlinked = piece(self.bob, batman, datetime.date(2024, 2, 1), 7, participant=self.bob_zeta, **sale)
         self.b_owned = piece(self.bob, batman, datetime.date(2023, 12, 1), 5)
-        self.b_sold = piece(self.bob, batman, datetime.date(2023, 11, 1), 7, participant=self.alpha)
+        self.b_sold = piece(self.bob, batman, datetime.date(2023, 11, 1), 7, participant=self.bob_alpha)
         self.b_sale = piece(self.bob, batman, datetime.date(2024, 6, 1), 70, previous_trade=self.b_sold, **sale)
         self.all_pieces = [
             self.a_owned,
@@ -109,7 +111,15 @@ class SearchTests(CollectionListFilterTestCase):
 
 class ParticipantFilterTests(CollectionListFilterTestCase):
     def test_filters_by_dealer(self) -> None:
-        self.assert_lists([self.a_owned, self.b_sold], participant=str(self.alpha.pk))
+        self.assert_lists([self.a_owned], participant=str(self.alpha.pk))
+        self.assert_lists([self.b_sold], participant=str(self.bob_alpha.pk))
+        self.assert_lists([self.a_owned], participant=str(self.alpha.pk), collector=str(self.alice.pk))
+
+    def test_a_participant_of_another_collector_is_ignored(self) -> None:
+        # What switching the collector selector submits while a participant was chosen.
+        params = {"participant": str(self.alpha.pk), "collector": str(self.bob.pk)}
+        self.assert_lists([self.b_unlinked, self.b_owned, self.b_sold, self.b_sale], **params)
+        self.assertEqual(self.get(**params).context["filters"].participant, "")
 
     def test_none_lists_the_pieces_without_participant(self) -> None:
         self.assert_lists([self.a_sale, self.b_owned, self.b_sale], participant="none")
@@ -121,7 +131,17 @@ class ParticipantFilterTests(CollectionListFilterTestCase):
 
     def test_selector_lists_only_the_dealers_of_comic_trades(self) -> None:
         participants = list(self.get().context["participants"])
-        self.assertEqual(participants, [self.alpha, self.zeta])
+        self.assertEqual(participants, [self.alpha, self.bob_alpha, self.zeta, self.bob_zeta])
+
+    def test_repeated_names_say_whose_they_are(self) -> None:
+        response = self.get()
+        for dealer, text in [(self.alpha, "Alpha Comics · alice"), (self.bob_alpha, "Alpha Comics · bob")]:
+            self.assertContains(response, f'<option value="{dealer.pk}">{text}</option>', html=True)
+
+    def test_with_a_collector_only_theirs_are_listed(self) -> None:
+        response = self.get(collector=str(self.bob.pk))
+        self.assertEqual(list(response.context["participants"]), [self.bob_alpha, self.bob_zeta])
+        self.assertContains(response, f'<option value="{self.bob_alpha.pk}">Alpha Comics</option>', html=True)
 
     def test_selector_keeps_the_choice(self) -> None:
         response = self.get(participant="none")
@@ -162,8 +182,8 @@ class SortTests(CollectionListFilterTestCase):
             return (piece.edition.publishing.publishing_title, piece.trade_date, piece.pk)
 
         orders = {
-            "": self.expected(title),
-            "date_desc": self.expected(lambda piece: (-piece.trade_date.toordinal(), -piece.pk)),
+            "": self.expected(lambda piece: (-piece.trade_date.toordinal(), -piece.pk)),
+            "title": self.expected(title),
             "date_asc": self.expected(lambda piece: (piece.trade_date, piece.pk)),
             "amount_desc": self.expected(lambda piece: (-piece.amount, -piece.pk)),
             "amount_asc": self.expected(lambda piece: (piece.amount, piece.pk)),
@@ -173,8 +193,18 @@ class SortTests(CollectionListFilterTestCase):
             with self.subTest(sort=sort):
                 self.assertEqual(self.listed(sort=sort), expected)
 
-    def test_an_unknown_sort_falls_back_to_title(self) -> None:
+    def test_an_unknown_sort_falls_back_to_the_newest_trade_first(self) -> None:
         self.assertEqual(self.listed(sort="price"), self.listed())
+        # "date_desc" was the explicit newest-first option before it became the default.
+        self.assertEqual(self.listed(sort="date_desc"), self.listed())
+
+    def test_default_is_the_newest_trade_first_and_filters_keep_it(self) -> None:
+        response = self.get()
+        self.assertContains(response, '<option value="" selected>Trade date: newest first</option>', html=True)
+        newest_first = self.expected(lambda piece: (-piece.trade_date.toordinal(), -piece.pk))
+        narrowed = self.listed(participant="none")
+        self.assertTrue(narrowed)
+        self.assertEqual(narrowed, [pk for pk in newest_first if pk in narrowed])
 
     def test_select_is_tied_to_the_filters_form(self) -> None:
         response = self.get(sort="amount_asc")
@@ -202,13 +232,13 @@ class TabCounterTests(CollectionListFilterTestCase):
                 self.assertEqual(self.counts(**params), expected)
 
     def test_tab_links_keep_the_active_params(self) -> None:
-        response = self.get(status="sold", sort="date_desc", participant="none")
+        response = self.get(status="sold", sort="title", participant="none")
         links = re.findall(r'class="manage-tab[^"]*"[^>]*?href="([^"]+)"', response.content.decode(), re.S)
         self.assertEqual(len(links), 3)
         for link in links:
             params = parse_qs(urlsplit(html.unescape(link)).query)
             self.assertEqual(params["status"], ["sold"])
-            self.assertEqual(params["sort"], ["date_desc"])
+            self.assertEqual(params["sort"], ["title"])
             self.assertEqual(params["participant"], ["none"])
 
     def test_paginator_keeps_the_active_params(self) -> None:
@@ -257,12 +287,12 @@ class ClearLinkTests(CollectionListFilterTestCase):
             participant="none",
             status="owned",
             tipo="buying",
-            sort="date_desc",
+            sort="title",
             page="1",
         )
         link = self.clear_link(response)
         self.assertIsNotNone(link)
-        self.assertEqual(parse_qs(urlsplit(link).query), {"tipo": ["buying"], "sort": ["date_desc"]})
+        self.assertEqual(parse_qs(urlsplit(link).query), {"tipo": ["buying"], "sort": ["title"]})
 
     def test_shown_for_each_filter(self) -> None:
         for params in [{"q": "bat"}, {"collector": str(self.bob.pk)}, {"participant": "none"}, {"status": "sold"}]:

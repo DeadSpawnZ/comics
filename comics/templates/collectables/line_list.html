@@ -1,0 +1,53 @@
+{% extends 'collectables/base_collectables.html' %}
+{% load i18n %}
+
+{% block breadcrumb %}<span class="is-current">{% translate "Lines" %}</span>{% endblock %}
+
+{% block collectables_content %}
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+  <div>
+    <h1 class="md-headline-small mb-0">{% translate "Lines" %}</h1>
+    <span class="md-body-medium">{% blocktranslate count counter=line_count %}{{ counter }} line{% plural %}{{ counter }} lines{% endblocktranslate %}</span>
+  </div>
+  {% if brand_filter is not None %}
+    <a class="md-btn md-btn--text" href="{% url 'collectables_lines' %}">{% translate "All brands" %}</a>
+  {% endif %}
+</div>
+
+{% if not groups %}
+  <div class="md-surface-card text-center py-5">
+    <span class="material-symbols-outlined d-block mb-2 empty-state-icon" aria-hidden="true">view_list</span>
+    <p class="md-body-medium mb-0">{% translate "There are no lines with articles yet." %}</p>
+  </div>
+{% endif %}
+
+{% for brand, lines in groups %}
+  <section class="mb-4" aria-labelledby="brand-{{ brand.pk }}">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+      <h2 class="md-title-medium mb-0" id="brand-{{ brand.pk }}">
+        <a class="text-body text-decoration-none" href="{% url 'collectables_lines' %}?brand={{ brand.pk }}">{{ brand.name }}</a>
+      </h2>
+      <a class="md-btn md-btn--text" href="{% url 'collectables_articles' %}?brand={{ brand.pk }}">{% translate "See its articles" %}</a>
+    </div>
+    <div class="row g-3">
+      {% for line in lines %}
+        {% widthratio line.owned_count line.article_count 100 as percent %}
+        <div class="col-12 col-md-6 col-xl-4">
+          <a class="md-card d-block text-decoration-none" href="{% url 'collectables_line_detail' line.pk %}">
+            <div class="p-3">
+              <div class="md-title-medium text-body">{{ line.name }}</div>
+              <div class="md-body-medium mb-2">
+                {% blocktranslate with owned=line.owned_count total=line.article_count %}You have {{ owned }} of {{ total }}{% endblocktranslate %}
+              </div>
+              <div class="md-progress" role="progressbar" aria-valuenow="{{ percent }}" aria-valuemin="0" aria-valuemax="100"
+                   aria-label="{% translate 'Progress' %}">
+                <div class="md-progress__bar" style="width: {{ percent }}%"></div>
+              </div>
+            </div>
+          </a>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+{% endfor %}
+{% endblock %}

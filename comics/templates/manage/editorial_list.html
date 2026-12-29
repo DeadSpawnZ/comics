@@ -1,0 +1,50 @@
+{% extends 'manage/base_manage.html' %}
+{% load i18n %}
+
+{% block breadcrumb %}
+<span class="is-current">{% translate "Editorials" %}</span>
+{% endblock %}
+
+{% block manage_content %}
+<div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+  <div>
+    <h1 class="md-headline-small mb-0">{% translate "Editorials" %}</h1>
+    <span class="md-body-medium">{% blocktranslate count counter=page_obj.paginator.count %}{{ counter }} editorial{% plural %}{{ counter }} editorials{% endblocktranslate %}</span>
+  </div>
+  <a class="md-btn md-btn--filled" href="{% url 'manage_editorial_new' %}?next={{ request.get_full_path|urlencode }}">
+    <span class="material-symbols-outlined" aria-hidden="true">add</span>
+    {% translate "New editorial" %}
+  </a>
+</div>
+
+<div class="md-surface-card manage-table">
+  <div class="manage-toolbar">
+    <form method="get" class="manage-filters" role="search">
+      <div class="form-floating md-field">
+        <input type="search" class="form-control" id="filter-q" name="q" value="{{ query }}" placeholder="{% translate 'Search' %}">
+        <label for="filter-q">{% translate "Search editorial or alias" %}</label>
+      </div>
+      {% if query %}
+        <a class="md-btn md-btn--text" href="{% querystring q=None page=None %}">{% translate "Clear" %}</a>
+      {% endif %}
+    </form>
+  </div>
+
+  {% if not page_obj.object_list %}
+    <div class="text-center py-5">
+      <span class="material-symbols-outlined d-block mb-2 empty-state-icon" aria-hidden="true">search_off</span>
+      <p class="md-body-medium mb-0">{% translate "No editorials match this search." %}</p>
+    </div>
+  {% else %}
+    <ul class="manage-rows">
+      {% for editorial in page_obj %}
+      {% include 'manage/includes/editorial_row.html' %}
+      {% endfor %}
+    </ul>
+  {% endif %}
+</div>
+
+{% include 'includes/paginator.html' %}
+{% translate "Delete editorial?" as delete_title %}
+{% include 'manage/includes/delete_dialog.html' with delete_title=delete_title %}
+{% endblock %}

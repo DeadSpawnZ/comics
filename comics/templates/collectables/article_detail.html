@@ -34,6 +34,10 @@
       <h2 class="md-title-medium mb-3">{% translate "Article data" %}</h2>
       <dl class="md-list">
         <dt>{% translate "Category" %}</dt><dd>{{ article.get_category_display }}</dd>
+        {% if article.line %}
+          <dt>{% translate "Line" %}</dt><dd><a href="{% url 'collectables_line_detail' article.line_id %}">{{ article.line }}</a></dd>
+        {% endif %}
+        {% if article.code %}<dt>{% translate "Code" %}</dt><dd>{{ article.code }}</dd>{% endif %}
         <dt>{% translate "Limited to" context "article" %}</dt><dd>{{ article.limited_to|default:"—" }}</dd>
         <dt>{% translate "Description" %}</dt><dd>{{ article.description|default:"—"|linebreaksbr }}</dd>
       </dl>

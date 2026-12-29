@@ -103,6 +103,7 @@ flowchart TD
     views_manage --> achievements
     views_manage --> catalog_sources
     views_manage --> forms
+    views_manage --> helper
     views_manage --> history
     views_manage --> models
     views_manage --> roles
@@ -136,7 +137,7 @@ Cada caja es un módulo de `comics/models/`; una flecha indica que los modelos d
 ```mermaid
 flowchart LR
     catalog["<b>Catálogo</b><br/>Artist, CollectedIssue, Edition, EditionCoverArtist, Editorial, EditorialAlias, Issue, IssueCreator, Publishing, Title"]
-    collections["<b>Colecciones</b><br/>Article, Collectable, Collection, Connecting, ConnectingPiece, Dealer, ReadingArc, ReadingArcEntry, Signature, WantedEdition"]
+    collections["<b>Colecciones</b><br/>Article, Brand, Collectable, Collection, Connecting, ConnectingPiece, Dealer, ProductLine, ReadingArc, ReadingArcEntry, Signature, WantedEdition"]
     change_requests["<b>Solicitudes de cambio</b><br/>ChangeRequest"]
     imports["<b>Lotes de importación</b><br/>ImportBatch, ImportBatchNumber, ImportBatchRow"]
     achievements["<b>Logros</b><br/>Achievement, AchievementCategory, AchievementTier, UserAchievement"]
@@ -145,7 +146,7 @@ flowchart LR
     auth["<b>django.contrib.auth</b><br/>User, Group"]
     achievements -->|1| auth
     change_requests -->|3| auth
-    collections -->|3| auth
+    collections -->|4| auth
     collections -->|8| catalog
     imports -->|1| auth
     imports -->|4| catalog
@@ -261,7 +262,8 @@ erDiagram
 erDiagram
     Dealer {
         BigAutoField id PK
-        CharField name UK
+        ForeignKey owner FK
+        CharField name
         CharField real_name
         CharField fb
     }
@@ -310,6 +312,16 @@ erDiagram
         PositiveSmallIntegerField row
         PositiveSmallIntegerField column
     }
+    Brand {
+        BigAutoField id PK
+        CharField name UK
+    }
+    ProductLine {
+        BigAutoField id PK
+        ForeignKey brand FK
+        CharField name
+        TextField description
+    }
     Article {
         BigAutoField id PK
         CharField name
@@ -317,6 +329,8 @@ erDiagram
         CharField category
         PositiveIntegerField limited_to "null"
         ImageField image "null"
+        ForeignKey line FK "null"
+        CharField code
     }
     Collectable {
         BigAutoField id PK
@@ -338,6 +352,7 @@ erDiagram
         TextField notes
         DateTimeField completed_at "null"
     }
+    User ||--o{ Dealer : "owner"
     User ||--o{ Collection : "collector"
     Edition ||--o{ Collection : "edition"
     Dealer |o--o{ Collection : "participant"
@@ -348,6 +363,8 @@ erDiagram
     Issue ||--o{ ReadingArcEntry : "issue"
     Connecting ||--o{ ConnectingPiece : "connecting"
     Edition ||--o{ ConnectingPiece : "edition"
+    Brand ||--o{ ProductLine : "brand"
+    ProductLine |o--o{ Article : "line"
     User ||--o{ Collectable : "collector"
     Article ||--o{ Collectable : "article"
     Dealer |o--o{ Collectable : "participant"

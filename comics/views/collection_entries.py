@@ -1,5 +1,5 @@
 """Registering pieces (Collection records): in Gestión for any collector, and in Mis comics for
-the signed-in user. Both use CollectionEntryForm and the two small JSON endpoints below."""
+the signed-in user. Both use CollectionEntryForm and the small JSON endpoints below."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ from comics.forms import (
 )
 from comics.helper import parse_date_or_none, parse_id_or_none
 from comics.models import Collection, CollectionQuerySet, Dealer, Edition, Signature, TradeStatus
-from comics.views.manage_editions import PAGE_SIZE, RECENT_COUNT_LONG
+from comics.views.listing import PAGE_SIZE, RECENT_COUNT_LONG
 from comics.views.utils import (
     carry_over_query,
     first_sale_date,
@@ -51,10 +51,13 @@ CARRY_OVER = ("publishing", "trade_date", "trade_type", "participant", "collecto
 TYPE_TABS = [("", "all"), (Collection.TradeChoices.BUYING, "buying"), (Collection.TradeChoices.SELLING, "selling")]
 # The "participant" filter value for pieces with no participant (any other value is a Dealer id).
 NO_PARTICIPANT = "none"
-# Orderings of the Gestión collection list: "sort" value -> (label, order_by). The default ("") is A-Z by
-# title; each one ends in the pk so the pages stay stable when the other values tie.
+# Orderings of the Gestión collection list: "sort" value -> (label, order_by). The default ("") is the
+# newest trade first; the filters (tab, collector, participant, status, search) only narrow the list in
+# whatever order is chosen. Each one ends in the pk so the pages stay stable when the other values tie.
+# The old "date_desc" value is now the default: an old link with it falls back to "" (same order).
 SORT_OPTIONS: dict[str, tuple[Promise, tuple[str, ...]]] = {
-    "": (
+    "": (gettext_lazy("Trade date: newest first"), ("-trade_date", "-pk")),
+    "title": (
         gettext_lazy("Title A–Z"),
         (
             "edition__publishing__publishing_title",
@@ -65,7 +68,6 @@ SORT_OPTIONS: dict[str, tuple[Promise, tuple[str, ...]]] = {
             "pk",
         ),
     ),
-    "date_desc": (gettext_lazy("Trade date: newest first"), ("-trade_date", "-pk")),
     "date_asc": (gettext_lazy("Trade date: oldest first"), ("trade_date", "pk")),
     "amount_desc": (gettext_lazy("Amount: highest first"), ("-amount", "-pk")),
     "amount_asc": (gettext_lazy("Amount: lowest first"), ("amount", "pk")),
@@ -159,6 +161,15 @@ def api_purchases(request: HttpRequest) -> JsonResponse:
     return JsonResponse({"results": [{"id": item.pk, "label": purchase_label(item)} for item in purchases]})
 
 
+@login_required
+@require_GET
+def api_participants(request: HttpRequest) -> JsonResponse:
+    """The participants a piece (of a comic or a collectable) can have: those of its collector. Only
+    Gestión users may ask about another collector's."""
+    dealers = Dealer.objects.for_owner(requested_collector(request)).order_by("name")
+    return JsonResponse({"results": [{"id": dealer.pk, "label": dealer.name} for dealer in dealers]})
+
+
 # ---------- Mis comics: "Nueva pieza" for the signed-in user ----------
 
 
@@ -197,14 +208,21 @@ class CollectionListFilters:
     @classmethod
     def from_request(cls, request: HttpRequest) -> CollectionListFilters:
         params = request.GET
+        collector = _digits_or_empty(params.get("collector", ""))
         participant = params.get("participant", "")
+        if participant != NO_PARTICIPANT:
+            participant = _digits_or_empty(participant)
+            # A participant chosen before switching to another collector: no piece can have both, and
+            # the selector does not list it, so it is ignored.
+            if participant and collector and not Dealer.objects.filter(pk=participant, owner_id=collector).exists():
+                participant = ""
         trade_type = params.get("tipo", "")
         status = params.get("status", "")
         sort = params.get("sort", "")
         return cls(
             query=params.get("q", "").strip(),
-            collector=_digits_or_empty(params.get("collector", "")),
-            participant=participant if participant == NO_PARTICIPANT else _digits_or_empty(participant),
+            collector=collector,
+            participant=participant,
             status=status if status in TradeStatus.values else "",
             trade_type=trade_type if trade_type in Collection.TradeChoices.values else "",
             sort=sort if sort in SORT_OPTIONS else "",
@@ -252,11 +270,21 @@ def collection_list(request: HttpRequest) -> HttpResponse:
     )
 
     page_obj = Paginator(pieces, PAGE_SIZE).get_page(request.GET.get("page"))
-    # The latest additions go first (only on the unfiltered first page in the default order), then the A-Z list.
+    # The latest additions go first (only on the unfiltered first page in the default order), then every
+    # piece, newest trade first.
     recent = []
     if page_obj.number == 1 and filters == CollectionListFilters():
         rows = Collection.objects.select_related(*related).prefetch_related(editorials).with_sale_date()
         recent = list(rows.order_by("-id")[:RECENT_COUNT_LONG])
+    # Only the dealers that take part in some comic trade, A-Z: the chosen collector's, or everyone's
+    # (the names may repeat, so the template adds whose they are).
+    participants = (
+        Dealer.objects.filter(Exists(Collection.objects.filter(participant=OuterRef("pk"))))
+        .select_related("owner")
+        .order_by("name", "owner__username")
+    )
+    if filters.collector:
+        participants = participants.filter(owner_id=filters.collector)
     return render(
         request,
         "manage/collection_list.html",
@@ -267,8 +295,7 @@ def collection_list(request: HttpRequest) -> HttpResponse:
             "tabs": tabs,
             "filters": filters,
             "collectors": User.objects.order_by("username"),
-            # Only the dealers that take part in some comic trade, A-Z (Dealer.Meta.ordering).
-            "participants": Dealer.objects.filter(Exists(Collection.objects.filter(participant=OuterRef("pk")))),
+            "participants": participants,
             "no_participant": NO_PARTICIPANT,
             "statuses": TradeStatus.choices,
             "sort_options": [(value, label) for value, (label, _order) in SORT_OPTIONS.items()],

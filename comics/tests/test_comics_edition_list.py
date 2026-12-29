@@ -7,7 +7,7 @@ from unittest import mock
 from django.urls import reverse
 
 from comics.roles import ADMINISTRATORS
-from comics.views.manage_editions import RECENT_COUNT, RECENT_COUNT_LONG
+from comics.views.listing import RECENT_COUNT, RECENT_COUNT_LONG
 
 from .base import ComiTestCase
 from .factories import make_collection, make_edition, make_user, make_wanted_edition

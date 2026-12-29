@@ -52,5 +52,6 @@
 
 {% block extra_js %}
 <script src="{% static 'js/custom/piece_form.js' %}"></script>
+<script src="{% static 'js/custom/participant_select.js' %}" data-participants-url="{% url 'comics_api_participants' %}"></script>
 <script src="{% static 'js/custom/signature_formset.js' %}"></script>
 {% endblock %}

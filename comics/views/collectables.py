@@ -1,27 +1,33 @@
 """Collectables module: the signed-in user's pieces and the shared Article catalogue, laid out like
-My comics (Collection and Editions), plus "New piece" for the signed-in user. Only the signed-in
-user's own pieces are ever shown."""
+My comics (Collection and Editions), the product lines with the user's progress in each, plus "New
+piece" for the signed-in user. Only the signed-in user's own pieces are ever shown."""
 
 from __future__ import annotations
 
-from typing import Any, TypeVar
+from typing import Any
 
 from django.contrib import messages
 from django.contrib.admin.models import ADDITION, CHANGE
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
-from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Model, Q, QuerySet
+from django.db.models import Q
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET
 
-from comics.forms import CollectableEntryForm, article_images, available_collectable_purchases, purchase_label
+from comics.forms import (
+    CollectableEntryForm,
+    article_images,
+    available_collectable_purchases,
+    product_line_choices,
+    purchase_label,
+)
 from comics.helper import parse_date_or_none, parse_id_or_none
-from comics.models import Article, Collectable
+from comics.models import Article, Brand, Collectable, ProductLine
+from comics.views.listing import page_context
 from comics.views.utils import carry_over_query, initial_from_query, log_action, requested_collector, safe_next_url
 
 PAGE_LIMIT = 30
@@ -30,20 +36,27 @@ ALPHABET = [chr(i) for i in range(ord("A"), ord("Z") + 1)]
 # the collector only exists in the Gestión form.
 CARRY_OVER = ("trade_date", "trade_type", "participant", "collector")
 
-M = TypeVar("M", bound=Model)
-
 
 def _filter_context(request: HttpRequest) -> dict[str, Any]:
-    """Letter chip, search text and category from the query string (an unknown category is ignored),
-    with what the filter widgets need to render."""
+    """Letter chip, search text, category, product line and brand from the query string, with what
+    the filter widgets need to render. An unknown category, line or brand (or an id that is not a
+    number) is ignored. The brand has no select of its own: the Lines pages link to it."""
     category = request.GET.get("category", "")
     if category not in Article.CategoryChoices.values:
         category = ""
+    line_options = product_line_choices()
+    line_id = parse_id_or_none(request.GET.get("line"))
+    if line_id not in {value for _brand, options in line_options for value, _name in options}:
+        line_id = None
+    brand_id = parse_id_or_none(request.GET.get("brand"))
     return {
         "selected_letter": request.GET.get("letter", ""),
         "query": request.GET.get("q", "").strip(),
         "selected_category": category,
         "category_choices": Article.CategoryChoices.choices,
+        "selected_line": line_id,
+        "line_options": line_options,
+        "selected_brand": Brand.objects.filter(pk=brand_id).first() if brand_id is not None else None,
         "alphabet": ALPHABET,
     }
 
@@ -59,15 +72,11 @@ def _article_filter(filters: dict[str, Any], prefix: str = "") -> Q:
         condition &= Q(**{f"{prefix}name__icontains": query}) | Q(**{f"{prefix}description__icontains": query})
     if filters["selected_category"]:
         condition &= Q(**{f"{prefix}category": filters["selected_category"]})
+    if filters["selected_line"]:
+        condition &= Q(**{f"{prefix}line": filters["selected_line"]})
+    if filters["selected_brand"]:
+        condition &= Q(**{f"{prefix}line__brand": filters["selected_brand"]})
     return condition
-
-
-def _page_context(request: HttpRequest, queryset: QuerySet[M]) -> dict[str, Any]:
-    page_obj = Paginator(queryset, PAGE_LIMIT).get_page(request.GET.get("page"))
-    return {
-        "page_obj": page_obj,
-        "elided_page_range": page_obj.paginator.get_elided_page_range(page_obj.number, on_each_side=1, on_ends=1),
-    }
 
 
 @login_required
@@ -80,7 +89,8 @@ def collectables_view(request: HttpRequest) -> HttpResponse:
         .select_related("article", "participant")
         .order_by("article__name", "trade_date", "pk")
     )
-    return render(request, "collectables/collectables.html", {**filters, **_page_context(request, pieces)})
+    context = {**filters, **page_context(request, pieces, per_page=PAGE_LIMIT)}
+    return render(request, "collectables/collectables.html", context)
 
 
 @login_required
@@ -88,7 +98,7 @@ def article_list(request: HttpRequest) -> HttpResponse:
     """The shared article catalogue, flagged with how many pieces of each the user owns."""
     filters = _filter_context(request)
     articles = Article.objects.filter(_article_filter(filters)).order_by("name", "pk")
-    context = {**filters, **_page_context(request, articles)}
+    context = {**filters, **page_context(request, articles, per_page=PAGE_LIMIT)}
 
     page_obj = context["page_obj"]
     counts = (
@@ -104,7 +114,7 @@ def article_list(request: HttpRequest) -> HttpResponse:
 @login_required
 def article_detail(request: HttpRequest, pk: int) -> HttpResponse:
     """An article with every purchase and sale of it by the signed-in user."""
-    article = get_object_or_404(Article, pk=pk)
+    article = get_object_or_404(Article.objects.select_related("line__brand"), pk=pk)
     trades = list(
         Collectable.objects.filter(collector=request.user, article=article)
         .with_sold_flag()
@@ -123,6 +133,51 @@ def article_detail(request: HttpRequest, pk: int) -> HttpResponse:
             "back_url": safe_next_url(request, reverse("collectables_articles")),
             "trades": trades,
             "owned_count": owned_count,
+        },
+    )
+
+
+@login_required
+def line_list(request: HttpRequest) -> HttpResponse:
+    """Every product line with at least one article, grouped by brand, with how many of its articles
+    the user owns. `?brand=<id>` narrows the page to one brand."""
+    lines = (
+        ProductLine.objects.with_progress(request.user)
+        .filter(article_count__gt=0)
+        .select_related("brand")
+        # Explicit order: Meta.ordering is ignored by aggregated queries.
+        .order_by("brand__name", "name", "pk")
+    )
+    brand_id = parse_id_or_none(request.GET.get("brand"))
+    if brand_id is not None:
+        lines = lines.filter(brand_id=brand_id)
+    groups: dict[int, tuple[Brand, list[ProductLine]]] = {}
+    for line in lines:
+        groups.setdefault(line.brand_id, (line.brand, []))[1].append(line)
+    return render(
+        request,
+        "collectables/line_list.html",
+        {
+            "groups": list(groups.values()),
+            "line_count": sum(len(group) for _brand, group in groups.values()),
+            "brand_filter": brand_id,
+        },
+    )
+
+
+@login_required
+def line_detail(request: HttpRequest, pk: int) -> HttpResponse:
+    """A product line with its articles (by code, then name), each flagged with whether the user owns it."""
+    line = get_object_or_404(ProductLine.objects.select_related("brand"), pk=pk)
+    articles = list(line.articles.with_owned_flag(request.user).order_by("code", "name", "pk"))
+    return render(
+        request,
+        "collectables/line_detail.html",
+        {
+            "line": line,
+            "articles": articles,
+            "owned": sum(1 for article in articles if article.is_owned),
+            "total": len(articles),
         },
     )
 
