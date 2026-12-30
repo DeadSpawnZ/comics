@@ -67,7 +67,9 @@ def make_publishing(*, editorials: list[Editorial] | None = None, **fields: Any)
 def make_edition(*, publishing: Publishing | None = None, **fields: Any) -> Edition:
     fields.setdefault("number", str(next(_sequence)))
     fields.setdefault("release_date", datetime.date(2000, 1, 1))
-    edition = Edition(publishing=publishing or make_publishing(), **fields)
+    publishing = publishing or make_publishing()
+    fields.setdefault("format", publishing.default_format)  # a collected publishing refuses single issues
+    edition = Edition(publishing=publishing, **fields)
     edition.save()
     return edition
 

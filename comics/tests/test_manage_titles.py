@@ -19,7 +19,7 @@ from comics.roles import ADMINISTRATORS
 from comics.views.listing import PAGE_SIZE, RECENT_COUNT_LONG
 
 from .base import ComiTestCase
-from .factories import make_publishing, make_title, make_user
+from .factories import make_edition, make_publishing, make_title, make_user
 
 
 class ManageTitlesTestCase(ComiTestCase):
@@ -147,8 +147,30 @@ class ManageTitleListTests(ManageTitlesTestCase):
         self.assertEqual(self.names(q="BAT"), ["Batgirl", "Batman"])
         self.assertEqual(self.names(q="  robin "), ["Robin"])
         response = self.get(self.url, q="nothing-like-this")
-        self.assertContains(response, "No titles match this search.")
+        self.assertContains(response, "No titles match these filters.")
         self.assertContains(response, "0 titles")
+
+    def test_filters_the_titles_without_editions(self) -> None:
+        make_title(name="No publishings")
+        self.add_publishings(make_title(name="Empty publishings"), 2)
+        batman = make_title(name="Batman")
+        self.add_publishings(batman, 1)  # one empty publishing next to one with editions
+        used = make_publishing(title=batman)
+        make_edition(publishing=used, number="1")
+        make_edition(publishing=used, number="2")
+
+        self.assertEqual(self.names(editions="none"), ["Empty publishings", "No publishings"])
+        self.assertEqual(self.names(editions="none", q="empty"), ["Empty publishings"])
+        self.assertEqual(self.names(editions="nope"), ["Batman", "Empty publishings", "No publishings"])
+
+        response = self.get(self.url, editions="none")
+        self.assertEqual(response.context["recent"], [])
+        self.assertEqual([title.publishing_count for title in response.context["page_obj"]], [2, 0])
+        self.assertContains(response, '<option value="none" selected>Without editions</option>', html=True)
+        self.assertContains(response, "2 titles")
+        self.assertContains(response, "Clear")
+        # The rows and "New title" come back to the filtered list.
+        self.assertContains(response, f"next={quote(f'{self.url}?editions=none')}")
 
     def test_sorted_by_name_and_paginated(self) -> None:
         for index in reversed(range(PAGE_SIZE + 1)):

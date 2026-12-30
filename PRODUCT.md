@@ -76,6 +76,31 @@ abiertas y las limitaciones conocidas, en [`BACKLOG.md`](BACKLOG.md).
 | **Article** | Un artículo del catálogo de collectables (figura, print, pin…), compartido por todos. Se mantiene desde Gestión. |
 | **Collectable** | Una compra o una venta de un artículo por un coleccionista. Como en `Collection`, una venta apunta a la compra que cierra (`previous_trade`). |
 
+### Tipo de serie y formato
+
+El **tipo de serie** de un publishing dice qué formato tienen normalmente sus ediciones, y es el que
+se propone al dar de alta una edición en Gestión:
+
+| Tipo de serie del publishing | Formato propuesto |
+| --- | --- |
+| Ongoing series, Limited series, One-shot, Annual | Grapa (*single issue*) |
+| Magazine | Revista |
+| Trade paperback, Graphic novel | TPB |
+| Hardcover, Omnibus | HC |
+
+Es solo una propuesta para ediciones nuevas: nunca reemplaza un formato elegido a mano, traído por la
+importación o recuperado de un borrador, ni toca una edición guardada. En un lote de importación manda
+el formato de la variante (el cambiado a mano o, si no lo hay, el valor común del lote y luego el del
+catálogo); si nadie dice nada se usa el propuesto por el tipo del publishing, que la página del lote
+muestra como "preseleccionado" antes de crear.
+
+**Combinaciones rechazadas:** un publishing recopilatorio (Trade paperback, Hardcover, Omnibus, Graphic
+novel) no admite ediciones en formato grapa, prestige, ashcan ni revista; sí TPB, HC (un HC en
+una línea de TPB es válido) y digital. Tampoco se puede cambiar un publishing a un tipo recopilatorio
+mientras tenga ediciones en esos formatos. Al revés sí se permite: un publishing periódico puede tener
+una edición TPB o HC. La regla vale en Gestión, el admin, los lotes, las solicitudes de cambio y al
+restaurar una versión.
+
 ### Edición principal de un issue
 
 Un issue puede tener muchas ediciones; la **edición principal** es la que lo representa donde se

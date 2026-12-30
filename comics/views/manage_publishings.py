@@ -182,7 +182,7 @@ def editorial_create_api(request: HttpRequest) -> JsonResponse:
 @require_POST
 def publishing_create_api(request: HttpRequest) -> JsonResponse:
     """Also answers the publishing title, which the edition form uses to name the edition's own issue,
-    and the start date, which it proposes as the edition's release date."""
+    and the start date and the default format, which it proposes for the edition."""
     form = PublishingDialogForm(request.POST)
     duplicate = _("A publishing with these values already exists.")
     publishing = _create(request, form, duplicate) if form.is_valid() else None
@@ -194,6 +194,7 @@ def publishing_create_api(request: HttpRequest) -> JsonResponse:
             "label": publishing.select_label,
             "publishing_title": publishing.publishing_title,
             "date": publishing.date.isoformat(),
+            "format": publishing.default_format,
         }
     )
 
