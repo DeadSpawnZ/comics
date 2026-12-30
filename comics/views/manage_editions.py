@@ -184,9 +184,10 @@ def edition_form(request: HttpRequest, pk: int | None = None) -> HttpResponse:  
     initial = {}
     if not edition and request.GET.get("publishing", "").isdigit():
         initial["publishing"] = int(request.GET["publishing"])  # e.g. "New edition" from a publishing
-        start = Publishing.objects.filter(pk=initial["publishing"]).values_list("date", flat=True).first()
-        if start:
-            initial["release_date"] = start  # the publishing's start date, as when it is picked on the page
+        chosen = Publishing.objects.filter(pk=initial["publishing"]).first()
+        if chosen:
+            # The publishing's start date and usual format, as when it is picked on the page.
+            initial.update(release_date=chosen.date, format=chosen.default_format)
     form = EditionManageForm(request.POST or None, request.FILES or None, instance=edition, initial=initial)
     shown_issue = IssueSectionForm.shown_issue(request.POST or None, edition.issue if edition else None)
     issue_form = IssueSectionForm(request.POST or None, instance=shown_issue)
@@ -289,6 +290,9 @@ def edition_form(request: HttpRequest, pk: int | None = None) -> HttpResponse:  
                 # while the date is the one the page started with on a new, unsent edition.
                 "publishingDates": {publishing.pk: publishing.date.isoformat() for publishing in publishings},
                 "fillReleaseDate": edition is None and not form.is_bound,
+                # The same for its usual format, until the user, the import or a draft sets the field.
+                "publishingFormats": {publishing.pk: publishing.default_format for publishing in publishings},
+                "fillFormat": edition is None and not form.is_bound,
                 "collected": issue_payloads(collected[i] for i in collected_ids if i in collected),
             },
         },

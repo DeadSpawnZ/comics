@@ -52,6 +52,15 @@ from PIL import Image
 from ..helper import name_key, square_jpeg
 from ..history import TrackedHistory, record_change
 from .base import PictureModel, _random_name
+from .series_types import (
+    DEFAULT_FORMATS,
+    PERIODICAL_FORMATS,
+    PERIODICAL_SERIES_TYPES,
+    FormatChoices,
+    SeriesTypeChoices,
+    validate_edition_format,
+    validate_series_type,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -239,37 +248,6 @@ def current_year() -> int:
     return datetime.now().year
 
 
-class SeriesTypeChoices(TextChoices):
-    """What kind of line a publishing is (modelled on Metron's series type), as
-    Publishing.SeriesTypeChoices. Periodical types are single issues; collected types reprint them,
-    so a collected line may share title, year, series and language with the periodical one (e.g. a
-    TPB line of a 1996 crossover).
-
-    The labels are deliberately not translatable: this is collector jargon (TPB, one-shot, omnibus)
-    that reads best in English in every language."""
-
-    # Periodical.
-    ONGOING = "ongoing", "Ongoing series"
-    LIMITED = "limited", "Limited series"
-    ONE_SHOT = "one_shot", "One-shot"
-    ANNUAL = "annual", "Annual"
-    MAGAZINE = "magazine", "Magazine"
-    # Collected.
-    TRADE_PAPERBACK = "trade_paperback", "Trade paperback"
-    HARDCOVER = "hardcover", "Hardcover"
-    OMNIBUS = "omnibus", "Omnibus"
-    GRAPHIC_NOVEL = "graphic_novel", "Graphic novel"
-
-
-# Every periodical type is one line: an ongoing and a limited series of the same title, year, series
-# and language are duplicates. Each collected type is a line of its own.
-PERIODICAL_SERIES_TYPES = (
-    SeriesTypeChoices.ONGOING,
-    SeriesTypeChoices.LIMITED,
-    SeriesTypeChoices.ONE_SHOT,
-    SeriesTypeChoices.ANNUAL,
-    SeriesTypeChoices.MAGAZINE,
-)
 SERIES_TYPE_COLUMN = ExpressionWrapper(F("series_type"), output_field=CharField())
 DUPLICATE_PUBLISHING_CODE = "duplicate_publishing_line"
 DUPLICATE_PUBLISHING_MESSAGE = _(
@@ -291,7 +269,7 @@ class Publishing(Model):
         DE = "de", _("German")
         FR = "fr", _("French")
 
-    # Defined at module level because Meta (its constraint) cannot see this class body.
+    # Defined in comics.models.series_types, with what each type says about its editions' format.
     SeriesTypeChoices = SeriesTypeChoices
 
     title = ForeignKey(Title, on_delete=PROTECT, null=True)  # noqa: DJ012
@@ -363,6 +341,11 @@ class Publishing(Model):
             return ""
         return f" · {self.get_series_type_display()}"
 
+    @property
+    def default_format(self) -> FormatChoices:
+        """The format proposed for a new edition of this publishing."""
+        return DEFAULT_FORMATS[self.series_type]
+
     def identification_numbers(self) -> list[ExternalIdentifier]:
         """The series ids that are set, in a fixed order (Metron, Comic Vine, GCD, MyComicShop), with
         the series pages built from the integers alone (see Issue.identification_numbers)."""
@@ -387,6 +370,7 @@ class Publishing(Model):
         self.process_publishing_title()
 
         self.validate_duplicates()
+        self.validate_series_type()
         super().save(*args, **kwargs)
 
     def process_year(self) -> None:
@@ -395,6 +379,18 @@ class Publishing(Model):
 
     def process_publishing_title(self) -> None:
         self.publishing_title = self.publishing_title.strip()
+
+    def clean_fields(self, exclude: Iterable[str] | None = None) -> None:
+        """Also check the series type against the editions it has. Here and not in clean() to honour
+        `exclude` (see Issue.clean_fields)."""
+        super().clean_fields(exclude=exclude)
+        if "series_type" not in (exclude or ()):
+            self.validate_series_type()
+
+    def validate_series_type(self) -> None:
+        """Refuse a collected type while editions have a format it cannot have."""
+        if self.pk and self.series_type not in self.PERIODICAL_TYPES:
+            validate_series_type(self.series_type, self.edition_set.filter(format__in=PERIODICAL_FORMATS).count())
 
     def clean(self) -> None:
         # The values save() derives, before full_clean checks the line (validate_constraints), so a
@@ -611,14 +607,8 @@ class Edition(Model):
     """The physical copy (what is colloquially called a "comic"): cover/variant, printing,
     format. It belongs to a publishing and points to the issue it contains, or to several if it is a compilation."""
 
-    class FormatChoices(TextChoices):
-        SINGLE_ISSUE = "single_issue", _("Single issue")
-        PRESTIGE = "prestige", _("Prestige")
-        TRADE_PAPERBACK = "trade_paperback", _("TPB - Trade Paperback")
-        HARDCOVER = "hardcover", _("HC - Hardcover")
-        ASHCAN = "ashcan", _("Ashcan")
-        DIGITAL = "digital", _("Digital")
-        MAGAZINE = "magazine", _("Magazine")
+    # Defined in comics.models.series_types, with the formats each kind of publishing accepts.
+    FormatChoices = FormatChoices
 
     class RarityChoices(TextChoices):
         COMMON = "common", _("Common")
@@ -836,8 +826,21 @@ class Edition(Model):
         if coincidences.exists():
             raise ValidationError("Duplicated comic")
 
+    def clean_fields(self, exclude: Iterable[str] | None = None) -> None:
+        """Also check the format against the publishing. Here and not in clean() to honour `exclude`
+        (see Issue.clean_fields); save() checks it whatever the form had."""
+        super().clean_fields(exclude=exclude)
+        if not {"publishing", "format"} & set(exclude or ()):
+            self.validate_format()
+
+    def validate_format(self) -> None:
+        """Refuse a single issue (or another periodical format) in a collected publishing."""
+        if self.publishing_id is not None:
+            validate_edition_format(self.publishing.series_type, self.format)
+
     def validate(self) -> None:
         self.validate_duplicate()
+        self.validate_format()
 
     def process_variant(self) -> None:
         self.variant = self.variant.upper().strip()

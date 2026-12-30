@@ -37,7 +37,8 @@ from .service import fill_publishing_series_id, link_mycomicshop_edition
 # The statuses of a row create_rows (re)tries; CREATED and LINKED rows already have their edition.
 RETRIED = (ImportBatchRow.Status.PENDING, ImportBatchRow.Status.FAILED)
 # Required edition form fields the Gestión page preselects for a new edition: a row whose source
-# says nothing about one gets the same value. The release date and the cover price are never
+# says nothing about one gets the same value (the format, the usual one for the type of the
+# publishing chosen for the batch: see _preselected_value). The release date and the cover price are never
 # defaulted (facts of the edition). A field whose source value Comi refused (the proposal's
 # `rejected`: a 7th printing, a series type without format, a variant too long...) is never
 # defaulted nor sent empty, which would save a wrong edition (e.g. the main cover "A"): the row
@@ -286,17 +287,27 @@ def row_form_values(row: ImportBatchRow, *, overrides: bool = True) -> RowFormVa
     (proposal["rejected"]), which is never defaulted. A refused field neither the batch defaults nor
     the row's overrides give is `refused`; a key in one of those layers counts even when empty: the
     user chose it (an empty required field still fails in the form). With `overrides=False`, the
-    values the row inherits, as if it had no overrides. Reads `row.batch`; no queries."""
+    values the row inherits, as if it had no overrides. Reads `row.batch` and its publishing
+    (select_related them for several rows); no other queries."""
     values = effective_values(row, overrides=overrides)
     rejected = row.proposal.get(REJECTED, [])
     given = row.batch.defaults.keys() | (row.overrides.keys() if overrides else set())
     preselected = []
     for name in PRESELECTED_FIELDS:
         if not values.get(name) and name not in rejected:
-            values[name] = str(Edition._meta.get_field(name).default)
+            values[name] = _preselected_value(row.batch, name)
             preselected.append(name)
     refused = [name for name in rejected if name not in given]
     return RowFormValues(values=values, preselected=preselected, refused=refused)
+
+
+def _preselected_value(batch: ImportBatch, name: str) -> str:
+    """What the Gestión page preselects in the PRESELECTED_FIELDS field `name` of a new edition of the
+    batch's publishing: the format that publishing's type usually has (the page of the batch shows it
+    before anything is created), and the model's default for the rest, or without a publishing."""
+    if name == "format" and batch.publishing is not None:
+        return str(batch.publishing.default_format)
+    return str(Edition._meta.get_field(name).default)
 
 
 def _rejected_errors(values: RowFormValues) -> dict[str, list[str]]:
