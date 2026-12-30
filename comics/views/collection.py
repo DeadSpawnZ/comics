@@ -36,9 +36,7 @@ def _attach_sibling_editions(collections: Sequence[Collection], user: User) -> N
     by_issue = {}
     if issue_ids:
         editions = (
-            Edition.objects.filter(issue_id__in=issue_ids)
-            .select_related("publishing")
-            .order_by("release_date", "publishing__publishing_title", "number", "variant", "printing")
+            Edition.objects.filter(issue_id__in=issue_ids).select_related("publishing").order_by(*Edition.COVER_ORDER)
         )
         owned_ids = set(
             Collection.objects.owned_by(user)

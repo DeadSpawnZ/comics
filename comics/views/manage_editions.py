@@ -153,14 +153,14 @@ def edition_catalog_context(request: HttpRequest, recent_count: int = RECENT_COU
 
 
 def sibling_editions_of(edition: Edition) -> list[Edition]:
-    """Other editions of the same issue (empty for compilations)."""
+    """Other editions of the same issue, by cover name (empty for compilations)."""
     if not edition.issue_id:
         return []
     return list(
         Edition.objects.filter(issue_id=edition.issue_id)
         .exclude(pk=edition.pk)
         .select_related("publishing")
-        .order_by("release_date", "publishing__publishing_title", "number", "variant", "printing")
+        .order_by(*Edition.COVER_ORDER)
     )
 
 

@@ -762,6 +762,20 @@ class Edition(Model):
         ("event_exclusive", _("Event exclusives")),
     )
 
+    # How the editions of one issue are listed: by the name of their cover (the parts of variant_label,
+    # in its order), then the printings of each cover. Release dates often differ between variants, so
+    # they only break ties.
+    COVER_ORDER = (
+        "event_exclusive",
+        "retailer_exclusive",
+        "variant",
+        "printing",
+        "publishing__publishing_title",
+        "number",
+        "release_date",
+        "pk",
+    )
+
     @property
     def variant_label(self) -> str:
         """How the cover is named: "event store variant", leaving out the empty parts
