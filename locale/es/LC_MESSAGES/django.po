@@ -5121,3 +5121,22 @@ msgid "%(counter)s article belongs to it: move it to another line first."
 msgid_plural "%(counter)s articles belong to it: move them to another line first."
 msgstr[0] "Tiene %(counter)s artículo: muévelo a otra línea primero."
 msgstr[1] "Tiene %(counter)s artículos: muévelos a otra línea primero."
+
+#: comics/forms/catalog.py
+#: comics/versions.py
+msgid "Main edition"
+msgstr "Edición principal"
+
+#: comics/forms/catalog.py
+#, python-format
+msgid "Automatic (%(edition)s)"
+msgstr "Automática (%(edition)s)"
+
+#: comics/forms/catalog.py
+#, python-format
+msgid "The chosen main edition belongs to another issue: this edition is saved on %(issue)s."
+msgstr "La edición principal elegida pertenece a otro issue: esta edición se guarda en %(issue)s."
+
+#: comics/models/catalog.py
+msgid "The main edition must be one of the editions of this issue."
+msgstr "La edición principal debe ser una de las ediciones de este issue."

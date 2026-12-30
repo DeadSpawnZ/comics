@@ -23,6 +23,15 @@ NEW_TRANSLATIONS = {
     "Unknown": "Desconocido",
     "Your username and password didn't match.": "El usuario y la contraseña no coinciden.",
     "Log in to continue.": "Inicia sesión para continuar.",
+    # Main edition of an issue.
+    "Main edition": "Edición principal",
+    "Automatic (%(edition)s)": "Automática (%(edition)s)",
+    "The main edition must be one of the editions of this issue.": (
+        "La edición principal debe ser una de las ediciones de este issue."
+    ),
+    "The chosen main edition belongs to another issue: this edition is saved on %(issue)s.": (
+        "La edición principal elegida pertenece a otro issue: esta edición se guarda en %(issue)s."
+    ),
     # Accounts (login page, registration) and error pages.
     "Email": "Correo electrónico",
     "Confirm password": "Confirmar contraseña",

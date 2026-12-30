@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable
 from datetime import date
-from typing import TYPE_CHECKING, Protocol, TypeVar
+from typing import Any, Protocol, TypeVar
 from urllib.parse import urlencode
 
 from django.contrib.admin.models import LogEntry
@@ -13,13 +13,12 @@ from django.db import IntegrityError
 from django.db.models import Model, ProtectedError
 from django.forms import BaseForm
 from django.http import HttpRequest
+from django.utils.formats import date_format
 from django.utils.http import url_has_allowed_host_and_scheme
 
 from comics.helper import parse_id_or_none
+from comics.models import Collectable, Collection, Issue, issue_previews
 from comics.roles import can_access_management
-
-if TYPE_CHECKING:
-    from comics.models import Collectable, Collection
 
 
 def safe_next_url(request: HttpRequest, fallback: str) -> str:
@@ -65,6 +64,27 @@ def first_sale_date(piece: Collection | Collectable, error: ProtectedError) -> d
     as its previous trade, see previous_trade PROTECT), or None when no sale blocked it."""
     sales = [obj for obj in error.protected_objects if isinstance(obj, type(piece))]
     return min((sale.trade_date for sale in sales), default=None)
+
+
+def issue_payloads(issues: Iterable[Issue]) -> list[dict[str, Any]]:
+    """The issues (with their publishing loaded) as js/custom/issue_picker.js takes them: `cover` is
+    the URL of the main edition's cover and `date` its month and year in the active language, both
+    None when there is none. One query for any number of issues."""
+    issues = list(issues)
+    previews = issue_previews(issue.pk for issue in issues)
+    payloads = []
+    for issue in issues:
+        preview = previews.get(issue.pk)
+        payloads.append(
+            {
+                "id": issue.pk,
+                "label": str(issue),
+                "number": issue.number,
+                "cover": preview.cover_url if preview else None,
+                "date": date_format(preview.release_date, "M Y") if preview else None,
+            }
+        )
+    return payloads
 
 
 T = TypeVar("T")

@@ -76,6 +76,40 @@ abiertas y las limitaciones conocidas, en [`BACKLOG.md`](BACKLOG.md).
 | **Article** | Un artículo del catálogo de collectables (figura, print, pin…), compartido por todos. Se mantiene desde Gestión. |
 | **Collectable** | Una compra o una venta de un artículo por un coleccionista. Como en `Collection`, una venta apunta a la compra que cierra (`previous_trade`). |
 
+### Edición principal de un issue
+
+Un issue puede tener muchas ediciones; la **edición principal** es la que lo representa donde se
+muestra el issue y no una edición concreta: su portada es la que sale en los **arcos de lectura** y en
+los elementos de una **compilación**. En los formularios de Gestión de ambos, cada elemento lleva su
+portada, su título y el mes y año de salida de la edición principal, y al elegir un issue se ve esa
+misma información antes de agregarlo.
+Se calcula sola, entre las ediciones del propio issue, en este orden:
+
+1. la portada A normal: variante A, 1.ª impresión, sin ratio ni exclusiva de tienda o evento, en el
+   publishing del issue;
+2. si no hay, otra portada normal de 1.ª impresión (las del publishing del issue antes que las de otros,
+   como las ediciones extranjeras);
+3. si tampoco hay, la primera que se dio de alta.
+
+Los empates los gana la que se dio de alta primero. No se usa "la primera dada de alta" como regla
+general porque a menudo se cataloga una variante antes que la A.
+
+**Elección manual:** en el formulario de ediciones de Gestión, "Datos del issue" → "Edición principal"
+(solo aparece si el issue tiene más de una edición; también está en el admin). Una elección manual
+gana siempre, y "Automática (…)" vuelve a la regla. Solo vale mientras la edición siga siendo de ese
+issue: si se borra, pasa a otro issue o se convierte en compilación, el issue vuelve a la automática. Si en el
+mismo guardado se elige una edición principal y se cambia la edición a otro issue, se rechaza cuando
+la elegida no pertenece a ese otro issue; si lo que se eligió fue "Automática (…)", no se aplica a
+ninguno: cada issue conserva la elección que tenía.
+
+**Sin portada:** si la edición principal no tiene miniatura se muestra la de la siguiente en el mismo
+orden que sí tenga (la fecha sigue siendo la de la principal); si ninguna tiene, sale un icono
+genérico.
+
+La elección forma parte del historial de versiones del issue; al restaurar una versión cuya edición
+principal ya no existe o ya no es del issue, queda en automática. No se puede proponer en las
+solicitudes de cambio.
+
 ## Roles y áreas
 
 Los roles son grupos de Django; las vistas comprueban permisos, nunca nombres de grupo

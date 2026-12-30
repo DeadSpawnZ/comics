@@ -564,45 +564,55 @@
   font-size: 1.125rem;
 }
 
+/* ---------- Ordered list of issues (compilation and reading arc forms, issue_picker.js) ---------- */
 .collected-list {
   margin: 0;
-  padding-left: 1.5rem;
+  padding: 0;
+  list-style: none;
 }
 
 .collected-list__item {
-  padding: 0.25rem 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.5rem 0;
   border-bottom: 1px solid var(--md-outline-variant);
 }
 
-.collected-list__item::marker {
-  color: var(--md-on-surface-variant);
+.collected-list__order {
+  flex: none;
+  min-width: 1.5rem;
+  text-align: center;
   font-weight: 500;
+  color: var(--md-on-surface-variant);
 }
 
-.collected-list__label {
-  display: inline-block;
-  min-width: 55%;
-  vertical-align: middle;
+/* On a phone the buttons do not fit next to the title and go below it, to the right. */
+.collected-list__item .issue-entry {
+  flex: 1 1 12rem;
 }
 
 .collected-list__actions {
   display: inline-flex;
-  vertical-align: middle;
+  flex: none;
+  margin-left: auto;
 }
 
-/* ---------- Reading arc form ---------- */
-.arc-entry {
-  display: inline-flex;
-  flex-wrap: wrap;
+/* An issue: cover, title and date. */
+.issue-entry {
+  display: flex;
   align-items: center;
-  gap: 0.5rem 0.75rem;
+  gap: 0.75rem;
+  min-width: 0;
 }
 
-.arc-entry__thumb {
+.issue-entry__thumb {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
+  flex: none;
+  width: 40px;
   aspect-ratio: 2 / 3;
   border-radius: 4px;
   overflow: hidden;
@@ -610,14 +620,30 @@
   color: var(--md-on-surface-variant);
 }
 
-.arc-entry__thumb img {
+.issue-entry__thumb img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.arc-entry__thumb .material-symbols-outlined {
-  font-size: 1rem;
+.issue-entry__thumb .material-symbols-outlined {
+  font-size: 1.25rem;
+}
+
+.issue-entry__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.issue-entry__date {
+  font-size: 0.8125rem;
+  color: var(--md-on-surface-variant);
+}
+
+.issue-preview .issue-entry__thumb {
+  width: 64px;
 }
 
 /* ---------- Gestión home: counts and change history ---------- */
