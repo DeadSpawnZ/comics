@@ -17,14 +17,19 @@ from django.views.decorators.http import require_POST
 from comics.decorators import management_required
 from comics.forms import TitleForm
 from comics.models import Title
+from comics.views.listing import RECENT_COUNT_LONG
 from comics.views.manage_crud import delete_or_explain, list_context, save_logged, saved_redirect
 from comics.views.utils import safe_next_url
 
 
 @management_required
 def title_list(request: HttpRequest) -> HttpResponse:
-    context = list_context(request, Title.objects.with_publishing_counts().order_by("name", "pk"), _search)
-    return render(request, "manage/title_list.html", context)
+    titles = Title.objects.with_publishing_counts()
+    context = list_context(request, titles.order_by("name", "pk"), _search)
+    # The latest additions go first (only on the unfiltered first page), then the A-Z list.
+    show_recent = context["page_obj"].number == 1 and not context["query"]
+    recent = list(titles.order_by("-pk")[:RECENT_COUNT_LONG]) if show_recent else []
+    return render(request, "manage/title_list.html", {**context, "recent": recent})
 
 
 @management_required

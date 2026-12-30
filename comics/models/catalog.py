@@ -16,6 +16,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator, RegexVa
 from django.db.models import (
     CASCADE,
     PROTECT,
+    SET_NULL,
     Case,
     CharField,
     Count,
@@ -522,6 +523,15 @@ class Issue(Model):
     metron_id = PositiveIntegerField("Metron ID", null=True, blank=True, unique=True)
     comicvine_id = PositiveIntegerField("Comic Vine ID", null=True, blank=True, unique=True)
     gcd_id = PositiveIntegerField("GCD ID", null=True, blank=True, db_index=True)
+    # Empty: the rule of comics.models.main_editions picks it.
+    main_edition = ForeignKey(
+        "Edition",
+        on_delete=SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text="The edition whose cover represents the issue. Empty: chosen automatically.",
+    )
 
     objects = IssueQuerySet.as_manager()
     # `history` (its versions) is registered after IssueCreator, see below.
@@ -536,6 +546,18 @@ class Issue(Model):
 
     def __str__(self) -> str:
         return f"{self.publishing.publishing_title} #{self.number}"
+
+    def clean_fields(self, exclude: Iterable[str] | None = None) -> None:
+        """Also check that the main edition is one of the issue's. Here and not in clean() to honour
+        `exclude`: a form without the field, or a change to other fields, must not fail because of it."""
+        super().clean_fields(exclude=exclude)
+        if "main_edition" in (exclude or ()) or self.main_edition_id is None:
+            return
+        if not self.has_edition(self.main_edition_id):
+            raise ValidationError({"main_edition": _("The main edition must be one of the editions of this issue.")})
+
+    def has_edition(self, edition_id: int) -> bool:
+        return self.pk is not None and self.editions.filter(pk=edition_id).exists()
 
     def identification_numbers(self) -> list[ExternalIdentifier]:
         """The external ids that are set, in a fixed order (Metron, Comic Vine, GCD). The URLs are
@@ -712,9 +734,19 @@ class Edition(Model):
 
         super().save(*args, **kwargs)
 
-        # Issue change (automatic or manual link): the previous one is deleted if left without editions.
+        # Issue change (automatic or manual link).
         if old_issue_id and old_issue_id != self.issue_id:
-            Issue.objects.filter(pk=old_issue_id).delete_orphans()
+            self._leave_issue(old_issue_id)
+
+    def _leave_issue(self, issue_id: int) -> None:
+        """The edition no longer belongs to that issue: it is deleted if left without editions,
+        else it stops having this one as its chosen main edition."""
+        left = Issue.objects.filter(pk=issue_id)
+        left.delete_orphans()
+        if left.filter(main_edition=self.pk).update(main_edition=None):
+            # update() saves no version by itself.
+            user, reason = getattr(self, "_history_user", None), getattr(self, "_change_reason", None)
+            record_change(Issue, issue_id, user=user, reason=reason)
 
     @classmethod
     def from_db(cls, db: str, field_names: Iterable[str], values: Iterable[Any]) -> Self:
@@ -782,7 +814,7 @@ class Edition(Model):
             Edition.objects.filter(pk=self.pk).update(issue=None)
             self.issue = None
             record_change(Edition, self.pk)  # update() saves no version by itself
-            Issue.objects.filter(pk=previous_id).delete_orphans()
+            self._leave_issue(previous_id)
         elif self.issue_id is None:
             self.issue, _ = Issue.objects.get_or_create(publishing_id=self.publishing_id, number=self.number.strip())
             Edition.objects.filter(pk=self.pk).update(issue=self.issue)

@@ -205,6 +205,7 @@ erDiagram
         PositiveIntegerField metron_id UK "null"
         PositiveIntegerField comicvine_id UK "null"
         PositiveIntegerField gcd_id "null"
+        ForeignKey main_edition FK "null"
     }
     IssueCreator {
         BigAutoField id PK
@@ -246,6 +247,7 @@ erDiagram
     Title |o--o{ Publishing : "title"
     Publishing }o--o{ Editorial : "editorials"
     Publishing ||--o{ Issue : "publishing"
+    Edition |o--o{ Issue : "main_edition"
     Issue ||--o{ IssueCreator : "issue"
     Artist ||--o{ IssueCreator : "artist"
     Publishing ||--o{ Edition : "publishing"

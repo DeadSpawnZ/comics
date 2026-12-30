@@ -509,6 +509,10 @@ evaluar las reglas por fecha en la primera visita del día de cada usuario (reco
   cadena de JS) y propone traducciones fuzzy equivocadas. Por eso las 14 cadenas de la Cacería se
   añadieron a mano al final de `django.po`. Averiguar por qué no extrae esas cadenas y arreglar el
   comando (o documentar el procedimiento manual) antes de volver a regenerar el catálogo.
+- **Edición principal borrada a la vez (mensaje engañoso):** en `IssueSectionForm.apply_to`
+  (`comics/forms/catalog.py`), si otra petición borra la edición principal elegida entre la
+  comprobación y el guardado, el `IntegrityError` se muestra como "Another issue already has one of
+  these ids.". La ventana es muy estrecha y no se guarda nada.
 - Guardado automático de la selección del lote (menores de revisión):
   - `to_create` se calcula de dos formas: `count()` en `batch_select_rows` y un `sum(...)` en
     `batch_detail`; sacar la regla "seleccionadas pendientes de crear" a `batches.py` o al QuerySet

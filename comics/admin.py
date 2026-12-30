@@ -241,8 +241,8 @@ class IssueAdmin(admin.ModelAdmin):
     list_select_related = ["publishing"]
     ordering = ["publishing__publishing_title", "number"]
     search_fields = ["publishing__publishing_title", "number"]
-    autocomplete_fields = ["publishing"]
-    fields = ["publishing", "number", "synopsis"]
+    autocomplete_fields = ["publishing", "main_edition"]
+    fields = ["publishing", "number", "synopsis", "main_edition"]
     inlines = [IssueCreatorInline, EditionInline]
 
     def get_queryset(self, request: HttpRequest) -> QuerySet[Issue]:

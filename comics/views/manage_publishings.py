@@ -31,7 +31,7 @@ from comics.forms import (
     publishing_label,
 )
 from comics.models import Artist, EditorialAlias, Publishing, Title
-from comics.views.listing import RECENT_COUNT
+from comics.views.listing import RECENT_COUNT_LONG
 from comics.views.manage_crud import ORIGIN, M, delete_or_explain, list_context, save_with_history, saved_redirect
 from comics.views.utils import log_action, safe_next_url
 
@@ -50,7 +50,7 @@ def publishing_list(request: HttpRequest) -> HttpResponse:
     # The latest additions go first (only on the unfiltered first page), then the A-Z list.
     first_page = context["page_obj"].number == 1
     filtered = context["query"] or language
-    recent = list(all_publishings.order_by("-id")[:RECENT_COUNT]) if first_page and not filtered else []
+    recent = list(all_publishings.order_by("-id")[:RECENT_COUNT_LONG]) if first_page and not filtered else []
     context.update({"recent": recent, "language": language, "language_choices": Publishing.LangAbbr.choices})
     return render(request, "manage/publishing_list.html", context)
 

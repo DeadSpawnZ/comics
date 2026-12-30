@@ -21,7 +21,7 @@ from ..catalog_sources.errors import CoverRejected
 from ..catalog_sources.http import MAX_COVER_BYTES, download_cover, is_allowed_cover_url
 from ..catalog_sources.types import MAX_CATALOG_ID
 from ..helper import name_key
-from ..models import Artist, Edition, Editorial, EditorialAlias, Issue, Publishing, Title
+from ..models import Artist, Edition, Editorial, EditorialAlias, Issue, Publishing, Title, automatic_order
 from .base import LimitedImageField, MaterialFieldsMixin, PlaceholderSelect, RequiredHintsMixin, UniqueNameMixin
 from .catalog_lookup import ListingLookupForm
 
@@ -211,26 +211,35 @@ def catalog_cover(url: str) -> SimpleUploadedFile:
     return upload
 
 
+def edition_option_label(edition: Edition) -> str:
+    """An edition among the others of its issue, e.g. "Spawn #1 B · 1st · English · 1:25"."""
+    parts = (edition.short_name, edition.get_printing_display(), edition.publishing.get_language_display())
+    return " · ".join(str(part) for part in (*parts, edition.ratio) if part)
+
+
 class IssueSectionForm(MaterialFieldsMixin, forms.ModelForm):
     """The issue part of the Gestión edition form: what is saved on the issue the edition ends up
     with (its own issue, or the one chosen in the content section). Issues have no Gestión page.
 
     It is bound to the issue whose values the page showed (posted back as SHOWN_FIELD), so its
     changed_data are the values the user changed (or the import filled in), and apply_to() writes
-    only those: choosing another issue in the content section never copies the shown values onto it."""
+    only those: choosing another issue in the content section never copies the shown values onto it.
+
+    The main edition is offered only when the shown issue has several editions to choose from."""
 
     PREFIX = "issue_data"
     SHOWN_FIELD = f"{PREFIX}-shown"
 
     class Meta:
         model = Issue
-        fields = ["synopsis", "creators", "metron_id", "comicvine_id", "gcd_id"]
+        fields = ["synopsis", "creators", "metron_id", "comicvine_id", "gcd_id", "main_edition"]
         labels = {
             "synopsis": _("Synopsis"),
             "creators": _("Creators"),
             "metron_id": "Metron ID",
             "comicvine_id": "Comic Vine ID",
             "gcd_id": "GCD ID",
+            "main_edition": _("Main edition"),
         }
         widgets = {
             "synopsis": forms.Textarea(attrs={"rows": 4}),
@@ -245,8 +254,26 @@ class IssueSectionForm(MaterialFieldsMixin, forms.ModelForm):
         kwargs.setdefault("prefix", self.PREFIX)
         super().__init__(*args, **kwargs)
         self.fields["creators"].queryset = self.fields["creators"].queryset.order_by("name")
+        self._offer_main_edition()
         self.style_fields()
         self.fields["synopsis"].widget.attrs["style"] = "height: 120px"
+
+    def _offer_main_edition(self) -> None:
+        """Fill the main edition select with the shown issue's editions, or drop the field when there
+        is nothing to choose. Also when the submitted page did not show it (the issue had a single
+        edition when it was opened): its absence is not a change to "automatic"."""
+        issue = self.instance
+        editions = automatic_order(issue.editions.select_related("publishing"), issue.publishing_id) if issue.pk else []
+        submitted_without_it = self.is_bound and self.add_prefix("main_edition") not in self.data
+        if len(editions) < 2 or submitted_without_it:
+            del self.fields["main_edition"]
+            return
+        main_edition = self.fields["main_edition"]
+        main_edition.queryset = issue.editions.all()
+        main_edition.widget.choices = [
+            ("", _("Automatic (%(edition)s)") % {"edition": edition_option_label(editions[0])}),
+            *((edition.pk, edition_option_label(edition)) for edition in editions),
+        ]
 
     def validate_unique(self) -> None:
         """Not against the shown issue: the values go to the issue the edition ends up with (e.g. a new
@@ -266,8 +293,10 @@ class IssueSectionForm(MaterialFieldsMixin, forms.ModelForm):
         """Write the changed values on `issue` (call after is_valid(), inside a transaction). The
         creators are applied as a change too: the ones added and removed against the shown issue, so
         another issue keeps its own creators. Raises ValidationError when one of its unique ids
-        belongs to another issue."""
+        belongs to another issue, or when the chosen main edition does."""
         changed = [name for name in self.changed_data if name in self.fields]
+        if "main_edition" in changed and not self._main_edition_applies(issue):
+            changed.remove("main_edition")
         values = [name for name in changed if name != "creators"]
         if values:
             for name in values:
@@ -293,6 +322,22 @@ class IssueSectionForm(MaterialFieldsMixin, forms.ModelForm):
             wanted = {artist.pk for artist in self.cleaned_data["creators"]}
             issue.creators.add(*(wanted - shown))
             issue.creators.remove(*(shown - wanted))
+
+    def _main_edition_applies(self, issue: Issue) -> bool:
+        """Whether the changed main edition is to be written on `issue`, checked once the edition is
+        saved, since the same post may have moved it (the chosen one included) to another issue. An
+        edition of another issue is refused: ignoring it would silently lose the user's choice. Going
+        back to automatic only concerns the shown issue: another one keeps the choice it had, which
+        the page did not show."""
+        chosen = self.cleaned_data["main_edition"]
+        if chosen is None:
+            return issue.pk == self.instance.pk
+        if not issue.has_edition(chosen.pk):
+            raise ValidationError(
+                _("The chosen main edition belongs to another issue: this edition is saved on %(issue)s."),
+                params={"issue": issue},
+            )
+        return True
 
 
 class BatchNameForm(forms.Form):

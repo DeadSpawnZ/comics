@@ -42,17 +42,13 @@ from comics.forms import (
 from comics.models import CollectedIssue, Edition, Issue, Publishing
 from comics.views.listing import PAGE_SIZE, RECENT_COUNT_LONG
 from comics.views.manage import _number_sort_key
-from comics.views.utils import log_action, safe_next_url
+from comics.views.utils import issue_payloads, log_action, safe_next_url
 
 TYPE_TABS = [
     ("", pgettext_lazy("editions", "All")),
     ("individual", gettext_lazy("Single")),
     ("compilacion", gettext_lazy("Compilations")),
 ]
-
-
-def _issue_payload(issue: Issue) -> dict[str, Any]:
-    return {"id": issue.id, "label": str(issue), "number": issue.number}
 
 
 def _own_issue_parts(form: EditionManageForm, edition: Edition | None) -> tuple[int | None, str]:
@@ -293,7 +289,7 @@ def edition_form(request: HttpRequest, pk: int | None = None) -> HttpResponse:  
                 # while the date is the one the page started with on a new, unsent edition.
                 "publishingDates": {publishing.pk: publishing.date.isoformat() for publishing in publishings},
                 "fillReleaseDate": edition is None and not form.is_bound,
-                "collected": [_issue_payload(collected[i]) for i in collected_ids if i in collected],
+                "collected": issue_payloads(collected[i] for i in collected_ids if i in collected),
             },
         },
     )
@@ -340,7 +336,7 @@ def publishing_issues(request: HttpRequest) -> JsonResponse:
         publishing_id = int(request.GET.get("publishing", ""))
     except ValueError:
         return JsonResponse({"results": []})
-    return JsonResponse({"results": [_issue_payload(issue) for issue in _issues_for_publishing(publishing_id)]})
+    return JsonResponse({"results": issue_payloads(_issues_for_publishing(publishing_id))})
 
 
 def _lookup_data(request: HttpRequest) -> tuple[QueryDict, MultiValueDict[str, UploadedFile] | None]:

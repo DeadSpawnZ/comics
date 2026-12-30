@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import copy
 import json
-from typing import Any
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
@@ -18,15 +17,11 @@ from django.views.decorators.http import require_POST
 from comics.achievements.engine import schedule_reading_arc_owners
 from comics.decorators import management_required
 from comics.forms import ReadingArcForm, publishing_choices
-from comics.models import Issue, ReadingArc, ReadingArcEntry
+from comics.models import Issue, ReadingArc
 from comics.views.manage_crud import delete_with_history, save_logged, saved_redirect
-from comics.views.utils import safe_next_url
+from comics.views.utils import issue_payloads, safe_next_url
 
 COVER_STRIP_SIZE = 8
-
-
-def _entry_payload(entry: ReadingArcEntry) -> dict[str, Any]:
-    return {"id": entry.issue_id, "label": str(entry.issue), "cover": entry.cover_url}
 
 
 @management_required
@@ -87,10 +82,10 @@ def arc_form(request: HttpRequest, pk: int | None = None) -> HttpResponse:
         # Keep what the user submitted when the form is shown again with errors. Only real ids are
         # kept: the list comes from the client and may hold anything (strings, lists, objects).
         submitted_ids = [i for i in issue_ids if isinstance(i, int) and not isinstance(i, bool)]
-        submitted = {issue.pk: issue for issue in Issue.objects.filter(pk__in=submitted_ids)}
-        items = [{"id": pk, "label": str(submitted[pk])} for pk in submitted_ids if pk in submitted]
+        submitted = Issue.objects.select_related("publishing").in_bulk(submitted_ids)
+        issues = [submitted[pk] for pk in submitted_ids if pk in submitted]
     else:
-        items = [_entry_payload(entry) for entry in arc.entries_with_covers()] if arc else []
+        issues = [entry.issue for entry in arc.entries.select_related("issue__publishing")] if arc else []
 
     return render(
         request,
@@ -101,7 +96,7 @@ def arc_form(request: HttpRequest, pk: int | None = None) -> HttpResponse:
             "issue_errors": issue_errors,
             "back_url": back_url,
             "publishings": publishing_choices(),
-            "form_data": {"issuesUrl": reverse("manage_publishing_issues"), "issues": items},
+            "form_data": {"issuesUrl": reverse("manage_publishing_issues"), "issues": issue_payloads(issues)},
         },
     )
 

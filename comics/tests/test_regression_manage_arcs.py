@@ -80,6 +80,10 @@ class ArcFormPins(RegressionCase):
         """The edit page of `arc`."""
         return reverse("manage_arc_edit", args=[arc.pk])
 
+    def item(self, issue: Issue, cover: str | None = None) -> dict[str, object]:
+        """`issue` as the page's script gets it (the date is the one make_edition gives)."""
+        return {"id": issue.pk, "label": str(issue), "number": issue.number, "cover": cover, "date": "Jan 2000"}
+
     def issue_ids(self, arc: ReadingArc) -> list[int]:
         """The issue ids of `arc` in reading order."""
         return list(arc.entries.values_list("issue_id", flat=True))
@@ -101,8 +105,8 @@ class ArcFormPins(RegressionCase):
         context = self.get(self.edit_url(arc), next=back).context
         self.assertEqual((context["arc"], context["back_url"]), (arc, back))
         expected = [
-            {"id": covered.pk, "label": str(covered), "cover": "/media/images/thumbnails/cover.jpg"},
-            {"id": self.first.pk, "label": str(self.first), "cover": None},
+            self.item(covered, cover="/media/images/thumbnails/cover.jpg"),
+            self.item(self.first),
         ]
         self.assertEqual(context["form_data"]["issues"], expected)
 
@@ -175,9 +179,10 @@ class ArcFormPins(RegressionCase):
 
     def test_a_rejected_issue_list_keeps_the_existing_submitted_issues(self) -> None:
         missing = Issue.objects.order_by("-pk").first().pk + 1000
-        response = self.client.post(self.new_url, self.data(issues=[self.second.pk, missing, self.first.pk]))
+        covered = covered_issue("cover.jpg")
+        response = self.client.post(self.new_url, self.data(issues=[self.second.pk, missing, covered.pk]))
         items = response.context["form_data"]["issues"]
-        expected = [{"id": self.second.pk, "label": str(self.second)}, {"id": self.first.pk, "label": str(self.first)}]
+        expected = [self.item(self.second), self.item(covered, cover="/media/images/thumbnails/cover.jpg")]
         self.assertEqual(items, expected)
 
     def test_invalid_form_saves_logs_and_announces_nothing(self) -> None:

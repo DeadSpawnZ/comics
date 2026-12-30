@@ -93,8 +93,23 @@
       <h2 class="md-title-medium mb-3">{% translate "Content" %}</h2>
       {% if collected %}
         <p class="md-body-medium">{% blocktranslate count counter=collected|length %}Compilation of {{ counter }} issue, in reading order:{% plural %}Compilation of {{ counter }} issues, in reading order:{% endblocktranslate %}</p>
-        <ol class="mb-0">
-          {% for entry in collected %}<li>{{ entry.issue }}</li>{% endfor %}
+        <ol class="arc-reading-list">
+          {% for entry in collected %}
+          <li class="arc-reading-item">
+            <span class="arc-reading-item__order">{{ forloop.counter }}</span>
+            <span class="arc-reading-item__thumb">
+              {% if entry.preview.cover_url %}
+                <img src="{{ entry.preview.cover_url }}" alt="" loading="lazy">
+              {% else %}
+                <span class="material-symbols-outlined" aria-hidden="true">image</span>
+              {% endif %}
+            </span>
+            <span class="arc-reading-item__label">
+              {{ entry.issue }}
+              {% if entry.preview %}<span class="arc-reading-item__date">{{ entry.preview.release_date|date:"M Y" }}</span>{% endif %}
+            </span>
+          </li>
+          {% endfor %}
         </ol>
       {% elif edition.issue %}
         <p class="md-body-medium mb-0">

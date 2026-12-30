@@ -151,6 +151,10 @@ msgstr "Elige un issue…"
 msgid "This publishing has no issues"
 msgstr "Este publishing no tiene issues"
 
+#: comics/static/js/custom/issue_picker.js
+msgid "The issues could not be loaded"
+msgstr "No se pudieron cargar los issues"
+
 #: comics/static/js/custom/multiselect.js:27
 msgid "Add…"
 msgstr "Agregar…"

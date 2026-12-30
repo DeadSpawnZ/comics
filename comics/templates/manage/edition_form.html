@@ -278,6 +278,9 @@
             <div class="col-12 col-md-4">{% include 'manage/includes/field.html' with field=issue_form.metron_id %}</div>
             <div class="col-12 col-md-4">{% include 'manage/includes/field.html' with field=issue_form.comicvine_id %}</div>
             <div class="col-12 col-md-4">{% include 'manage/includes/field.html' with field=issue_form.gcd_id %}</div>
+            {% if issue_form.main_edition %}
+              <div class="col-12">{% include 'manage/includes/field.html' with field=issue_form.main_edition %}</div>
+            {% endif %}
             <div class="col-12">{% include 'manage/includes/field.html' with field=issue_form.synopsis %}</div>
             <div class="col-12">
               {% translate "No creators yet." as no_creators %}
@@ -314,6 +317,8 @@
                 {% translate "Add" %}
               </button>
             </div>
+            {# The issue chosen above, before adding it (issue_picker.js). #}
+            <div class="col-12 issue-preview" id="collected-preview" hidden></div>
           </div>
           <ol class="collected-list mt-3" id="collected-list"></ol>
           <p class="md-body-medium mb-0" id="collected-empty">{% translate "There are no issues in the compilation yet." %}</p>

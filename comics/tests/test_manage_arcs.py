@@ -72,9 +72,8 @@ class ArcSaveRefusedTests(RegressionCase):
                 self.assertEqual(self.messages(response), [])
                 # The header shows the stored arc, and the submitted issues are offered again.
                 self.assertContains(response, f'<span class="is-current">{header}</span>', html=True)
-                self.assertEqual(
-                    response.context["form_data"]["issues"], [{"id": self.owned.pk, "label": str(self.owned)}]
-                )
+                offered = [(item["id"], item["label"]) for item in response.context["form_data"]["issues"]]
+                self.assertEqual(offered, [(self.owned.pk, str(self.owned))])
                 # The refusal rolled back the issues and the owners' evaluation with the save.
                 self.assertEqual(callbacks, [])
                 # The other request's row is rolled back with the refused save in this test.

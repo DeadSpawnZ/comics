@@ -26,6 +26,7 @@ from comics.models import (
     ConnectingPiece,
     Edition,
     EditionCoverArtist,
+    Issue,
     IssueCreator,
     Notification,
     Profile,
@@ -192,3 +193,18 @@ def connect_relation_rows() -> None:
 
 
 connect_relation_rows()
+
+
+@receiver(pre_delete, sender=Edition, dispatch_uid="comics.history.main_edition_deleting")
+def main_edition_deleting(sender: type[Edition], instance: Edition, **kwargs: Any) -> None:
+    # The deletion empties Issue.main_edition (SET_NULL) without saving the issue: remember which ones.
+    instance._main_edition_of = list(Issue.objects.filter(main_edition=instance.pk).values_list("pk", flat=True))
+
+
+@receiver(post_delete, sender=Edition, dispatch_uid="comics.history.main_edition_deleted")
+def main_edition_deleted(sender: type[Edition], instance: Edition, **kwargs: Any) -> None:
+    """The issues that had the edition as their chosen main edition changed: they get a version, by
+    whoever deleted the edition."""
+    user, reason = getattr(instance, "_history_user", None), getattr(instance, "_change_reason", None)
+    for issue_id in instance.__dict__.pop("_main_edition_of", ()):
+        history.record_change(Issue, issue_id, user=user, reason=reason)

@@ -97,6 +97,7 @@
     publishingSelect: document.getElementById("collected-publishing"),
     issueSelect: document.getElementById("collected-issue"),
     addButton: document.getElementById("collected-add"),
+    preview: document.getElementById("collected-preview"),
     list: document.getElementById("collected-list"),
     empty: document.getElementById("collected-empty"),
     hidden: document.getElementById("collected-input"),

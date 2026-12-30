@@ -334,6 +334,21 @@ class RestoreTests(TransactionTestCase):
         edition = Edition.objects.get(pk=edition.pk)
         self.assertEqual((edition.notes, edition.cover_artists.count()), ("first", 0))
 
+    def test_restore_keeps_the_main_editions(self) -> None:
+        # Issue.main_edition and Edition.issue point to each other: neither table can be loaded first.
+        first = make_edition(number="1")
+        chosen = make_edition(publishing=first.publishing, number="1", variant="B")
+        issue = first.issue
+        issue.main_edition = chosen
+        issue.save()
+        with tempfile.TemporaryDirectory() as tmp:
+            dump_file = self.make_dump(tmp)
+            call_command("flush", interactive=False, verbosity=0)
+            call_command("loaddata", str(dump_file), verbosity=0)
+        self.assertEqual(Issue.objects.get(pk=issue.pk).main_edition, chosen)
+        self.assertEqual(Edition.objects.filter(issue=issue).count(), 2)
+        self.assertEqual(versions_of(Issue, issue.pk).first().main_edition_id, chosen.pk)
+
     def test_restore_keeps_the_change_requests(self) -> None:
         author = make_user(username="author")
         manager = make_user(username="manager", role=ADMINISTRATORS)
