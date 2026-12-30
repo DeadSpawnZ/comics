@@ -88,10 +88,17 @@ window.ComiIssuePicker = (function () {
       renderAddState();
     }
 
+    // After an edit by the user. Setting a hidden input fires no event of its own, and the form has
+    // to know it changed (form_draft.js saves on "change").
+    function commit() {
+      render();
+      hidden.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+
     function move(index, delta) {
       const [item] = items.splice(index, 1);
       items.splice(index + delta, 0, item);
-      render();
+      commit();
     }
 
     function render() {
@@ -106,7 +113,7 @@ window.ComiIssuePicker = (function () {
           iconButton("arrow_downward", interpolate(gettext("Move %(name)s down"), { name: item.label }, true), () => move(index, 1), index === items.length - 1),
           iconButton("close", interpolate(gettext("Remove %(name)s"), { name: item.label }, true), () => {
             items.splice(index, 1);
-            render();
+            commit();
           }, false)
         );
         li.append(textSpan("collected-list__order", index + 1), issueEntry(item), actions);
@@ -148,7 +155,7 @@ window.ComiIssuePicker = (function () {
       const issue = offered.get(Number(issueSelect.value));
       if (!issue) return;
       items.push(issue);
-      render();
+      commit();
     });
 
     render();
