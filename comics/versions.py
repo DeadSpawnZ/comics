@@ -59,6 +59,7 @@ FIELD_LABELS: dict[str, str | Promise] = {
     "metron_id": "Metron ID",
     "comicvine_id": "Comic Vine ID",
     "gcd_id": "GCD ID",
+    "main_edition": gettext_lazy("Main edition"),
     "mycomicshop_id": "MyComicShop ID",
 }
 EMPTY = "—"
@@ -200,7 +201,9 @@ def revert_to_version(version: Model, *, user: User | None, reason: str = "") ->
     see identity_change_refusal). An issue
     it points to that was deleted since (e.g. left orphaned when its edition moved to another number)
     is restored from its own history first, or replaced by the issue that now has its publishing and
-    number. Image paths are restored as stored: the files are never deleted, so they still exist."""
+    number. An issue's main edition that was deleted or moved to another issue since goes back to
+    automatic: it is an optional choice, not a reason to refuse. Image paths are restored as
+    stored: the files are never deleted, so they still exist."""
     model = version.instance_type
     if version.history_type == DELETED:
         raise ValidationError(_("A deleted state cannot be restored: choose an earlier version."))
@@ -244,7 +247,10 @@ def restorable_values(version: Model, *, user: User | None, reason: str) -> dict
         value = getattr(version, model_field.attname)
         if isinstance(model_field, FileField) and not value:
             value = None if model_field.null else ""  # a version stores "no file" as ""
-        if isinstance(model_field, ForeignKey) and value is not None:
+        if model is Issue and model_field.name == "main_edition":
+            if not Edition.objects.filter(pk=value, issue_id=version.id).exists():
+                value = None  # deleted or moved since: automatic again
+        elif isinstance(model_field, ForeignKey) and value is not None:
             label = field_label(model, model_field.name)
             value = existing_target(model_field.related_model, value, label, user=user, reason=reason)
         values[model_field.attname] = value
@@ -337,7 +343,7 @@ class RelatedNames:
         self.objects: dict[type[Model], dict[Any, Model]] = {}
         for related_model, ids in ids_by_model.items():
             queryset = related_model._default_manager.all()
-            if related_model is Issue:
+            if related_model in (Issue, Edition):
                 queryset = queryset.select_related("publishing")
             self.objects[related_model] = queryset.in_bulk(ids)
 
@@ -350,6 +356,8 @@ class RelatedNames:
             return f"{obj.publishing_title}{year} {obj.serie}"
         if isinstance(obj, Artist):
             return obj.name
+        if isinstance(obj, Edition):
+            return obj.short_name
         return str(obj)
 
 

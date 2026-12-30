@@ -409,6 +409,7 @@ class CreateEndpointTests(ComiTestCase):
                 "label": "Batman (2016) 3rd · EN · DC",
                 "publishing_title": "Batman",
                 "date": "2016-06-15",
+                "format": "single_issue",
             },
         )
         self.assertEqual(publishing.title.name, "Batman")

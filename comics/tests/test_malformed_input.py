@@ -119,7 +119,7 @@ class ArcFormMalformedTests(ComiTestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(response.context["issue_errors"] != [], bool(name))
                 items = response.context["form_data"]["issues"]
-                self.assertEqual(items, [{"id": self.issue.pk, "label": str(self.issue)}])
+                self.assertEqual([(item["id"], item["label"]) for item in items], [(self.issue.pk, str(self.issue))])
         self.assertFalse(ReadingArc.objects.exists())
 
     def test_valid_issue_list_is_saved(self) -> None:

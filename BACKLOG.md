@@ -265,8 +265,14 @@ Excepciones (no necesitan sección propia en Gestión):
   `Publishing.series_type` desde el tipo de serie de Metron (ya se lee para el formato de la
   edición, `FORMAT_BY_SERIES_TYPE`) y desde MyComicShop, cuyos títulos de serie llevan el formato
   como sufijo (" TPB", " HC"): quitarlo del título propuesto y usarlo como tipo. Valorar también que
-  el emparejamiento de publishing por título tenga en cuenta el tipo y que una edición nueva tome
-  el formato por defecto del tipo de su publishing.
+  el emparejamiento de publishing por título tenga en cuenta el tipo.
+- **Revisar el tipo de 28 publishings "ongoing"** que solo o en parte tienen ediciones TPB/HC (son
+  datos anteriores al tipo de serie; ver `PRODUCT.md`, "Tipo de serie y formato"):
+  - 25 solo tienen ediciones recopilatorias (23 en TPB y 2 en HC llamadas "Omnibus"): lo normal es
+    darles el tipo recopilatorio que les toque.
+  - 3 mezclan formatos: Aliens Depredador La Más Mortal de las Especies (2011), Robocop vs. Terminator
+    (1992) y La Mole Artbook (2020). Un tipo recopilatorio no admite sus ediciones sueltas: decidir si
+    se separan en dos publishings o se quedan como están.
 - Con Metron y Comic Vine, impresión, ratio (salvo cuando el nombre de la variante lo dice, p. ej.
   "1:25"), exclusivas de tienda/evento y país siguen siendo manuales (MyComicShop sí los propone).
 
@@ -397,7 +403,9 @@ Tareas (una por `backend-senior`, en orden):
    `comics/catalog_sources/batch_creation.py` (`create_rows`, `link_row`). Los artistas nuevos se
    crean con el nombre corregido de la resolución (`new_name`) y la resolución pasa a "artist".
    "Preseleccionar, pero nunca inventar": si el catálogo no dice nada de impresión/formato/rareza,
-   la fila toma lo que preselecciona la página de Gestión (1st, single issue, common); si dio un
+   la fila toma lo que preselecciona la página de Gestión (1st, common y el formato habitual del
+   tipo del publishing del lote, que no es inventado: sale del publishing que eligió el usuario, y la
+   página del lote lo enseña como "preseleccionado" antes de crear); si dio un
    valor que Comi rechazó (7th+, tipo de serie sin formato; `proposal["rejected"]`), la fila falla
    en ese campo hasta que lo den los valores del lote o la fila. Fecha de salida y precio nunca se
    rellenan. La fila que crea el issue de un número lo deja como issue del número. Vincular no
@@ -473,6 +481,10 @@ evaluar las reglas por fecha en la primera visita del día de cada usuario (reco
 - El borrador guarda el campo oculto `next` (añadirle `data-draft-skip`) y el texto del aviso de
   recuperación ("antes de recargar") no es exacto cuando se vuelve otro día a la misma página.
 - Al apilar diálogos, el de abajo sigue en el árbol de accesibilidad: marcarlo `inert`.
+- **Formato y tipo de serie a la vez (límite conocido):** cambiar un publishing a un tipo recopilatorio
+  mientras otra petición le agrega una grapa puede guardar las dos cosas, porque cada comprobación lee
+  el otro lado sin candado. No se pierde nada: esa edición pide corregir su formato la próxima vez que
+  se guarde.
 - Tipo de serie (menores de revisión): `Publishing.validate_duplicates` convierte cualquier fallo
   de `validate_constraints()` en el mensaje de línea duplicada (correcto mientras solo haya una
   restricción; dejar que el error se propague o filtrar por `DUPLICATE_PUBLISHING_CODE`); el alias
@@ -509,6 +521,10 @@ evaluar las reglas por fecha en la primera visita del día de cada usuario (reco
   cadena de JS) y propone traducciones fuzzy equivocadas. Por eso las 14 cadenas de la Cacería se
   añadieron a mano al final de `django.po`. Averiguar por qué no extrae esas cadenas y arreglar el
   comando (o documentar el procedimiento manual) antes de volver a regenerar el catálogo.
+- **Edición principal borrada a la vez (mensaje engañoso):** en `IssueSectionForm.apply_to`
+  (`comics/forms/catalog.py`), si otra petición borra la edición principal elegida entre la
+  comprobación y el guardado, el `IntegrityError` se muestra como "Another issue already has one of
+  these ids.". La ventana es muy estrecha y no se guarda nada.
 - Guardado automático de la selección del lote (menores de revisión):
   - `to_create` se calcula de dos formas: `count()` en `batch_select_rows` y un `sum(...)` en
     `batch_detail`; sacar la regla "seleccionadas pendientes de crear" a `batches.py` o al QuerySet

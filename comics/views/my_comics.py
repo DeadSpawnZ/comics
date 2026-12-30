@@ -13,7 +13,16 @@ from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 
-from comics.models import Collection, Connecting, ConnectingPiece, Edition, ReadingArc, WantedEdition
+from comics.models import (
+    CollectedIssue,
+    Collection,
+    Connecting,
+    ConnectingPiece,
+    Edition,
+    ReadingArc,
+    WantedEdition,
+    issue_previews,
+)
 from comics.views.listing import RECENT_COUNT
 from comics.views.manage_editions import edition_catalog_context, sibling_editions_of
 from comics.views.utils import safe_next_url
@@ -142,6 +151,16 @@ def edition_list(request: HttpRequest) -> HttpResponse:
     return render(request, "my_comics/edition_list.html", context)
 
 
+def _collected_with_previews(edition: Edition) -> list[CollectedIssue]:
+    """The entries of a compilation in reading order (empty for a single issue), each with the
+    `preview` of its issue: cover and release date of its main edition, None without editions."""
+    entries = list(edition.collected_entries.select_related("issue__publishing").order_by("order"))
+    previews = issue_previews(entry.issue_id for entry in entries)
+    for entry in entries:
+        entry.preview = previews.get(entry.issue_id)
+    return entries
+
+
 @login_required
 def edition_detail(request: HttpRequest, pk: int) -> HttpResponse:
     edition = get_object_or_404(Edition.objects.select_related("publishing", "issue__publishing"), pk=pk)
@@ -164,7 +183,7 @@ def edition_detail(request: HttpRequest, pk: int) -> HttpResponse:
             "copies": copies,
             "is_wanted": WantedEdition.objects.active().filter(collector=request.user, edition=edition).exists(),
             "cover_artists": edition.cover_artists.order_by("name"),
-            "collected": edition.collected_entries.select_related("issue__publishing").order_by("order"),
+            "collected": _collected_with_previews(edition),
             "sibling_editions": siblings,
             "sibling_groups": Edition.group_by_cover_kind(siblings),
             "linked_elsewhere": bool(

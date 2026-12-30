@@ -21,11 +21,18 @@
   <div class="manage-toolbar">
     <form method="get" class="manage-filters" role="search">
       <div class="form-floating md-field">
+        <select class="form-select" id="filter-editions" name="editions" onchange="this.form.submit()">
+          <option value="">{% translate "All" context "titles" %}</option>
+          <option value="none" {% if without_editions %}selected{% endif %}>{% translate "Without editions" %}</option>
+        </select>
+        <label for="filter-editions">{% translate "Editions" %}</label>
+      </div>
+      <div class="form-floating md-field">
         <input type="search" class="form-control" id="filter-q" name="q" value="{{ query }}" placeholder="{% translate 'Search' %}">
         <label for="filter-q">{% translate "Search title" %}</label>
       </div>
-      {% if query %}
-        <a class="md-btn md-btn--text" href="{% querystring q=None page=None %}">{% translate "Clear" %}</a>
+      {% if query or without_editions %}
+        <a class="md-btn md-btn--text" href="{% querystring q=None editions=None page=None %}">{% translate "Clear" %}</a>
       {% endif %}
     </form>
   </div>
@@ -33,9 +40,18 @@
   {% if not page_obj.object_list %}
     <div class="text-center py-5">
       <span class="material-symbols-outlined d-block mb-2 empty-state-icon" aria-hidden="true">search_off</span>
-      <p class="md-body-medium mb-0">{% translate "No titles match this search." %}</p>
+      <p class="md-body-medium mb-0">{% translate "No titles match these filters." %}</p>
     </div>
   {% else %}
+    {% if recent %}
+      <div class="list-section-label">{% translate "Recently added" %}</div>
+      <ul class="manage-rows manage-rows--recent">
+        {% for title in recent %}
+        {% include 'manage/includes/title_row.html' %}
+        {% endfor %}
+      </ul>
+      <div class="list-section-label">{% translate "All (A–Z)" %}</div>
+    {% endif %}
     <ul class="manage-rows">
       {% for title in page_obj %}
       {% include 'manage/includes/title_row.html' %}

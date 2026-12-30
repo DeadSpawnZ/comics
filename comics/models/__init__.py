@@ -4,6 +4,8 @@ Migrations and the rest of the project import from `comics.models` (e.g. the val
 comics.models.validate_phone, comics.models.validate_site_path and
 comics.models.Publishing.max_value_current_year), so every public name stays available here.
 Module dependencies run one way: base <- catalog <- collections and change_requests;
+series_types (no models: what a publishing's type says about its editions' format) <- catalog;
+catalog <- main_editions (no models: which edition represents an issue) <- collections;
 base <- profiles and achievements; achievements, change_requests, catalog and collections <-
 notifications; catalog <- imports."""
 
@@ -29,6 +31,7 @@ from .catalog import (
     Title,
     current_year,
 )
+from .main_editions import IssuePreview, automatic_order, editions_in_main_order, issue_covers, issue_previews
 from .collections import (
     Article,
     Brand,
@@ -88,6 +91,12 @@ __all__ = [
     "Publishing",
     "Title",
     "current_year",
+    # main_editions
+    "IssuePreview",
+    "automatic_order",
+    "editions_in_main_order",
+    "issue_covers",
+    "issue_previews",
     # collections
     "Article",
     "Brand",

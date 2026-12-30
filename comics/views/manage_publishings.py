@@ -31,7 +31,7 @@ from comics.forms import (
     publishing_label,
 )
 from comics.models import Artist, EditorialAlias, Publishing, Title
-from comics.views.listing import RECENT_COUNT
+from comics.views.listing import RECENT_COUNT_LONG
 from comics.views.manage_crud import ORIGIN, M, delete_or_explain, list_context, save_with_history, saved_redirect
 from comics.views.utils import log_action, safe_next_url
 
@@ -50,7 +50,7 @@ def publishing_list(request: HttpRequest) -> HttpResponse:
     # The latest additions go first (only on the unfiltered first page), then the A-Z list.
     first_page = context["page_obj"].number == 1
     filtered = context["query"] or language
-    recent = list(all_publishings.order_by("-id")[:RECENT_COUNT]) if first_page and not filtered else []
+    recent = list(all_publishings.order_by("-id")[:RECENT_COUNT_LONG]) if first_page and not filtered else []
     context.update({"recent": recent, "language": language, "language_choices": Publishing.LangAbbr.choices})
     return render(request, "manage/publishing_list.html", context)
 
@@ -182,7 +182,7 @@ def editorial_create_api(request: HttpRequest) -> JsonResponse:
 @require_POST
 def publishing_create_api(request: HttpRequest) -> JsonResponse:
     """Also answers the publishing title, which the edition form uses to name the edition's own issue,
-    and the start date, which it proposes as the edition's release date."""
+    and the start date and the default format, which it proposes for the edition."""
     form = PublishingDialogForm(request.POST)
     duplicate = _("A publishing with these values already exists.")
     publishing = _create(request, form, duplicate) if form.is_valid() else None
@@ -194,6 +194,7 @@ def publishing_create_api(request: HttpRequest) -> JsonResponse:
             "label": publishing.select_label,
             "publishing_title": publishing.publishing_title,
             "date": publishing.date.isoformat(),
+            "format": publishing.default_format,
         }
     )
 

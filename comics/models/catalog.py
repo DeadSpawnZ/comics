@@ -16,11 +16,13 @@ from django.core.validators import MaxValueValidator, MinValueValidator, RegexVa
 from django.db.models import (
     CASCADE,
     PROTECT,
+    SET_NULL,
     Case,
     CharField,
     Count,
     DateField,
     DecimalField,
+    Exists,
     ExpressionWrapper,
     F,
     ForeignKey,
@@ -51,6 +53,15 @@ from PIL import Image
 from ..helper import name_key, square_jpeg
 from ..history import TrackedHistory, record_change
 from .base import PictureModel, _random_name
+from .series_types import (
+    DEFAULT_FORMATS,
+    PERIODICAL_FORMATS,
+    PERIODICAL_SERIES_TYPES,
+    FormatChoices,
+    SeriesTypeChoices,
+    validate_edition_format,
+    validate_series_type,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -217,6 +228,10 @@ class TitleQuerySet(QuerySet["Title"]):
         is PROTECT, so a title with publishings cannot be deleted)."""
         return self.annotate(publishing_count=Count("publishing"))
 
+    def without_editions(self) -> Self:
+        """Titles no edition belongs to: they have no publishings, or only empty ones."""
+        return self.filter(~Exists(Edition.objects.filter(publishing__title=OuterRef("pk"))))
+
 
 class Title(Model):
     name = CharField(max_length=100, unique=True)
@@ -238,37 +253,6 @@ def current_year() -> int:
     return datetime.now().year
 
 
-class SeriesTypeChoices(TextChoices):
-    """What kind of line a publishing is (modelled on Metron's series type), as
-    Publishing.SeriesTypeChoices. Periodical types are single issues; collected types reprint them,
-    so a collected line may share title, year, series and language with the periodical one (e.g. a
-    TPB line of a 1996 crossover).
-
-    The labels are deliberately not translatable: this is collector jargon (TPB, one-shot, omnibus)
-    that reads best in English in every language."""
-
-    # Periodical.
-    ONGOING = "ongoing", "Ongoing series"
-    LIMITED = "limited", "Limited series"
-    ONE_SHOT = "one_shot", "One-shot"
-    ANNUAL = "annual", "Annual"
-    MAGAZINE = "magazine", "Magazine"
-    # Collected.
-    TRADE_PAPERBACK = "trade_paperback", "Trade paperback"
-    HARDCOVER = "hardcover", "Hardcover"
-    OMNIBUS = "omnibus", "Omnibus"
-    GRAPHIC_NOVEL = "graphic_novel", "Graphic novel"
-
-
-# Every periodical type is one line: an ongoing and a limited series of the same title, year, series
-# and language are duplicates. Each collected type is a line of its own.
-PERIODICAL_SERIES_TYPES = (
-    SeriesTypeChoices.ONGOING,
-    SeriesTypeChoices.LIMITED,
-    SeriesTypeChoices.ONE_SHOT,
-    SeriesTypeChoices.ANNUAL,
-    SeriesTypeChoices.MAGAZINE,
-)
 SERIES_TYPE_COLUMN = ExpressionWrapper(F("series_type"), output_field=CharField())
 DUPLICATE_PUBLISHING_CODE = "duplicate_publishing_line"
 DUPLICATE_PUBLISHING_MESSAGE = _(
@@ -290,7 +274,7 @@ class Publishing(Model):
         DE = "de", _("German")
         FR = "fr", _("French")
 
-    # Defined at module level because Meta (its constraint) cannot see this class body.
+    # Defined in comics.models.series_types, with what each type says about its editions' format.
     SeriesTypeChoices = SeriesTypeChoices
 
     title = ForeignKey(Title, on_delete=PROTECT, null=True)  # noqa: DJ012
@@ -362,6 +346,11 @@ class Publishing(Model):
             return ""
         return f" · {self.get_series_type_display()}"
 
+    @property
+    def default_format(self) -> FormatChoices:
+        """The format proposed for a new edition of this publishing."""
+        return DEFAULT_FORMATS[self.series_type]
+
     def identification_numbers(self) -> list[ExternalIdentifier]:
         """The series ids that are set, in a fixed order (Metron, Comic Vine, GCD, MyComicShop), with
         the series pages built from the integers alone (see Issue.identification_numbers)."""
@@ -386,6 +375,7 @@ class Publishing(Model):
         self.process_publishing_title()
 
         self.validate_duplicates()
+        self.validate_series_type()
         super().save(*args, **kwargs)
 
     def process_year(self) -> None:
@@ -394,6 +384,18 @@ class Publishing(Model):
 
     def process_publishing_title(self) -> None:
         self.publishing_title = self.publishing_title.strip()
+
+    def clean_fields(self, exclude: Iterable[str] | None = None) -> None:
+        """Also check the series type against the editions it has. Here and not in clean() to honour
+        `exclude` (see Issue.clean_fields)."""
+        super().clean_fields(exclude=exclude)
+        if "series_type" not in (exclude or ()):
+            self.validate_series_type()
+
+    def validate_series_type(self) -> None:
+        """Refuse a collected type while editions have a format it cannot have."""
+        if self.pk and self.series_type not in self.PERIODICAL_TYPES:
+            validate_series_type(self.series_type, self.edition_set.filter(format__in=PERIODICAL_FORMATS).count())
 
     def clean(self) -> None:
         # The values save() derives, before full_clean checks the line (validate_constraints), so a
@@ -522,6 +524,15 @@ class Issue(Model):
     metron_id = PositiveIntegerField("Metron ID", null=True, blank=True, unique=True)
     comicvine_id = PositiveIntegerField("Comic Vine ID", null=True, blank=True, unique=True)
     gcd_id = PositiveIntegerField("GCD ID", null=True, blank=True, db_index=True)
+    # Empty: the rule of comics.models.main_editions picks it.
+    main_edition = ForeignKey(
+        "Edition",
+        on_delete=SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text="The edition whose cover represents the issue. Empty: chosen automatically.",
+    )
 
     objects = IssueQuerySet.as_manager()
     # `history` (its versions) is registered after IssueCreator, see below.
@@ -536,6 +547,18 @@ class Issue(Model):
 
     def __str__(self) -> str:
         return f"{self.publishing.publishing_title} #{self.number}"
+
+    def clean_fields(self, exclude: Iterable[str] | None = None) -> None:
+        """Also check that the main edition is one of the issue's. Here and not in clean() to honour
+        `exclude`: a form without the field, or a change to other fields, must not fail because of it."""
+        super().clean_fields(exclude=exclude)
+        if "main_edition" in (exclude or ()) or self.main_edition_id is None:
+            return
+        if not self.has_edition(self.main_edition_id):
+            raise ValidationError({"main_edition": _("The main edition must be one of the editions of this issue.")})
+
+    def has_edition(self, edition_id: int) -> bool:
+        return self.pk is not None and self.editions.filter(pk=edition_id).exists()
 
     def identification_numbers(self) -> list[ExternalIdentifier]:
         """The external ids that are set, in a fixed order (Metron, Comic Vine, GCD). The URLs are
@@ -589,14 +612,8 @@ class Edition(Model):
     """The physical copy (what is colloquially called a "comic"): cover/variant, printing,
     format. It belongs to a publishing and points to the issue it contains, or to several if it is a compilation."""
 
-    class FormatChoices(TextChoices):
-        SINGLE_ISSUE = "single_issue", _("Single issue")
-        PRESTIGE = "prestige", _("Prestige")
-        TRADE_PAPERBACK = "trade_paperback", _("TPB - Trade Paperback")
-        HARDCOVER = "hardcover", _("HC - Hardcover")
-        ASHCAN = "ashcan", _("Ashcan")
-        DIGITAL = "digital", _("Digital")
-        MAGAZINE = "magazine", _("Magazine")
+    # Defined in comics.models.series_types, with the formats each kind of publishing accepts.
+    FormatChoices = FormatChoices
 
     class RarityChoices(TextChoices):
         COMMON = "common", _("Common")
@@ -712,9 +729,19 @@ class Edition(Model):
 
         super().save(*args, **kwargs)
 
-        # Issue change (automatic or manual link): the previous one is deleted if left without editions.
+        # Issue change (automatic or manual link).
         if old_issue_id and old_issue_id != self.issue_id:
-            Issue.objects.filter(pk=old_issue_id).delete_orphans()
+            self._leave_issue(old_issue_id)
+
+    def _leave_issue(self, issue_id: int) -> None:
+        """The edition no longer belongs to that issue: it is deleted if left without editions,
+        else it stops having this one as its chosen main edition."""
+        left = Issue.objects.filter(pk=issue_id)
+        left.delete_orphans()
+        if left.filter(main_edition=self.pk).update(main_edition=None):
+            # update() saves no version by itself.
+            user, reason = getattr(self, "_history_user", None), getattr(self, "_change_reason", None)
+            record_change(Issue, issue_id, user=user, reason=reason)
 
     @classmethod
     def from_db(cls, db: str, field_names: Iterable[str], values: Iterable[Any]) -> Self:
@@ -733,6 +760,20 @@ class Edition(Model):
         ("incentive", _("Incentive covers")),
         ("retailer_exclusive", _("Retailer exclusives")),
         ("event_exclusive", _("Event exclusives")),
+    )
+
+    # How the editions of one issue are listed: by the name of their cover (the parts of variant_label,
+    # in its order), then the printings of each cover. Release dates often differ between variants, so
+    # they only break ties.
+    COVER_ORDER = (
+        "event_exclusive",
+        "retailer_exclusive",
+        "variant",
+        "printing",
+        "publishing__publishing_title",
+        "number",
+        "release_date",
+        "pk",
     )
 
     @property
@@ -782,7 +823,7 @@ class Edition(Model):
             Edition.objects.filter(pk=self.pk).update(issue=None)
             self.issue = None
             record_change(Edition, self.pk)  # update() saves no version by itself
-            Issue.objects.filter(pk=previous_id).delete_orphans()
+            self._leave_issue(previous_id)
         elif self.issue_id is None:
             self.issue, _ = Issue.objects.get_or_create(publishing_id=self.publishing_id, number=self.number.strip())
             Edition.objects.filter(pk=self.pk).update(issue=self.issue)
@@ -804,8 +845,21 @@ class Edition(Model):
         if coincidences.exists():
             raise ValidationError("Duplicated comic")
 
+    def clean_fields(self, exclude: Iterable[str] | None = None) -> None:
+        """Also check the format against the publishing. Here and not in clean() to honour `exclude`
+        (see Issue.clean_fields); save() checks it whatever the form had."""
+        super().clean_fields(exclude=exclude)
+        if not {"publishing", "format"} & set(exclude or ()):
+            self.validate_format()
+
+    def validate_format(self) -> None:
+        """Refuse a single issue (or another periodical format) in a collected publishing."""
+        if self.publishing_id is not None:
+            validate_edition_format(self.publishing.series_type, self.format)
+
     def validate(self) -> None:
         self.validate_duplicate()
+        self.validate_format()
 
     def process_variant(self) -> None:
         self.variant = self.variant.upper().strip()

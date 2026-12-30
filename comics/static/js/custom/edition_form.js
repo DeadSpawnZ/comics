@@ -84,6 +84,31 @@
     releaseDate.dispatchEvent(new Event("input", { bubbles: true }));
   });
 
+  // ---------- Format: the usual one for the publishing's type by default ----------
+  // On a new edition, picking (or creating) a publishing proposes its usual format until someone else
+  // decides the field. Unlike the date, comparing values is not enough: "Single issue" chosen on
+  // purpose looks like the proposal. The catalogue import and a restored draft dispatch "change", as
+  // a choice by hand does; the proposal itself only dispatches "input" (for the draft). Choosing the
+  // option already selected fires neither, so opening the list (mouse, tap or keyboard) counts too.
+  const format = document.getElementById("id_format");
+  // Firefox may put a previous choice back on reload, without any event: that one is decided too.
+  let formatDecided = !data.fillFormat || !format.selectedOptions[0]?.defaultSelected;
+  const decideFormat = () => {
+    formatDecided = true;
+  };
+  const PASSING_KEYS = ["Tab", "Shift", "Control", "Alt", "Meta", "Escape"];
+  format.addEventListener("change", decideFormat);
+  format.addEventListener("mousedown", decideFormat);
+  format.addEventListener("keydown", (event) => {
+    if (!PASSING_KEYS.includes(event.key)) decideFormat();
+  });
+  editionPublishing.addEventListener("change", () => {
+    const usual = data.publishingFormats[editionPublishing.value];
+    if (formatDecided || !usual) return;
+    format.value = usual;
+    format.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+
   // The server already rendered the list without the own issue; load it fully so the own issue
   // can come back if the publishing or number changes.
   (async () => {
@@ -97,6 +122,7 @@
     publishingSelect: document.getElementById("collected-publishing"),
     issueSelect: document.getElementById("collected-issue"),
     addButton: document.getElementById("collected-add"),
+    preview: document.getElementById("collected-preview"),
     list: document.getElementById("collected-list"),
     empty: document.getElementById("collected-empty"),
     hidden: document.getElementById("collected-input"),
@@ -231,6 +257,9 @@
   });
   editionForm.addEventListener("comi:draft-restored", (event) => {
     const extras = event.detail.extras || {};
+    // Restoring the publishing (before the format, in form order) proposed its format over the draft's.
+    const draftFormat = event.detail.values.format;
+    if ([...format.options].some((option) => option.value === draftFormat)) format.value = draftFormat;
     if (Array.isArray(extras.collected)) collectedList.setItems(extras.collected);
     if (extras.issuePublishing) window.ComiEditionForm.selectIssue(extras.issuePublishing, extras.issue);
   });
@@ -257,6 +286,7 @@
       const id = String(publishing.id);
       data.publishingTitles[id] = publishing.publishing_title;
       data.publishingDates[id] = publishing.date;
+      data.publishingFormats[id] = publishing.format;
       for (const select of [editionPublishing, issuePublishing, document.getElementById("collected-publishing")]) {
         if (!select || [...select.options].some((option) => option.value === id)) continue;
         const groups = select.querySelectorAll("optgroup");

@@ -18,7 +18,7 @@ from .base import ComiTestCase
 from .factories import make_user
 
 PAGE_SIZE = 25
-RECENT_COUNT = 5
+RECENT_COUNT = 10
 UNSAFE_NEXT = "https://evil.example/"
 
 

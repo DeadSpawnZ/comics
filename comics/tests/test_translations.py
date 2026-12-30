@@ -23,6 +23,23 @@ NEW_TRANSLATIONS = {
     "Unknown": "Desconocido",
     "Your username and password didn't match.": "El usuario y la contraseña no coinciden.",
     "Log in to continue.": "Inicia sesión para continuar.",
+    # Format of an edition and its publishing's series type.
+    (
+        "“%(series_type)s” publishings cannot have “%(format)s” editions: change the format or choose another "
+        "publishing."
+    ): (
+        "Un publishing de tipo “%(series_type)s” no puede tener ediciones en formato “%(format)s”: cambia el "
+        "formato o elige otro publishing."
+    ),
+    # Main edition of an issue.
+    "Main edition": "Edición principal",
+    "Automatic (%(edition)s)": "Automática (%(edition)s)",
+    "The main edition must be one of the editions of this issue.": (
+        "La edición principal debe ser una de las ediciones de este issue."
+    ),
+    "The chosen main edition belongs to another issue: this edition is saved on %(issue)s.": (
+        "La edición principal elegida pertenece a otro issue: esta edición se guarda en %(issue)s."
+    ),
     # Accounts (login page, registration) and error pages.
     "Email": "Correo electrónico",
     "Confirm password": "Confirmar contraseña",
@@ -730,7 +747,8 @@ NEW_TRANSLATIONS = {
     # Gestión of the titles (Title).
     "Titles": "Títulos",
     "New title": "Nuevo título",
-    "No titles match this search.": "Ningún título coincide con esta búsqueda.",
+    "No titles match these filters.": "Ningún título coincide con estos filtros.",
+    "Without editions": "Sin ediciones",
     "Delete title?": "¿Eliminar título?",
     "Back to titles": "Volver a títulos",
     "Title created: %(title)s": "Título creado: %(title)s",
@@ -874,6 +892,17 @@ NEW_JS_TRANSLATIONS = {
 
 
 NEW_PLURALS = {
+    (
+        "%(count)d edition of this publishing has a format “%(series_type)s” publishings cannot have: change its "
+        "format first.",
+        "%(count)d editions of this publishing have a format “%(series_type)s” publishings cannot have: change "
+        "their format first.",
+    ): (
+        "%(count)d edición de este publishing tiene un formato que el tipo “%(series_type)s” no admite: cambia "
+        "antes su formato.",
+        "%(count)d ediciones de este publishing tienen un formato que el tipo “%(series_type)s” no admite: cambia "
+        "antes su formato.",
+    ),
     (
         "You unlocked %(count)d achievement: see it on your profile.",
         "You unlocked %(count)d achievements: see them on your profile.",

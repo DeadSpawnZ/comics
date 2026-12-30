@@ -43,6 +43,7 @@ from django.utils.translation import gettext_lazy as _
 
 from ..helper import generate_image_jpeg
 from .catalog import Artist, Edition, Issue
+from .main_editions import issue_covers
 
 
 class DealerQuerySet(QuerySet):
@@ -394,12 +395,10 @@ class ReadingArc(Model):
         )
 
     def entries_with_covers(self) -> list[ReadingArcEntry]:
-        """Entries in reading order, each with the cover of its earliest edition (or None)."""
+        """Entries in reading order, each with the cover of its issue's main edition (or None; see
+        comics.models.main_editions)."""
         entries = list(self.entries.select_related("issue__publishing"))
-        covers = {}
-        editions = Edition.objects.filter(issue_id__in=[entry.issue_id for entry in entries]).exclude(thumbnail="")
-        for edition in editions.order_by("release_date", "id"):
-            covers.setdefault(edition.issue_id, edition.thumbnail.url)
+        covers = issue_covers(entry.issue_id for entry in entries)
         for entry in entries:
             entry.cover_url = covers.get(entry.issue_id)
         return entries
