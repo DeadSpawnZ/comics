@@ -36,6 +36,15 @@
       <p class="md-body-medium mb-0">{% translate "No titles match this search." %}</p>
     </div>
   {% else %}
+    {% if recent %}
+      <div class="list-section-label">{% translate "Recently added" %}</div>
+      <ul class="manage-rows manage-rows--recent">
+        {% for title in recent %}
+        {% include 'manage/includes/title_row.html' %}
+        {% endfor %}
+      </ul>
+      <div class="list-section-label">{% translate "All (A–Z)" %}</div>
+    {% endif %}
     <ul class="manage-rows">
       {% for title in page_obj %}
       {% include 'manage/includes/title_row.html' %}

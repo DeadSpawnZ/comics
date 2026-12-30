@@ -16,7 +16,7 @@ from django.urls import reverse, reverse_lazy
 from comics.forms import TitleForm
 from comics.models import Publishing, Title
 from comics.roles import ADMINISTRATORS
-from comics.views.listing import PAGE_SIZE
+from comics.views.listing import PAGE_SIZE, RECENT_COUNT_LONG
 
 from .base import ComiTestCase
 from .factories import make_publishing, make_title, make_user
@@ -156,6 +156,23 @@ class ManageTitleListTests(ManageTitlesTestCase):
         self.assertEqual(self.names()[:2], ["Title 000", "Title 001"])
         self.assertEqual(len(self.names()), PAGE_SIZE)
         self.assertEqual(self.names(page="2"), [f"Title {PAGE_SIZE:03d}"])
+
+    def test_the_latest_titles_go_first_on_the_unfiltered_first_page(self) -> None:
+        titles = [make_title(name=f"Title {index:03d}") for index in range(PAGE_SIZE + 1)]
+        self.add_publishings(titles[-1], 2)
+
+        response = self.get(self.url)
+        recent = response.context["recent"]
+        self.assertEqual([title.pk for title in recent], [t.pk for t in reversed(titles)][:RECENT_COUNT_LONG])
+        self.assertEqual(recent[0].publishing_count, 2)
+        self.assertContains(response, "manage-rows--recent")
+        self.assertContains(response, "Recently added")
+
+        for params in [{"q": "Title"}, {"page": "2"}]:
+            with self.subTest(params=params):
+                response = self.get(self.url, **params)
+                self.assertEqual(response.context["recent"], [])
+                self.assertNotContains(response, "Recently added")
 
     def test_query_count_does_not_grow_with_the_titles(self) -> None:
         self.add_publishings(make_title(), 1)

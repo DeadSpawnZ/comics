@@ -12,7 +12,7 @@ from django.http import HttpRequest
 
 PAGE_SIZE = 25
 RECENT_COUNT = 5  # latest additions listed before the A-Z catalog
-RECENT_COUNT_LONG = 10  # editions and collection pieces are added in bulk, so they list more
+RECENT_COUNT_LONG = 10  # titles, editions and collection pieces are added in bulk, so they list more
 
 
 def page_context(request: HttpRequest, objects: QuerySet[Model], per_page: int = PAGE_SIZE) -> dict[str, Any]:
