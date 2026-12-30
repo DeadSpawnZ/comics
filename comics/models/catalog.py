@@ -22,6 +22,7 @@ from django.db.models import (
     Count,
     DateField,
     DecimalField,
+    Exists,
     ExpressionWrapper,
     F,
     ForeignKey,
@@ -226,6 +227,10 @@ class TitleQuerySet(QuerySet["Title"]):
         """Annotate `publishing_count`: how many publishings the title groups (Publishing.title, which
         is PROTECT, so a title with publishings cannot be deleted)."""
         return self.annotate(publishing_count=Count("publishing"))
+
+    def without_editions(self) -> Self:
+        """Titles no edition belongs to: they have no publishings, or only empty ones."""
+        return self.filter(~Exists(Edition.objects.filter(publishing__title=OuterRef("pk"))))
 
 
 class Title(Model):

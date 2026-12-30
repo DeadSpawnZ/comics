@@ -747,7 +747,8 @@ NEW_TRANSLATIONS = {
     # Gestión of the titles (Title).
     "Titles": "Títulos",
     "New title": "Nuevo título",
-    "No titles match this search.": "Ningún título coincide con esta búsqueda.",
+    "No titles match these filters.": "Ningún título coincide con estos filtros.",
+    "Without editions": "Sin ediciones",
     "Delete title?": "¿Eliminar título?",
     "Back to titles": "Volver a títulos",
     "Title created: %(title)s": "Título creado: %(title)s",

@@ -4696,8 +4696,17 @@ msgid "New title"
 msgstr "Nuevo título"
 
 #: comics/templates/manage/title_list.html
-msgid "No titles match this search."
-msgstr "Ningún título coincide con esta búsqueda."
+msgid "No titles match these filters."
+msgstr "Ningún título coincide con estos filtros."
+
+#: comics/templates/manage/title_list.html
+msgctxt "titles"
+msgid "All"
+msgstr "Todos"
+
+#: comics/templates/manage/title_list.html
+msgid "Without editions"
+msgstr "Sin ediciones"
 
 #: comics/templates/manage/title_list.html
 #: comics/templates/manage/title_form.html
