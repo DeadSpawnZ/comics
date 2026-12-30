@@ -21,7 +21,7 @@ from PIL import Image
 from comics.forms import ArticleManageForm, CollectableEntryForm, CollectionEntryForm
 from comics.models import Article, Collectable, Collection
 from comics.roles import ADMINISTRATORS
-from comics.views.listing import PAGE_SIZE, RECENT_COUNT
+from comics.views.listing import PAGE_SIZE, RECENT_COUNT_LONG
 from comics.views.utils import carry_over_query, initial_from_query
 
 from .base import ComiTestCase
@@ -168,9 +168,9 @@ class ManageArticleListTests(ManageCollectablesTestCase):
         self.assertContains(self.get(self.url, q="nothing-like-this"), "No articles match these filters.")
 
     def test_recent_additions_only_on_the_unfiltered_first_page(self) -> None:
-        articles = [make_article(name=f"Article {index:02d}") for index in range(RECENT_COUNT + 2)]
+        articles = [make_article(name=f"Article {index:02d}") for index in range(RECENT_COUNT_LONG + 2)]
         recent = self.get(self.url).context["recent"]
-        self.assertEqual([item.pk for item in recent], [item.pk for item in reversed(articles)][:RECENT_COUNT])
+        self.assertEqual([item.pk for item in recent], [item.pk for item in reversed(articles)][:RECENT_COUNT_LONG])
         self.assertTrue(all(hasattr(item, "piece_count") for item in recent))
         self.assertEqual(self.get(self.url, q="Article").context["recent"], [])
 
@@ -382,9 +382,9 @@ class ManageCollectableListTests(ManageCollectablesTestCase):
         self.assertContains(response, f'<option value="{self.pin.pk}" selected>Venom pin</option>', html=True)
 
     def test_recent_additions_only_on_the_unfiltered_first_page(self) -> None:
-        pieces = [make_collectable(collector=self.collector, article=self.pin) for _ in range(RECENT_COUNT + 1)]
+        pieces = [make_collectable(collector=self.collector, article=self.pin) for _ in range(RECENT_COUNT_LONG + 1)]
         recent = self.get(self.url).context["recent"]
-        self.assertEqual([piece.pk for piece in recent], [piece.pk for piece in reversed(pieces)][:RECENT_COUNT])
+        self.assertEqual([piece.pk for piece in recent], [piece.pk for piece in reversed(pieces)][:RECENT_COUNT_LONG])
         self.assertEqual(self.get(self.url, tipo=BUYING).context["recent"], [])
         self.assertEqual(self.get(self.url, article=str(self.pin.pk)).context["recent"], [])
 
