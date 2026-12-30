@@ -82,7 +82,7 @@ Un issue puede tener muchas ediciones; la **edición principal** es la que lo re
 muestra el issue y no una edición concreta: su portada es la que sale en los **arcos de lectura** y en
 los elementos de una **compilación**. En los formularios de Gestión de ambos, cada elemento lleva su
 portada, su título y el mes y año de salida de la edición principal, y al elegir un issue se ve esa
-misma información antes de agregarlo.
+misma información antes de agregarlo; la página pública de una compilación muestra igual sus issues.
 Se calcula sola, entre las ediciones del propio issue, en este orden:
 
 1. la portada A normal: variante A, 1.ª impresión, sin ratio ni exclusiva de tienda o evento, en el
