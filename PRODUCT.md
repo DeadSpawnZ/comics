@@ -47,11 +47,11 @@ abiertas y las limitaciones conocidas, en [`BACKLOG.md`](BACKLOG.md).
   agregadas salen primero en la primera página sin filtros, igual que en Gestión.
 - **Cacería:** cada coleccionista marca con el corazón ("Lo busco") las ediciones que quiere
   conseguir, desde la lista o el detalle de ediciones y desde las piezas que le faltan de un
-  connecting, y las ve juntas en Mis comics → Cacería: una cuadrícula de portadas, atenuadas mientras
-  no las tiene, cada una con un diálogo para su nota. Se puede buscar una edición que ya se tiene
-  (otra copia o una en mejor estado; sale entera, con su trofeo). Al registrar la compra de una
-  edición buscada, sale de la cacería y el comprador recibe una notificación desde la que puede
-  seguir buscándola (con su nota) sin deshacer la compra.
+  connecting, y las ve juntas en Mis comics → Cacería: una cuadrícula de portadas en orden
+  alfabético, atenuadas mientras no las tiene, cada una con un diálogo para su nota. Se puede buscar
+  una edición que ya se tiene (otra copia o una en mejor estado; sale entera, con su trofeo). Al
+  registrar la compra de una edición buscada, sale de la cacería y el comprador recibe una
+  notificación desde la que puede seguir buscándola (con su nota) sin deshacer la compra.
 - **Historial de versiones** de issues y ediciones: cada guardado es una versión (quién, cuándo,
   motivo), sea cual sea su origen. Cualquier versión se puede restaurar desde Gestión.
 - **Solicitudes de cambio:** los coleccionistas proponen correcciones o altas de issues y ediciones;

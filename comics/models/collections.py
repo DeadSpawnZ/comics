@@ -15,14 +15,17 @@ from django.db.models import (
     CASCADE,
     PROTECT,
     BooleanField,
+    Case,
     CharField,
     Count,
     DateField,
     DateTimeField,
     DecimalField,
     Exists,
+    F,
     ForeignKey,
     ImageField,
+    IntegerField,
     ManyToManyField,
     Model,
     OuterRef,
@@ -34,8 +37,9 @@ from django.db.models import (
     TextChoices,
     TextField,
     UniqueConstraint,
+    When,
 )
-from django.db.models.functions import Coalesce
+from django.db.models.functions import Cast, Coalesce
 from django.utils import timezone
 from django.utils.functional import Promise
 from django.utils.translation import gettext, ngettext, pgettext_lazy
@@ -735,6 +739,24 @@ class WantedEditionQuerySet(QuerySet):
             .filter(collector=user)
             .select_related("edition__publishing")
             .prefetch_related("edition__publishing__editorials")
+        )
+
+    def alphabetical(self) -> Self:
+        """The marks by the title their edition shows, then by publishing, number and variant. Numbers are
+        text: whole ones sort by value (#2 before #10) and the others ("THX1") go after them."""
+        number_value = Case(
+            When(edition__number__regex=r"^[0-9]+$", then=Cast("edition__number", IntegerField())),
+            output_field=IntegerField(),
+        )
+        return self.annotate(number_value=number_value).order_by(
+            "edition__publishing__publishing_title",
+            "edition__publishing__year",
+            "edition__publishing__serie",
+            F("number_value").asc(nulls_last=True),
+            "edition__number",
+            "edition__variant",
+            "edition__printing",
+            "pk",
         )
 
     def edition_ids_wanted_by(self, user: User, edition_ids: Iterable[int]) -> set[int]:
