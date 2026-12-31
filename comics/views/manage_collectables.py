@@ -32,7 +32,7 @@ from comics.forms import (
 from comics.models import Article, Brand, Collectable, ProductLine
 from comics.views.collectables import CARRY_OVER, piece_form_context, save_piece
 from comics.views.collection_entries import TYPE_TABS
-from comics.views.listing import RECENT_COUNT_LONG, page_context
+from comics.views.listing import RECENT_COUNT, page_context
 from comics.views.manage_crud import (
     ORIGIN,
     delete_or_explain,
@@ -66,7 +66,7 @@ def article_list(request: HttpRequest) -> HttpResponse:
     # The latest additions go first (only on the unfiltered first page), then the A-Z list.
     filtered = context["query"] or category_filter or line_filter
     first_page = context["page_obj"].number == 1
-    recent = list(articles.order_by("-pk")[:RECENT_COUNT_LONG]) if first_page and not filtered else []
+    recent = list(articles.order_by("-pk")[:RECENT_COUNT]) if first_page and not filtered else []
     context.update(
         {
             "recent": recent,
@@ -314,7 +314,7 @@ def collectable_list(request: HttpRequest) -> HttpResponse:
     # The latest additions go first (only on the unfiltered first page), then the A-Z list.
     recent: list[Collectable] = []
     if context["page_obj"].number == 1 and not (query or collector_filter or article_filter or type_filter):
-        recent = list(Collectable.objects.select_related(*related).with_sale_date().order_by("-pk")[:RECENT_COUNT_LONG])
+        recent = list(Collectable.objects.select_related(*related).with_sale_date().order_by("-pk")[:RECENT_COUNT])
     context.update(
         {
             "recent": recent,

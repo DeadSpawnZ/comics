@@ -23,7 +23,6 @@ from comics.models import (
     WantedEdition,
     issue_previews,
 )
-from comics.views.listing import RECENT_COUNT
 from comics.views.manage_editions import edition_catalog_context, sibling_editions_of
 from comics.views.utils import safe_next_url
 
@@ -140,7 +139,7 @@ def owned_counts(user: User, edition_ids: Iterable[int]) -> dict[int, int]:
 def edition_list(request: HttpRequest) -> HttpResponse:
     """Read-only edition catalog with the same filters as Gestión (the latest RECENT_COUNT additions
     first on the unfiltered first page), flagged with what the user owns and hunts."""
-    context = edition_catalog_context(request, recent_count=RECENT_COUNT)
+    context = edition_catalog_context(request)
     editions = [*context["recent"], *context["page_obj"]]
     edition_ids = list({edition.id for edition in editions})
     counts = owned_counts(request.user, edition_ids)

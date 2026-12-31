@@ -43,8 +43,8 @@ abiertas y las limitaciones conocidas, en [`BACKLOG.md`](BACKLOG.md).
   imagen mayor) y **collectables** (figuras, prints, pines...: un catálogo de artículos
   compartido y las piezas que compra o vende cada coleccionista).
   En la lista de ediciones de Mis comics, lo que se tiene es un trofeo amarillo (con el número de
-  copias) y lo que se busca un corazón rojo, cada uno en su columna; las 5 últimas ediciones
-  agregadas salen primero en la primera página sin filtros (10 en Gestión).
+  copias) y lo que se busca un corazón rojo, cada uno en su columna; las 10 últimas ediciones
+  agregadas salen primero en la primera página sin filtros, igual que en Gestión.
 - **Cacería:** cada coleccionista marca con el corazón ("Lo busco") las ediciones que quiere
   conseguir, desde la lista o el detalle de ediciones y desde las piezas que le faltan de un
   connecting, y las ve juntas en Mis comics → Cacería: una cuadrícula de portadas, atenuadas mientras
