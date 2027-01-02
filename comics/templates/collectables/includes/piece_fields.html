@@ -61,7 +61,7 @@ Params: form (CollectableEntryForm), selected_article (for the image preview).
   <div class="col-12 col-xl-4">
     <div class="md-surface-card h-100">
       <h2 class="md-title-medium mb-3">{% translate "Image" %}</h2>
-      <div class="edition-cover-preview mb-2">
+      <div class="edition-cover-preview edition-cover-preview--square mb-2">
         <img id="article-image" alt="" {% if selected_article.image %}src="{{ selected_article.image.url }}"{% else %}hidden{% endif %}>
         <span class="material-symbols-outlined" aria-hidden="true" id="article-image-placeholder" {% if selected_article.image %}hidden{% endif %}>image</span>
       </div>

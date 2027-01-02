@@ -40,7 +40,7 @@ from comics.forms import (
     publishing_choices,
 )
 from comics.models import CollectedIssue, Edition, Issue, Publishing
-from comics.views.listing import PAGE_SIZE, RECENT_COUNT_LONG
+from comics.views.listing import PAGE_SIZE, RECENT_COUNT
 from comics.views.manage import _number_sort_key
 from comics.views.utils import issue_payloads, log_action, safe_next_url
 
@@ -74,11 +74,14 @@ def _issues_for_publishing(publishing_id: int) -> list[Issue]:
 
 @management_required
 def edition_list(request: HttpRequest) -> HttpResponse:
-    return render(request, "manage/edition_list.html", edition_catalog_context(request))
+    context = edition_catalog_context(request)
+    context["title_options"] = _distinct_values("publishing__publishing_title")
+    return render(request, "manage/edition_list.html", context)
 
 
 def _distinct_values(field: str) -> QuerySet[Edition, str]:
-    """Non-empty values already used in an Edition text field, sorted (for datalist suggestions)."""
+    """Non-empty values the editions have in a text field (their own or a related one's), sorted (for
+    datalist suggestions)."""
     return Edition.objects.exclude(**{field: ""}).order_by(field).values_list(field, flat=True).distinct()
 
 
@@ -96,8 +99,8 @@ def _add_row_details(editions: Iterable[Edition]) -> None:
         edition.compiled_count = compiled_counts.get(edition.id, 0)
 
 
-def edition_catalog_context(request: HttpRequest, recent_count: int = RECENT_COUNT_LONG) -> dict[str, Any]:
-    """Filtered, paginated edition catalog (type tabs, format, search), with the latest `recent_count`
+def edition_catalog_context(request: HttpRequest) -> dict[str, Any]:
+    """Filtered, paginated edition catalog (type tabs, format, search), with the latest RECENT_COUNT
     additions on the unfiltered first page. Shared by Gestión and the read-only Comics module."""
     query = request.GET.get("q", "").strip()
     format_filter = request.GET.get("format", "")
@@ -135,7 +138,7 @@ def edition_catalog_context(request: HttpRequest, recent_count: int = RECENT_COU
     # The latest additions go first (only on the unfiltered first page), then the A-Z list.
     recent = []
     if page_obj.number == 1 and not (query or format_filter or rarity_filter or type_filter):
-        recent = list(Edition.objects.select_related("publishing", "issue__publishing").order_by("-id")[:recent_count])
+        recent = list(Edition.objects.select_related("publishing", "issue__publishing").order_by("-id")[:RECENT_COUNT])
         _add_row_details(recent)
 
     return {

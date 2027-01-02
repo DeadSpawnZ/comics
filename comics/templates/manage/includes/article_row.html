@@ -1,6 +1,6 @@
 {% load i18n %}
 {# One row of the Gestión article list. Needs `article` (with piece_count and line__brand). #}
-<li class="manage-row">
+<li class="manage-row manage-row--article">
   <div class="manage-row__thumb">
     {% if article.image %}
       <img src="{{ article.image.url }}" alt="" loading="lazy">

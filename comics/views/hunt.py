@@ -27,10 +27,10 @@ def note_form_prefix(mark: WantedEdition) -> str:
 
 @login_required
 def hunt_list(request: HttpRequest) -> HttpResponse:
-    """The user's hunt marks as a cover grid, newest first, flagged with the copies they own (a hunt
+    """The user's hunt marks as a cover grid, alphabetically, flagged with the copies they own (a hunt
     for an owned edition is a replacement, not a first copy), each with its note form for its detail
     dialog. The editorials (the card's flag) come prefetched by `for_collector`."""
-    marks = WantedEdition.objects.for_collector(request.user)
+    marks = WantedEdition.objects.for_collector(request.user).alphabetical()
     page_obj = Paginator(marks, PAGE_SIZE).get_page(request.GET.get("page"))
     counts = owned_counts(request.user, [mark.edition_id for mark in page_obj])
     for mark in page_obj:

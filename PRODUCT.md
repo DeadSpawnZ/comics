@@ -40,18 +40,18 @@ abiertas y las limitaciones conocidas, en [`BACKLOG.md`](BACKLOG.md).
   valoración; los participantes, las tiendas o personas a las que se compra o vende, son privados de
   cada usuario), firmas de artistas, lo que se tiene y lo que falta de cada publishing. También
   **arcos de lectura** (issues en orden, de varias series), **connectings** (portadas que forman una
-  imagen mayor) y **collectables** (figuras, prints, pines...: un catálogo de artículos
+  imagen mayor) y **collectables** (figuras, prints, pines, accesorios...: un catálogo de artículos
   compartido y las piezas que compra o vende cada coleccionista).
   En la lista de ediciones de Mis comics, lo que se tiene es un trofeo amarillo (con el número de
-  copias) y lo que se busca un corazón rojo, cada uno en su columna; las 5 últimas ediciones
-  agregadas salen primero en la primera página sin filtros (10 en Gestión).
+  copias) y lo que se busca un corazón rojo, cada uno en su columna; las 10 últimas ediciones
+  agregadas salen primero en la primera página sin filtros, igual que en Gestión.
 - **Cacería:** cada coleccionista marca con el corazón ("Lo busco") las ediciones que quiere
   conseguir, desde la lista o el detalle de ediciones y desde las piezas que le faltan de un
-  connecting, y las ve juntas en Mis comics → Cacería: una cuadrícula de portadas, atenuadas mientras
-  no las tiene, cada una con un diálogo para su nota. Se puede buscar una edición que ya se tiene
-  (otra copia o una en mejor estado; sale entera, con su trofeo). Al registrar la compra de una
-  edición buscada, sale de la cacería y el comprador recibe una notificación desde la que puede
-  seguir buscándola (con su nota) sin deshacer la compra.
+  connecting, y las ve juntas en Mis comics → Cacería: una cuadrícula de portadas en orden
+  alfabético, atenuadas mientras no las tiene, cada una con un diálogo para su nota. Se puede buscar
+  una edición que ya se tiene (otra copia o una en mejor estado; sale entera, con su trofeo). Al
+  registrar la compra de una edición buscada, sale de la cacería y el comprador recibe una
+  notificación desde la que puede seguir buscándola (con su nota) sin deshacer la compra.
 - **Historial de versiones** de issues y ediciones: cada guardado es una versión (quién, cuándo,
   motivo), sea cual sea su origen. Cualquier versión se puede restaurar desde Gestión.
 - **Solicitudes de cambio:** los coleccionistas proponen correcciones o altas de issues y ediciones;

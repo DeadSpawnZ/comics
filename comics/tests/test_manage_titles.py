@@ -16,7 +16,7 @@ from django.urls import reverse, reverse_lazy
 from comics.forms import TitleForm
 from comics.models import Publishing, Title
 from comics.roles import ADMINISTRATORS
-from comics.views.listing import PAGE_SIZE, RECENT_COUNT_LONG
+from comics.views.listing import PAGE_SIZE, RECENT_COUNT
 
 from .base import ComiTestCase
 from .factories import make_edition, make_publishing, make_title, make_user
@@ -185,7 +185,7 @@ class ManageTitleListTests(ManageTitlesTestCase):
 
         response = self.get(self.url)
         recent = response.context["recent"]
-        self.assertEqual([title.pk for title in recent], [t.pk for t in reversed(titles)][:RECENT_COUNT_LONG])
+        self.assertEqual([title.pk for title in recent], [t.pk for t in reversed(titles)][:RECENT_COUNT])
         self.assertEqual(recent[0].publishing_count, 2)
         self.assertContains(response, "manage-rows--recent")
         self.assertContains(response, "Recently added")

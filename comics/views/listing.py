@@ -11,8 +11,7 @@ from django.db.models import Model, QuerySet
 from django.http import HttpRequest
 
 PAGE_SIZE = 25
-RECENT_COUNT = 5  # latest additions the read-only Comics module lists before the A-Z catalog
-RECENT_COUNT_LONG = 10  # the same in the Gestión lists, where additions often come in bulk
+RECENT_COUNT = 10  # latest additions shown before the full list
 
 
 def page_context(request: HttpRequest, objects: QuerySet[Model], per_page: int = PAGE_SIZE) -> dict[str, Any]:

@@ -1,13 +1,13 @@
-"""The "Recently added" block of the edition lists: the Comics module shows the latest RECENT_COUNT
-editions, flagged like the A-Z rows with what the user owns and hunts; Gestión shows the latest
-RECENT_COUNT_LONG. Both only on the unfiltered first page."""
+"""The "Recently added" block of the edition lists: the Comics module and Gestión show the latest
+RECENT_COUNT editions, only on the unfiltered first page. In the Comics module they are flagged like the
+A-Z rows with what the user owns and hunts."""
 
 from unittest import mock
 
 from django.urls import reverse
 
 from comics.roles import ADMINISTRATORS
-from comics.views.listing import RECENT_COUNT, RECENT_COUNT_LONG
+from comics.views.listing import RECENT_COUNT
 
 from .base import ComiTestCase
 from .factories import make_collection, make_edition, make_user, make_wanted_edition
@@ -16,20 +16,20 @@ from .factories import make_collection, make_edition, make_user, make_wanted_edi
 class RecentEditionsTests(ComiTestCase):
     def setUp(self) -> None:
         self.user = make_user()
-        self.editions = [make_edition() for _ in range(RECENT_COUNT_LONG + 2)]
+        self.editions = [make_edition() for _ in range(RECENT_COUNT + 2)]
         self.newest_first = list(reversed(self.editions))
 
     def recent_pks(self, url_name: str, **params: str) -> list[int]:
         return [edition.pk for edition in self.client.get(reverse(url_name), params).context["recent"]]
 
-    def test_comics_module_lists_the_latest_five(self) -> None:
+    def test_comics_module_lists_the_latest_ten(self) -> None:
         self.client.force_login(self.user)
-        self.assertEqual(RECENT_COUNT, 5)
+        self.assertEqual(RECENT_COUNT, 10)
         self.assertEqual(self.recent_pks("comics_editions"), [e.pk for e in self.newest_first[:RECENT_COUNT]])
 
-    def test_gestion_keeps_the_latest_ten(self) -> None:
+    def test_gestion_lists_the_latest_ten(self) -> None:
         self.client.force_login(make_user(role=ADMINISTRATORS))
-        self.assertEqual(self.recent_pks("manage_editions"), [e.pk for e in self.newest_first[:RECENT_COUNT_LONG]])
+        self.assertEqual(self.recent_pks("manage_editions"), [e.pk for e in self.newest_first[:RECENT_COUNT]])
 
     def test_recent_rows_are_flagged_with_what_the_user_owns_and_hunts(self) -> None:
         owned, hunted = self.newest_first[0], self.newest_first[1]

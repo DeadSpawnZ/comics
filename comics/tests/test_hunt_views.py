@@ -11,7 +11,6 @@ from django.db import connection
 from django.http import HttpResponse
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
-from django.utils import timezone
 
 from comics.models import Collection, Edition, WantedEdition
 
@@ -85,21 +84,36 @@ class HuntListTests(ComiTestCase):
         self.user = make_user()
         self.client.force_login(self.user)
 
-    def test_lists_only_the_users_marks_newest_first(self) -> None:
-        older = make_wanted_edition(collector=self.user, edition=make_edition())
-        newer = make_wanted_edition(collector=self.user, edition=make_edition())
+    def test_lists_only_the_users_marks_alphabetically(self) -> None:
+        zorro, akira = (make_publishing(publishing_title=title) for title in ("Zorro", "Akira"))
+        last = make_wanted_edition(collector=self.user, edition=make_edition(publishing=zorro))
+        first = make_wanted_edition(collector=self.user, edition=make_edition(publishing=akira))
         foreign = make_wanted_edition(collector=make_user(), edition=make_edition())
-        # Ordered by creation time, not by id: the first mark becomes the newest.
-        now = timezone.now()
-        WantedEdition.objects.filter(pk=older.pk).update(created_at=now)
-        WantedEdition.objects.filter(pk=newer.pk).update(created_at=now - datetime.timedelta(days=1))
 
         response = self.client.get(reverse("comics_hunt"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual([mark.pk for mark in response.context["page_obj"]], [older.pk, newer.pk])
+        self.assertEqual([mark.pk for mark in response.context["page_obj"]], [first.pk, last.pk])
         self.assertNotContains(response, foreign.edition.short_name)
-        self.assertContains(response, reverse("comics_edition_detail", args=[older.edition_id]) + "?next=")
+        self.assertContains(response, reverse("comics_edition_detail", args=[first.edition_id]) + "?next=")
+
+    def test_editions_of_a_title_go_by_year_number_and_variant(self) -> None:
+        older, newer = (make_publishing(publishing_title="Spawn", year=year) for year in (1992, 2021))
+        expected = [
+            (older, "2", "A"),
+            (older, "2", "B"),
+            (older, "10", "A"),
+            (older, "THX1", "A"),
+            (newer, "1", "A"),
+        ]
+        for publishing, number, variant in reversed(expected):
+            edition = make_edition(publishing=publishing, number=number, variant=variant)
+            make_wanted_edition(collector=self.user, edition=edition)
+
+        page = self.client.get(reverse("comics_hunt")).context["page_obj"]
+
+        listed = [(mark.edition.publishing, mark.edition.number, mark.edition.variant) for mark in page]
+        self.assertEqual(listed, expected)
 
     def test_completed_marks_are_not_listed(self) -> None:
         active = make_wanted_edition(collector=self.user, edition=make_edition())

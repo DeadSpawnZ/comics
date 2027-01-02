@@ -15,10 +15,6 @@
   --bs-aspect-ratio: 150%;
 }
 
-.ratio-3x2 {
-  --bs-aspect-ratio: 66.6667%;
-}
-
 .empty-state-icon {
   font-size: 3rem;
   color: var(--md-on-surface-variant);
@@ -84,8 +80,11 @@
   background-color: #000;
 }
 
-.card-img-container--landscape {
-  aspect-ratio: 3 / 2;
+/* Collectables: their photos range from tall cards to wide prints, so the whole image is fitted in a
+   square instead of being cropped. */
+.card-img-container--square {
+  aspect-ratio: 1;
+  background-color: var(--md-surface-container-highest);
 }
 
 .comic-img {
@@ -93,6 +92,10 @@
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+.card-img-container--square .comic-img {
+  object-fit: contain;
 }
 
 /* Editorial flag, top-right corner */

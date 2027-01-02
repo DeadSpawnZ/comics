@@ -1,5 +1,5 @@
 {% extends 'manage/base_manage.html' %}
-{% load i18n %}
+{% load i18n static %}
 
 {% block breadcrumb %}<span class="is-current">{% translate "Editions" %}</span>{% endblock %}
 
@@ -48,8 +48,9 @@
         <label for="filter-rarity">{% translate "Rarity" %}</label>
       </div>
       <div class="form-floating md-field">
-        <input type="search" class="form-control" id="filter-q" name="q" value="{{ query }}" placeholder="{% translate 'Search' %}">
+        <input type="search" class="form-control" id="filter-q" name="q" value="{{ query }}" placeholder="{% translate 'Search' %}" list="title-options" autocomplete="off" data-submit-on-suggestion>
         <label for="filter-q">{% translate "Search title or number" %}</label>
+        <datalist id="title-options">{% for title in title_options %}<option value="{{ title }}">{% endfor %}</datalist>
       </div>
       {% if query or format_filter or rarity_filter %}
         <a class="md-btn md-btn--text" href="{% querystring q=None format=None rarity=None page=None %}">{% translate "Clear" %}</a>
@@ -82,4 +83,8 @@
 
 {% include 'includes/paginator.html' %}
 {% include 'manage/includes/delete_dialog.html' %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/custom/submit_on_suggestion.js' %}"></script>
 {% endblock %}

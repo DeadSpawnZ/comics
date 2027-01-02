@@ -9,189 +9,71 @@ Cómo trabajar un punto: seguir `CLAUDE.md` (flujo backend con `backend-senior` 
 tests solo en MySQL, Ruff una vez por feature, migraciones ensayadas en `comic_refactor` antes de la
 base real). Quitar el punto de este archivo en el mismo commit que lo resuelve.
 
-Última actualización: 2026-12-29, con la búsqueda por texto de MyComicShop (`feat/mycomicshop-search`).
+Última actualización: 2026-12-30, sin lo que ya estaba hecho y con las pruebas de navegador en una sola lista.
 
 ## Primera tarea de la próxima sesión
 
-### Probar en el navegador las secciones nuevas de Gestión (PR #15, en `develop`)
+### Corregir el tipo de serie de 28 publishings (para el 2026-12-31)
 
-Rama `feat/manage-dealers`, fusionada en `develop` con el PR #15 el 2026-12-24 (después de los PR #13 y
-#14). Gestión → Participantes, Publishings → Títulos y Editoriales (con sus alias), Artistas (con foto),
-Importaciones dentro del grupo Ediciones y Colecciones ordenada por defecto por fecha de operación (lo
-más reciente primero). Suite en MySQL tras fusionar `develop`: 1547 tests OK; Ruff limpio; sin
-migraciones. Falta verlo: el menú lateral completo (los grupos Ediciones, Publishings y Collectables
-juntos, con Marcas y Líneas), los textos en español, la miniatura y el "Quitar" de la foto de un
-artista, el aviso de alias que se borran con la editorial, el lápiz de título del diálogo del
-publishing como administrador sin superusuario, y las filas sin miniatura de Títulos y Participantes.
-Después, PR de release de `develop` a `master`.
+Tienen ediciones TPB o HC pero su `Publishing.series_type` es `ongoing`, el valor por defecto: se dieron
+de alta sin elegir el tipo. Importa porque el tipo propone el formato de las ediciones nuevas e impide
+guardar una grapa en una línea recopilatoria (`comics/models/series_types.py`; `PRODUCT.md`, "Tipo de
+serie y formato"). Lista sacada de la base real el 2026-12-30, con el id de cada publishing.
 
-### Probar en el navegador las líneas de collectables (marca → línea)
+**A Trade paperback (23), solo tienen ediciones TPB:** Amalgam Age of Comics The DC Comics Collection
+(268), Amalgam Age of Comics The Marvel Comics Collection (234), Angela 1995 (201), Batman Muerte en la
+Familia (328), Batman Tarzan Claws of the Catwoman (225), Batman vs. Predator 1993 (177), Batman vs.
+Predator II Bloodmatch 1995 (100), Batman vs. Predator III Blood Ties 1998 (289), Dark Horse Comics/DC
+Comics: Superman (271), DC Comics/Dark Horse Comics: Batman vs. Predator (269), Gen 13 # 13 A,B & C
+Collected Edition (119), Green Lantern Emerald Twilight (147), Injustice vs. Masters of the Universe
+(41), Kingdom Come 1997 (319), Medieval Spawn Witchblade 1997 (173), Planetary Batman Night on Earth
+(433), Return to the Amalgam Age of Comics The DC Comics Collection (333), Return to the Amalgam Age of
+Comics The Marvel Comics Collection (334), Spawn Original Collection (45), Superman Aliens 1996 (224),
+Superman Aliens II Godwar (399), Superman and Savage Dragon Chicago (437) y Superman Tarzan Sons of the
+Jungle (226).
 
-Rama `feat/collectable-lines`, 2026-12-16, fusionada en `develop` con el PR #14 el 2026-12-21. Tres tareas, todas APPROVED en 1 ronda: 1 modelos `Brand` y `ProductLine`, `Article.line`
-(opcional, PROTECT) y `Article.code` (opcional; `Article.clean()` exige línea si hay código), migración
-`0125_article_product_lines` (solo añade) y admin; 2 Gestión → Marcas y Líneas (lista, alta, edición,
-borrado bloqueado si tiene líneas o artículos), línea y código en el formulario y la lista de artículos
-de Gestión con filtro por línea; 3 Collectables: filtro por línea (y por marca, desde las páginas de
-líneas) en Colección y Artículos, página Líneas con "tienes X de Y" agrupada por marca, detalle de
-línea con cuadrícula (lo que no tienes al 50 %), línea y código en el detalle del artículo. Suite en
-MySQL: 1407 tests OK; Ruff limpio. `0125` aplicada en la base real el 2026-12-16 (copia previa en
-`backups/comic-pre-0125-20261216_212232.sql`; ensayada antes en `comic_refactor`: aplicar con un artículo
-en una línea, revertir con esos datos, aplicar). Falta **ver las páginas en el navegador** (nadie las
-ha visto) y dar de alta las primeras marcas y líneas.
+**Solo tienen ediciones HC (2):** DC vs. Marvel Omnibus (278) y DC vs. Marvel The Amalgam Age Omnibus
+(279). Decidir entre Omnibus, que es lo que dice su nombre, y Hardcover; los dos proponen HC.
 
-### Probar en el navegador: filtros arriba en Colección (comics y collectables)
+**Mezclan TPB y grapas (3), decidir uno por uno:** Aliens Depredador La Más Mortal de las Especies 2011
+(13), Robocop vs. Terminator 1992 (261) y La Mole Artbook 2020 (351). Un tipo recopilatorio no admite sus
+grapas: o se pasa el TPB a un publishing propio, o se quedan como están.
 
-Rama `feat/collection-search` (2026-12-16), fusionada en `develop` con el PR #13 el 2026-12-21. Mis comics → Colección: 32 piezas por página
-(4 filas completas de 8 portadas), y el filtro por país de la editorial pasa a ser por idioma
-(`Publishing.language`, sin join ni `distinct()`), en la misma fila que la búsqueda y en un
-formulario aparte que conserva la letra y la búsqueda. Collectables → Colección: búsqueda y
-categoría arriba de la cuadrícula, con las letras debajo. Ya no hay panel de filtros en la columna
-lateral de ninguna de las dos. Suite en MySQL: 1304 tests OK; Ruff limpio. Falta verlo: cómo se
-envuelve la fila en móvil y en tema oscuro (los estáticos van en la imagen: reconstruirla antes).
+Pasos: el usuario aprueba la lista, respaldo de la base, ensayo en `comic_refactor` y cambio en la base
+real. Guardar con `save()`, no con `QuerySet.update()`, para que se comprueben el formato de las ediciones
+y la línea única. Nada de esto se ha cambiado todavía.
 
-### Probar la Cacería en el navegador
+## Pruebas pendientes en el navegador
 
-Feature nueva (2026-11-16), en `feat/mycomicshop-batch-import`. Tres tareas, todas APPROVED:
-1 modelo `WantedEdition` + `0123` (2 rondas de revisión); 2 página Mis comics → Cacería, botón "Lo
-busco" en lista y detalle de ediciones, nota editable en la página (1 ronda); 3 comprar una edición
-buscada completa la marca (`completed_at`, conserva la nota) y crea una notificación
-`hunt_completed` con la acción "Seguir buscándolo", que la reactiva sin tocar la compra (2 rondas).
-Commiteado en `1fdc3eb` (feature) y `a22e8d6` (Ruff), en `develop` con el PR #7. Suite en MySQL: 1221 tests OK. La
-migración `0123` (crea `comics_wantededition`, añade `notification.edition` y amplía la CHECK de
-notificaciones) ya está aplicada en la base real (2026-11-16, copia previa en
-`backups/comic-pre-0123-20261116_142810.sql`, ensayada antes en `comic_refactor`: aplicar, revertir
-con una notificación de cacería presente, aplicar) y la imagen reconstruida. Falta: **ver las
-páginas en el navegador** (nadie las ha visto: icono `travel_explore`, botones en lista y detalle,
-la acción de la notificación en la página y dentro del menú de la campana, el texto de la
-notificación en español).
+Todo está en `master` y en la imagen local; los tests pasan, pero nadie ha confirmado cómo se ve o se
+comporta en el navegador. Quitar cada línea al comprobarla.
 
-**Cacería en cuadrícula de portadas** (2026-11-16, commit `f5f00ff`, APPROVED en 1 ronda): la lista pasó
-a tarjetas como las de Colección; la portada de lo que no tienes sale al 50 % de opacidad (100 % al
-pasar el cursor o con foco), lo que ya tienes (cacería de reemplazo) sale entera con el trofeo de "La
-tienes"; insignia de cacería, indicador de nota y bandera; cada tarjeta es un botón que abre un
-diálogo con la nota y su editor, "Ver edición" y "Dejar de buscarla". Falta verla en el navegador
-(opacidad y posición de las insignias son propuesta, validarlas; ancho de móvil; tema oscuro).
-Arreglado de paso: los diálogos dentro de `.row` (también en Colección) se desplazaban por el gutter
-de Bootstrap (`.row > .modal` en `collections.css`).
-
-### Probar en el navegador: selección del lote, recientes, trofeo y corazón, Connectings
-
-Commits `3b78362` (lotes) y `f5f00ff` (Mis comics), 2026-11-16, sin push; suite en MySQL 1273 OK, Ruff limpio; imagen reconstruida.
-- **Lotes de importación:** las casillas de las variantes se perdían al guardar cualquier otro
-  formulario de la página (p. ej. "Guardar cambios" de una variante). Ahora cada cambio de casilla se
-  guarda solo (`js/custom/import_batch_selection.js` → `batch_select_rows` con JSON) y los demás
-  formularios del lote esperan a que termine (si falla, no se envían y el estado lo dice). APPROVED
-  en 1 ronda. Probar: marcar/desmarcar y guardar una variante, "Crear seleccionadas" justo después
-  de un cambio, "Cerrar lote" con un guardado fallido, y que logout/idioma no esperen.
-- **Mis comics → Ediciones:** bloque "Agregadas recientemente" con las 5 últimas ediciones (Gestión
-  sigue con 10), solo en la primera página sin filtros.
-- **Trofeo y corazón:** en la lista de ediciones de Mis comics, "La tienes" es un trofeo amarillo
-  relleno (con "×N" si hay varias copias; en tema claro lleva un borde oscuro fino para el
-  contraste) y la cacería es un corazón que también es el botón (gris de contorno / rojo relleno).
-  Cada uno tiene su columna fija (`.edition-row` en `manage.css`), vacía si no aplica. El corazón
-  sustituye al marcador en el detalle de la edición y en la Cacería. Probar: alineación entre filas,
-  ancho de móvil, tema claro/oscuro y que el borde del trofeo se vea bien.
-- **Connectings:** cada pieza que falta tiene el corazón para buscarla (en la esquina de la celda y
-  en la lista "Piezas que faltan"), y el encabezado dice "Buscas X de Y". APPROVED en 1 ronda.
-
-### Probar los filtros de Gestión → Colecciones en el navegador
-
-Feature nueva (2026-11-16), commit `c889bdc`, en `develop` con el PR #7. Una tarea, APPROVED
-en 1 ronda. La lista de piezas de Gestión (`collection_list` en `comics/views/collection_entries.py`)
-gana: selector de participante (`participant`: id de dealer o `none`), selector de estado (`status`:
-`owned` / `sold` / `unlinked`, en `TradeQuerySet.with_status`), selector de orden (`sort`, a la
-derecha de las pestañas) y los chips "Sold" y "No purchase linked" en cada fila. La búsqueda de texto
-pasa a ser solo por título. Sin migraciones. Suite en MySQL: 1246 tests OK; Ruff limpio. Falta: **ver
-la página en el navegador** (nadie la ha visto: las dos filas de la barra, cómo se envuelve en
-pantallas estrechas, que cambiar el orden conserve los filtros, "Clear", los chips y los textos en
-español), reconstruyendo antes la imagen porque los estáticos y las traducciones van dentro de ella.
-La maqueta aprobada por el usuario está en https://claude.ai/artifact/P8dB26MYBQ2RogrBmsarro.
-
-### Probar los lotes de importación desde MyComicShop (en `develop` con el PR #7)
-
-Rama `feat/mycomicshop-batch-import` (sale de `develop` tras el PR #6; fusionada con el PR #7). Spec en "Próximas
-features → Lotes de importación desde MyComicShop". Todas las tareas están APPROVED y en staged
-(2026-11-01/02): 1 modelos + `0122` (sin aplicar); 2 servicio del lote (`batches.py`); 3 alta de
-ediciones en `comics/editions.py`; 4 creación de filas (`batch_creation.py`, "preseleccionar, pero
-nunca inventar"); 5a página del lote (resolver nombres, crear, vincular, cerrar); 5b elegir/cambiar
-publishing con recálculo y selección de filas; 5c valores del lote y de cada fila
-(`comics/import_batch_values.py`); 6 casillas e "Importar seleccionadas" en el diálogo de series
-(`catalog_series_dialog.js`, separado de `catalog_import.js`) y "Nuevo lote" en Gestión →
-Importaciones. Suite MySQL: 1137 OK. No hay tests de JS: el diálogo no se ha probado en un navegador.
-
-Commiteado en `55dfcc1` (feature) y `c316d32` (Ruff). La migración `0122` ya está aplicada en la base
-real (2026-11-01, copia previa en `backups/comic-pre-0122-20261101_185727.sql`, ensayada antes en
-`comic_refactor`) y la imagen reconstruida. Falta: probar en el navegador (crear un lote desde el
-formulario de ediciones y desde Importaciones, resolver nombres, editar valores, crear, vincular);
-El push y el PR a `develop` ya están hechos (PR #7).
-
-MINOR que quedaron de las revisiones (para después):
-- En el formulario de ediciones, "Importar seleccionadas" navega a la página del lote y pierde lo que
-  no se haya guardado del formulario; avisarlo en el diálogo o pedir confirmación si hay cambios.
-- `manage_imports.py` importa `catalog_answer` y `series_dialog_data` de `manage_editions.py`;
-  moverlos a `comics/views/utils.py` o a un `comics/views/catalog_api.py`.
-- `series_dialog_data()` devuelve `dict[str, Any]`; usar un `TypedDict`.
-- `comics/diagrams.py` no tiene componente para los servicios de primer nivel
-  (`comics.import_batch_values`, `comics.editions`), así que el diagrama del README no los muestra.
-- `row.is_edited` solo mira `EDITED_KEYS`, pero "Reset to proposal" borra todas las claves (también
-  `cover_url`): revisarlo si algo empieza a escribir otras claves.
-- El candado del lote se mantiene durante la descarga de cada portada: una acción enviada durante una
-  creación espera (si pasa `innodb_lock_wait_timeout` se muestra "el lote está ocupado").
-- Carrera conocida: dos transacciones que crean a la vez el mismo issue nuevo pueden escribir los
-  créditos de historia de la segunda sobre el issue de la primera (app local, un usuario).
-- `djangojs.po` tiene dos entradas que ya no usa ningún JS ("Creators not found in Comi (not added)…"
-  y "Cover artists not found in Comi (not added)…").
-
-### Terminar la tanda de integridad de datos (rama `chore/adjustments`)
-
-Commiteada (bloqueo del borrado de compras vendidas, reglas de compra previa compartidas, bloqueo de
-la reversión de serie/número de un issue con ediciones, versión del dueño al escribir filas de
-créditos). La migración `0121` ya está aplicada en la base real (2026-10-31, copia previa en
-`backups/comic-pre-0121-20261031_174524.sql`) y la imagen reconstruida. Falta probar en el navegador
-los diálogos bloqueados de borrado (hay 15 compras de cómics vendidas; ningún collectable vendido) y
-de reversión.
-
-### Probar la fecha de salida propuesta
-
-**Probar en el navegador la fecha de salida propuesta desde el publishing** (commit `7af8afd`).
-Antes hay que reconstruir la imagen, porque los estáticos van dentro de ella. El cambio no tiene
-migraciones.
-
-En el formulario de alta de ediciones de Gestión (`/gestion/ediciones/nueva/`), la fecha de salida
-debe tomar la fecha de inicio del publishing en estos casos:
-- al elegir un publishing en el selector;
-- al cambiar a otro publishing;
-- al crear uno con el diálogo "+";
-- al entrar desde "Nueva edición" de la página de un publishing.
-
-En cambio, la fecha **no** debe cambiar en estos casos:
-- si la fecha se escribió a mano;
-- si la puso el importador de Metron/Comic Vine;
-- si viene de un borrador recuperado;
-- si el formulario volvió con errores;
-- si se está editando una edición existente.
-
-La lógica está en `comics/static/js/custom/edition_form.js` (sección "Release date"). Las fechas
-salen de `form_data.publishingDates` y `fillReleaseDate` en `comics/views/manage_editions.py`.
-
-## En curso
-
-### Solicitudes de cambio y catálogos externos (en `develop`)
-
-Todo está en `develop` (PR #5, que también trajo `chore/codegraph` y `feat/mycomicshop-import`) y
-desplegado en local. Falta:
-
-- **Probar en el navegador:**
-  - el importador de Metron/Comic Vine y el panel "Números de identificación" de issues y
-    publishings;
-  - los diálogos para crear publishing, título y editorial desde el formulario de edición, y el
-    borrador del formulario (`js/custom/form_draft.js`);
-  - las ayudas del importador: campos obligatorios marcados, recordar alias de editoriales y crear
-    los artistas que faltan.
-- **Publicar:** PR `develop` → `master` (`chore/adjustments` ya está en `develop` por el PR #6).
-- **Confirmar con el usuario** tres decisiones que tomó el implementador: nadie revisa sus propias
-  solicitudes; los revisores no pueden rechazar una solicitud ya validada; el autor no ve los nombres
-  de quienes la revisaron.
+- [ ] **Líneas de collectables:** dar de alta las primeras marcas y líneas (no hay ninguna) y ver Gestión →
+  Marcas y Líneas, la línea y el código en el formulario y la lista de artículos, los filtros por línea en
+  Colección y Artículos, la página Líneas ("tienes X de Y") y el detalle de línea (lo que no tienes, al 50 %).
+- [ ] **Secciones de Gestión del PR #15:** el menú lateral completo, la miniatura y el "Quitar" de la foto de
+  un artista, el aviso de alias que se borran con la editorial, el lápiz de título del diálogo del
+  publishing como administrador sin superusuario, y las filas sin miniatura de Títulos y Participantes.
+- [ ] **Filtros de Colección (comics y collectables):** cómo se envuelve la fila de arriba en móvil y en tema
+  oscuro.
+- [ ] **Filtros de Gestión → Colecciones:** las dos filas de la barra en pantallas estrechas, que cambiar el
+  orden conserve los filtros, "Clear", los chips y los textos en español. Maqueta aprobada:
+  https://claude.ai/artifact/P8dB26MYBQ2RogrBmsarro.
+- [ ] **Trofeo y corazón en Mis comics → Ediciones, y corazón en Connectings:** alineación entre filas, ancho
+  de móvil, tema claro y oscuro, borde del trofeo, y el corazón en la celda y en "Piezas que faltan".
+- [ ] **Diálogos bloqueados:** borrar una compra ya vendida y revertir la serie o el número de un issue con
+  ediciones.
+- [ ] **Fecha de salida propuesta** en el alta de ediciones: toma la fecha de inicio del publishing al
+  elegirlo, cambiarlo, crearlo con "+" o entrar desde "Nueva edición"; no cambia si se escribió a mano, la
+  puso el importador, viene de un borrador, el formulario volvió con errores o se edita una edición
+  existente (`comics/static/js/custom/edition_form.js`, sección "Release date").
+- [ ] **Edición principal y formato propuesto:** el selector "Main edition" del issue, y el formato propuesto
+  al importar de un catálogo, recuperar un borrador o crear el publishing en el diálogo.
+- [ ] **Importador de Metron/Comic Vine y diálogos del formulario de edición:** el panel "Números de
+  identificación" de issues y publishings, crear publishing, título y editorial, el borrador
+  (`js/custom/form_draft.js`), los campos obligatorios marcados, recordar alias de editoriales y crear los
+  artistas que faltan.
+- [ ] **"Vincular" una coincidencia probable de MyComicShop:** con el TID `19609941` (Image United).
 
 ## Próximas features
 
@@ -208,27 +90,22 @@ Pendiente, por prioridad:
 1. **Usuarios y roles** (alta): asignar Revisores/Administradores y activar/desactivar cuentas solo se
    puede en el admin (`User`/`Group` de `django.contrib.auth`). Dar superusuario o tocar los permisos de
    los grupos se queda en el admin a propósito (ver `comics/roles.py`).
-2. ~~**Editoriales y sus alias** (alta)~~: resuelto en el PR #15 (Gestión → Publishings →
-   Editoriales, CRUD con los alias dentro del formulario de la editorial y conteo de publishings; borrar
-   una editorial que algún publishing usa se bloquea, porque `Publishing.editorials` es M2M y la base de
-   datos no lo protege). Pendiente menor: el conteo no enlaza porque la lista de publishings no tiene
-   filtro por editorial; el selector de editoriales del diálogo del publishing no tiene lápiz de edición
-   (es de selección múltiple con chips y `related_links.js` solo sigue un valor).
-3. ~~**Títulos** (alta)~~: resuelto en el PR #15 (Gestión → Publishings → Títulos, CRUD
-   con conteo de publishings; el lápiz del diálogo abre esa página para todo usuario de Gestión).
-   Pendiente menor: el conteo no enlaza porque la lista de publishings no tiene filtro por título.
-4. ~~**Artistas** (alta)~~: resuelto en el PR #15 (Gestión → Artistas, CRUD con foto y
-   conteo de créditos de historia, de portada y firmas; el nombre no puede coincidir con otro ignorando
-   mayúsculas, acentos y espacios). Pendiente: **fusionar duplicados** no existe en ningún lado; los
-   chips no enlazan porque ninguna lista de Gestión filtra por artista; el selector de artistas del
-   formulario de la edición no tiene lápiz de edición (sus chips los crea también `edition_form.js`).
-   Fotos: las subidas antes de pasar a `PictureModel` conservan su nombre y su EXIF hasta que
-   se reemplacen; borrar un artista desde el admin de Django deja el archivo en disco (igual que en
-   perfiles y logros).
-5. **Estadísticas de colección** (media): la página `admin/comics/collection/stats/`
+2. **Estadísticas de colección** (media): la página `admin/comics/collection/stats/`
    (`CollectionAdmin.stats_view`) no tiene equivalente en Gestión.
-6. **Logros otorgados** (`UserAchievement`, baja): otorgar o quitar uno a mano solo en el admin. Los
+3. **Logros otorgados** (`UserAchievement`, baja): otorgar o quitar uno a mano solo en el admin. Los
    calculan las reglas; sirve solo para corregir.
+
+Pendientes menores de las secciones que ya existen:
+
+- **Fusionar artistas duplicados** no existe en ningún lado.
+- Los conteos de Editoriales y Títulos y los chips de Artistas no enlazan, porque la lista de publishings
+  no filtra por editorial ni por título y ninguna lista de Gestión filtra por artista.
+- El selector de editoriales del diálogo del publishing y el de artistas del formulario de la edición no
+  tienen lápiz de edición: son de selección múltiple con chips y `related_links.js` solo sigue un valor (los
+  chips de artistas los crea también `edition_form.js`).
+- Fotos de artistas: las subidas antes de pasar a `PictureModel` conservan su nombre y su EXIF hasta que se
+  reemplacen; borrar un artista desde el admin de Django deja el archivo en disco (igual que en perfiles y
+  logros).
 
 Excepciones (no necesitan sección propia en Gestión):
 
@@ -256,7 +133,8 @@ Excepciones (no necesitan sección propia en Gestión):
   emparejamiento ya ignora mayúsculas, acentos y espacios, pero no nombres distintos de la misma
   persona entre fuentes ("Jim Lee" / "James Lee", "J. Scott Campbell" / "J Scott Campbell").
   Propuesta: modelo `ArtistAlias` con clave normalizada (como `EditorialAlias`), emparejar por nombre
-  o alias, y en el resumen de la importación elegir un artista existente con "Recordar como alias".
+  o alias en `ArtistMatcher`, en el resumen de la importación elegir un artista existente con "Recordar
+  como alias", y rellenarlo también con los nombres que se resuelven en los lotes de importación.
 - **Portada importada descargada de nuevo al reenviar:** la descarga ocurre en `clean()` del
   formulario de edición, así que si el formulario vuelve con errores (p. ej. de la sección del issue)
   la portada se descarga otra vez en cada envío. Valorar guardarla temporalmente (o en caché) la
@@ -266,24 +144,13 @@ Excepciones (no necesitan sección propia en Gestión):
   edición, `FORMAT_BY_SERIES_TYPE`) y desde MyComicShop, cuyos títulos de serie llevan el formato
   como sufijo (" TPB", " HC"): quitarlo del título propuesto y usarlo como tipo. Valorar también que
   el emparejamiento de publishing por título tenga en cuenta el tipo.
-- **Revisar el tipo de 28 publishings "ongoing"** que solo o en parte tienen ediciones TPB/HC (son
-  datos anteriores al tipo de serie; ver `PRODUCT.md`, "Tipo de serie y formato"):
-  - 25 solo tienen ediciones recopilatorias (23 en TPB y 2 en HC llamadas "Omnibus"): lo normal es
-    darles el tipo recopilatorio que les toque.
-  - 3 mezclan formatos: Aliens Depredador La Más Mortal de las Especies (2011), Robocop vs. Terminator
-    (1992) y La Mole Artbook (2020). Un tipo recopilatorio no admite sus ediciones sueltas: decidir si
-    se separan en dos publishings o se quedan como están.
 - Con Metron y Comic Vine, impresión, ratio (salvo cuando el nombre de la variante lo dice, p. ej.
   "1:25"), exclusivas de tienda/evento y país siguen siendo manuales (MyComicShop sí los propone).
 
-### Importar desde MyComicShop (en `develop`)
+### Importar desde MyComicShop
 
-Implementado (ver `PRODUCT.md`) y en `develop` con el PR #5. Falta:
+En uso (ver `PRODUCT.md`). Queda:
 
-- **Probar en el navegador** (la migración `0116` ya está aplicada en la base real) con los TID `57389539`
-  (Batman Spawn) y `65211284` (Vampirella X Witchblade): modal, teclado, importar una RI, una
-  exclusiva con tirada y una 2.ª impresión, re-importar otra portada, portada ya existente
-  deshabilitada, errores (TID `1`, texto no numérico) y que Metron/Comic Vine sigan igual.
 - **Bloqueo (2026-12-29):** el `POST` a `search?TID=` y a `search?q=` devolvía el reto JS de Imperva (antes
   solo lo hacía el `GET`); no se sabe si es temporal, y la búsqueda directa por texto nunca se ha visto
   responder. Mientras dure, se sube la página guardada desde el navegador. Si es permanente: quitar la
@@ -299,26 +166,22 @@ Implementado (ver `PRODUCT.md`) y en `develop` con el PR #5. Falta:
     en la sinopsis.
   - "48 pages, full color. Rated Teen" se queda al final de la sinopsis.
   - Una exclusiva conjunta de varias tiendas que pase de 60 caracteres se descarta con aviso.
-  - **Bug (2026-12-20): sufijo de impresión como variante.** En los TPB/HC MyComicShop etiqueta la
-    edición como "1-1ST" y `split_label` toma todo lo que sigue al número como variante, así que la
-    edición queda con variante `-1ST` (la impresión ya se rellena aparte). Pasó en las ediciones
-    1078 (Marvel vs. DC, 1996, TPB) y 1094 (Superman vs. Predator, 2001, TPB); el usuario las
-    corrige a mano. Arreglo: reconocer un sufijo de impresión (`-1ST`, `-2ND`, `-3RD`…) en
-    la etiqueta, quitarlo de la variante y usarlo como impresión si la nota no la da. Si no queda
-    nada, la variante va vacía (una edición sin otras variantes no lleva letra).
+  - **Bug: sufijo de impresión como variante.** En los TPB/HC MyComicShop etiqueta la edición como
+    "1-1ST" y `split_label` toma todo lo que sigue al número como variante, así que la edición queda con
+    variante `-1ST` (la impresión ya se rellena aparte). Se repite: las ediciones 1078 y 1094 ya se
+    corrigieron a mano, y la 1102 (DC/Top Cow Crossover, TPB) sigue con `-1ST` el 2026-12-30. Arreglo:
+    reconocer un sufijo de impresión (`-1ST`, `-2ND`, `-3RD`…) en la etiqueta, quitarlo de la variante y
+    usarlo como impresión si la nota no la da. Si no queda nada, la variante va vacía (una edición sin
+    otras variantes no lleva letra). Corregir también la 1102.
 - **Menores:** re-importar en una edición su propio IVID avisa de que ya existe una edición con ese
   ID (la consulta no sabe qué edición está abierta); el panel "Identification numbers" no muestra el
   IVID; la caché de la serie y el `throttle` usan la `LocMemCache` por proceso (sin `CACHES`
   configurado), así que con varios workers la búsqueda tras el modal puede volver a pedir la página.
-- **Coincidencia probable + "Vincular"** (rama `chore/adjustments`, ver `PRODUCT.md`): falta probarlo en el
-  navegador con el TID `19609941` (Image United). Límites: no compara qué tienda o evento es (solo
-  si es exclusiva o no) ni normaliza números ("01" ≠ "1"); sin publishing emparejado (o con varios)
-  no hay candidatas; las exclusivas casi nunca tendrán candidata, porque el sufijo de MyComicShop
-  ("B&N", "CUSTOM.B") rara vez coincide con la letra de Comi (solo se pierden coincidencias, nunca
-  se inventan). `catalog_import.js` pasa de 900 líneas: separar el diálogo de series en su propio
-  módulo.
-- **TID en `Publishing`** (rama `chore/adjustments`, migración `0120` ya aplicada en la base real,
-  ver `PRODUCT.md`). Falta: guardar la edición importada desde MyComicShop en un publishing ya existente
+- **Coincidencia probable + "Vincular", límites:** no compara qué tienda o evento es (solo si es exclusiva o
+  no) ni normaliza números ("01" ≠ "1"); sin publishing emparejado (o con varios) no hay candidatas; las
+  exclusivas casi nunca tendrán candidata, porque el sufijo de MyComicShop ("B&N", "CUSTOM.B") rara vez
+  coincide con la letra de Comi (solo se pierden coincidencias, nunca se inventan).
+- **TID en `Publishing`:** guardar la edición importada desde MyComicShop en un publishing ya existente
   (envío del formulario) no rellena el TID; habría que llevarlo en un campo oculto del formulario de
   ediciones. El enlace del panel de identificadores abre `search?TID=` por GET (sin probar si el
   reto de Imperva lo deja pasar en un navegador real).
@@ -339,84 +202,8 @@ Implementado (ver `PRODUCT.md`) y en `develop` con el PR #5. Falta:
   mida; un POST sin archivo responde 400 o 405 según el caso (`_posts_no_page`); un título solo numérico
   ("1602") se lee como TID (pegar la URL `search?q=1602` sí funciona); el diálogo no avisa de que solo lee
   la primera página de resultados.
-- **Para más adelante:** importar como solicitudes de cambio. Importar varias variantes de golpe: ver "Lotes de importación desde
-  MyComicShop".
-
-### Lotes de importación desde MyComicShop (diseño aprobado el 2026-10-31, implementado: ver arriba)
-
-Crear varias ediciones de una serie de MyComicShop (TID) con un paso de revisión antes de guardar.
-Resuelve tres límites de hacerlo desde el formulario de una edición o en automático: cada edición
-tiene sus propios artistas de portada; los créditos salen de una regex sobre texto libre y pueden
-venir cortados o mal; y en automático no se puede configurar nada antes de guardar.
-
-Rama: `feat/mycomicshop-batch-import` desde `develop`, **después** de fusionar el PR #6 (usa el modal
-de variantes, "Vincular" y el TID de `chore/adjustments`).
-
-Decisiones del usuario:
-- El lote se guarda en la base (sobrevive a recargas; se puede dejar a medias).
-- Las variantes "probables" se pueden vincular **o** crear como edición nueva (por si la coincidencia
-  es falsa); salen sin marcar. Las que ya tienen su IVID (`existing`) no se pueden importar.
-- Si el issue de un número ya existe, sus artistas de historia **no se tocan** (solo se muestran).
-- Solo Gestión (`management_required`, Administrators) de momento.
-- `ArtistAlias` (recordar correcciones de nombres entre lotes) va en la fase 2.
-
-Datos que ya hay: una página de serie (`mycomicshop.fetch_series`, cacheada) trae todas las
-variantes con su texto ya leído (`McsDetails`), así que el lote hace una sola petición a MyComicShop;
-las portadas se descargan al crear cada edición (`catalog_cover_url`, `download_cover`). Los artistas
-de historia son del issue (`Issue.creators`), los de portada de cada edición
-(`Edition.cover_artists`); `SourceCredit.uncertain` marca los nombres adivinados y
-`ArtistMatcher.match` separa los que no coinciden con ningún artista.
-
-Flujo:
-1. Modal de variantes: una casilla por variante y "Importar seleccionadas" crea el lote y lleva a su
-   página. Límite propuesto: 30 variantes por lote (las portadas se descargan en la misma petición).
-2. Página del lote (Gestión → Importaciones): valores del lote (publishing, formato, rareza, fecha de
-   salida, notas) que heredan todas las filas; un grupo por número con su issue (existente o
-   nuevo) y sus artistas de historia, una vez; una fila por variante con letra, impresión, ratio,
-   tirada, exclusivas, precio, miniatura, artistas de portada, el texto original de MyComicShop y el
-   aviso "posible coincidencia" con su "Vincular". Cada campo de fila hereda del lote salvo que se
-   cambie. "Guardar cambios" guarda la revisión sin crear nada.
-3. Nombres: cada nombre sin coincidencia o adivinado se resuelve **una vez por lote** (asociar a un
-   artista existente, crear artista nuevo o descartar) y se aplica a todas sus filas. Una fila con
-   nombres sin resolver no se puede crear.
-4. "Crear seleccionadas": cada fila pasa por `EditionManageForm` (+ `IssueSectionForm` para los
-   artistas de historia de un issue nuevo), con su propia transacción, `history_batch` y `LogEntry`.
-   Las válidas se crean, las que fallan se quedan con su error, las creadas enlazan a su edición. Los
-   artistas nuevos se crean antes, una vez. Al terminar, el TID se rellena en el publishing si estaba
-   vacío (como en `link_mycomicshop_edition`).
-
-Tareas (una por `backend-senior`, en orden):
-1. Modelos y migración: `ImportBatch` (creado por, TID, título/año/editorial de la serie, publishing,
-   valores del lote en JSON, resoluciones de nombres en JSON, estado abierto/cerrado, fechas),
-   `ImportBatchNumber` (lote, número, issue existente o None, artistas de historia propuestos) e
-   `ImportBatchRow` (lote, IVID único por lote, etiqueta, orden, propuesta en JSON, cambios en JSON,
-   tipo de coincidencia y ediciones probables, seleccionada, estado pendiente/creada/error,
-   errores, edición creada con `SET_NULL`). Sin historial.
-2. Servicio `comics/catalog_sources/batches.py`: crear el lote desde un TID y una lista de IVIDs
-   (una `fetch_series`; por variante `to_source_issue` + las piezas del mapper (`edition_values`), sin
-   `build_proposal`, que vuelve a buscar el publishing y el issue; un solo `ArtistMatcher`; consultas
-   fijas, no por variante), valores efectivos de una fila (lote + cambios), nombres
-   pendientes y aplicar una resolución.
-3. Sacar el alta de ediciones de la vista (`_save_edition` y la lógica de issue de `edition_form` en
-   `comics/views/manage_editions.py`) a un servicio reutilizable, sin cambiar el comportamiento.
-4. Crear las filas del lote con ese servicio (lo del paso 4 del flujo):
-   `comics/catalog_sources/batch_creation.py` (`create_rows`, `link_row`). Los artistas nuevos se
-   crean con el nombre corregido de la resolución (`new_name`) y la resolución pasa a "artist".
-   "Preseleccionar, pero nunca inventar": si el catálogo no dice nada de impresión/formato/rareza,
-   la fila toma lo que preselecciona la página de Gestión (1st, common y el formato habitual del
-   tipo del publishing del lote, que no es inventado: sale del publishing que eligió el usuario, y la
-   página del lote lo enseña como "preseleccionado" antes de crear); si dio un
-   valor que Comi rechazó (7th+, tipo de serie sin formato; `proposal["rejected"]`), la fila falla
-   en ese campo hasta que lo den los valores del lote o la fila. Fecha de salida y precio nunca se
-   rellenan. La fila que crea el issue de un número lo deja como issue del número. Vincular no
-   guarda su error en la fila (se responde al momento).
-5. Vistas, URL y plantilla de la página del lote; lista de lotes en Gestión.
-6. Modal: casillas, "Importar seleccionadas" y JS (separar antes el diálogo de series de
-   `catalog_import.js`, que pasa de 900 líneas).
-
-Fase 2: `ArtistAlias` (texto de origen → artista, como `EditorialAlias`) rellenado con las
-resoluciones y usado por `ArtistMatcher`; "Editar completa" de una fila en un diálogo con todos los
-campos de la edición.
+- **Para más adelante:** importar como solicitudes de cambio; "Editar completa" una fila de un lote, en un
+  diálogo con todos los campos de la edición.
 
 ### Logros que esperan otra feature
 - **Popular / Super Popular** (20 / 100 seguidores): necesitan un sistema de seguidores.
@@ -475,6 +262,24 @@ evaluar las reglas por fecha en la primera visita del día de cada usuario (reco
   pasa un `Issue | None` a `changes_issue_identity` y lee la fila del issue dos veces; falta un test
   con una edición cuyo número tiene espacios ("5 ").
 
+### Lotes de importación (menores de revisión)
+- En el formulario de ediciones, "Importar seleccionadas" navega a la página del lote y pierde lo que
+  no se haya guardado del formulario; avisarlo en el diálogo o pedir confirmación si hay cambios.
+- `manage_imports.py` importa `catalog_answer` y `series_dialog_data` de `manage_editions.py`;
+  moverlos a `comics/views/utils.py` o a un `comics/views/catalog_api.py`.
+- `series_dialog_data()` devuelve `dict[str, Any]`; usar un `TypedDict`.
+- `comics/diagrams.py` no tiene componente para los servicios de primer nivel
+  (`comics.import_batch_values`, `comics.editions`), así que el diagrama del README no los muestra.
+- `row.is_edited` solo mira `EDITED_KEYS`, pero "Reset to proposal" borra todas las claves (también
+  `cover_url`): revisarlo si algo empieza a escribir otras claves.
+- El candado del lote se mantiene durante la descarga de cada portada: una acción enviada durante una
+  creación espera (si pasa `innodb_lock_wait_timeout` se muestra "el lote está ocupado").
+- Carrera conocida: dos transacciones que crean a la vez el mismo issue nuevo pueden escribir los
+  créditos de historia de la segunda sobre el issue de la primera (app local, un usuario).
+- `djangojs.po` tiene dos entradas que ya no usa ningún JS ("Creators not found in Comi (not added)…"
+  y "Cover artists not found in Comi (not added)…"); `test_translations.py` las comprueba, así que hay
+  que quitarlas de los dos sitios.
+
 ### Catálogos externos (menores de revisión)
 - Con Comic Vine (no da número de volumen) el diálogo de publishing conserva la serie por defecto
   `1st`; valorar tratarla como el idioma y la fecha (vacía y obligatoria).
@@ -487,8 +292,7 @@ evaluar las reglas por fecha en la primera visita del día de cada usuario (reco
   se guarde.
 - Tipo de serie (menores de revisión): `Publishing.validate_duplicates` convierte cualquier fallo
   de `validate_constraints()` en el mensaje de línea duplicada (correcto mientras solo haya una
-  restricción; dejar que el error se propague o filtrar por `DUPLICATE_PUBLISHING_CODE`); el alias
-  `Publishing.PERIODICAL_TYPES` solo lo usa un test (importar `PERIODICAL_SERIES_TYPES`).
+  restricción; dejar que el error se propague o filtrar por `DUPLICATE_PUBLISHING_CODE`).
   `Edition.__str__` no muestra el tipo de serie, así que una edición TPB y la del número suelto se
   leen igual en autocompletados y entradas de colección. `Publishing.__str__` consulta las
   editoriales con `Editorial.objects.filter(...)` e ignora el prefetch (N+1 en listas); la etiqueta
@@ -506,11 +310,12 @@ evaluar las reglas por fecha en la primera visita del día de cada usuario (reco
 - La clave del alias se trunca a 255 caracteres al guardar, pero las búsquedas usan la clave
   completa; unificar en un helper o rechazar nombres demasiado largos.
 - `NameListField` acepta nombres formados solo por marcas combinantes (clave vacía); rechazarlos.
-- Tipos: `_create(...) -> Model | None` genérico con `TypeVar`; `UniqueNameMixin` con `Any`;
+- Tipos: `UniqueNameMixin` con `Any`;
   mensajes de duplicado repetidos en las vistas; `Publishing.IDENTIFIER_FIELDS` e
   `Issue.IDENTIFIER_FIELDS` sin usar.
-- Código duplicado: índice de artistas por `name_key` (`ensure_named` y `ArtistMatcher`), envío POST
-  con CSRF y lectura de errores en `catalog_import.js` y `publishing_dialogs.js`; `max_length` fijo
+- Código duplicado: índice de artistas por `name_key` (`ensure_named` y `ArtistMatcher`); el envío POST
+  con CSRF ya vive en `catalog_lookup.js`, pero `createArtists` (`catalog_import.js`) y `rememberAlias`
+  (`publishing_dialogs.js`) siguen con el suyo y con su propia lectura de errores; `max_length` fijo
   en `EditorialAliasForm`; `RepeatableTextInput.format_value` sin uso real.
 
 ### General
@@ -610,7 +415,8 @@ evaluar las reglas por fecha en la primera visita del día de cada usuario (reco
     `manage_collectables` importa `CARRY_OVER` y `TYPE_TABS` de otros dos módulos de vistas
     (`PAGE_SIZE` y `RECENT_COUNT` ya viven en `views/listing.py`); moverlas a `views/utils.py` o a
     `TradeChoices`.
-- Reemplazar o borrar la imagen de una edición o de un artículo deja el archivo viejo en `media/`.
+- Reemplazar la imagen de una edición o de un artículo, o borrar una edición, deja el archivo viejo en
+  `media/` (borrar un artículo ya borra el suyo).
 - Menores de la división de `models.py` / `forms.py` en paquetes: `_random_name`
   (`comics/models/base.py`) ya se usa desde dos módulos, renombrarlo a `random_name`;
   `assertNoLogs("comics.models")` en `test_edition_images.py` podría apuntar a
@@ -640,13 +446,13 @@ evaluar las reglas por fecha en la primera visita del día de cada usuario (reco
   `change_requests.py`, `collection.py`, `manage_history.py`, `manage_home.py`, `notifications.py` y
   `reviews.py` (en `comics/views/`) siguen armando su `Paginator` +
   `get_elided_page_range(on_each_side=1, on_ends=1)`; pasarlos a `listing.page_context`. Ojo:
-  `test_comics_edition_list.py:69` y `test_manage_collection_filters.py:226` parchean el `PAGE_SIZE`
+  `test_comics_edition_list.py:69` y `test_manage_collection_filters.py:246` parchean el `PAGE_SIZE`
   de su módulo, así que esas vistas tienen que pasar `per_page=PAGE_SIZE` explícito (leído en cada
   llamada) para que el parche siga valiendo.
 - Diálogos de Publishings (`comics/views/manage_publishings.py`): `editorial_alias_create_api` sigue
   mostrando cualquier `IntegrityError` como "That alias already exists." (también una FK a una
   editorial borrada mientras tanto); separarlo con `comics.db_errors.is_duplicate_key` como ya hace
-  `_create`. Y `publishing_dialogs.js:233` muestra "Check your session and try again" para cualquier
+  `_create`. Y `publishing_dialogs.js:235` muestra "Check your session and try again" para cualquier
   respuesta sin errores en el cuerpo, lo que confunde ante un 500; cambiarlo por algo neutro como
   "It could not be created. Reload and try again." (con su traducción en `djangojs.po`).
 - Borrar una fila junto con su archivo está copiado tres veces: `_delete_with_image`
@@ -685,6 +491,9 @@ evaluar las reglas por fecha en la primera visita del día de cada usuario (reco
 
 ## Decisiones de producto abiertas
 
+- **Solicitudes de cambio:** confirmar tres reglas que se decidieron al implementarlas: nadie revisa sus
+  propias solicitudes; los revisores no pueden rechazar una solicitud ya validada; el autor no ve los
+  nombres de quienes la revisaron.
 - Los perfiles son **públicos por defecto**; el usuario quizá prefiera privados.
 - Los mensajes de contraseña de Django en español usan "usted", mientras que la app usa "tú".
 - Los superusuarios nuevos creados con `createsuperuser` solo entran en Coleccionistas (aun así

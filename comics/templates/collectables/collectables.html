@@ -61,7 +61,7 @@
         {% for piece in page_obj %}
         <div class="col-12 col-sm-6 col-lg-4 col-xxl-3">
           <div class="md-card" role="button" data-bs-toggle="modal" data-bs-target="#pieceModal{{ piece.id }}">
-            <div class="card-img-container card-img-container--landscape">
+            <div class="card-img-container card-img-container--square">
               {% if piece.article.image %}
                 <img src="{{ piece.article.image.url }}" class="comic-img" alt="{{ piece.article.name }}" loading="lazy">
               {% else %}
@@ -96,7 +96,7 @@
                     {% if piece.article.image %}
                       <img src="{{ piece.article.image.url }}" alt="{{ piece.article.name }}" class="img-fluid rounded-4 shadow-sm" loading="lazy">
                     {% else %}
-                      <div class="img-placeholder rounded-4 ratio ratio-3x2">
+                      <div class="img-placeholder rounded-4 ratio ratio-1x1">
                         <span class="d-flex align-items-center justify-content-center">
                           <span class="material-symbols-outlined" aria-hidden="true">image</span>
                         </span>
