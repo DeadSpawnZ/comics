@@ -628,6 +628,8 @@ class Article(Model):
         CARD = "card", _("Card")
         POSTER = "poster", _("Poster")
         VIDEO = "video", _("Video")
+        # What stores, protects or displays a collection: bins, bags, boards, frames...
+        SUPPLIES = "supplies", _("Supplies")
         # "Other" alone is already translated as a plural ("Otros") elsewhere.
         OTHER = "other", pgettext_lazy("article category", "Other")
 

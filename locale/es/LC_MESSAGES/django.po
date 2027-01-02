@@ -3567,6 +3567,10 @@ msgid "Video"
 msgstr "Video"
 
 #: comics/models/collections.py
+msgid "Supplies"
+msgstr "Accesorios"
+
+#: comics/models/collections.py
 msgctxt "article category"
 msgid "Other"
 msgstr "Otro"
