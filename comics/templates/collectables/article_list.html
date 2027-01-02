@@ -54,7 +54,7 @@
   {% else %}
     <ul class="manage-rows">
       {% for article in page_obj %}
-      <li class="manage-row">
+      <li class="manage-row manage-row--article">
         <div class="manage-row__thumb">
           {% if article.image %}
             <img src="{{ article.image.url }}" alt="" loading="lazy">

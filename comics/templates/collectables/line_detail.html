@@ -47,7 +47,7 @@
   <div class="col-12 col-sm-6 col-lg-4 col-xxl-3">
     <a class="md-card hunt-card text-decoration-none{% if article.is_owned %} is-owned{% endif %}"
        href="{% url 'collectables_article_detail' article.pk %}?next={{ request.get_full_path|urlencode }}">
-      <span class="card-img-container card-img-container--landscape">
+      <span class="card-img-container card-img-container--square">
         {% if article.image %}
           <img src="{{ article.image.url }}" class="comic-img" alt="{{ article.name }}" loading="lazy">
         {% else %}

@@ -1,6 +1,6 @@
 {% load i18n %}
 {# One row of the Gestión collectable piece list. Needs `piece` (with article, collector, participant). #}
-<li class="manage-row">
+<li class="manage-row manage-row--article">
   <div class="manage-row__thumb">
     {% if piece.article.image %}
       <img src="{{ piece.article.image.url }}" alt="" loading="lazy">

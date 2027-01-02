@@ -76,7 +76,7 @@
       <div class="md-surface-card h-100">
         <h2 class="md-title-medium mb-3">{% translate "Image" %}</h2>
         {% if article and article.image %}{% translate "Replace image" as image_action %}{% else %}{% translate "Upload image" as image_action %}{% endif %}
-        <div class="edition-cover-preview mb-2">
+        <div class="edition-cover-preview edition-cover-preview--square mb-2">
           {% if article and article.image %}
             <img src="{{ article.image.url }}" alt="{% translate 'Current image' %}" id="image-preview">
           {% else %}
