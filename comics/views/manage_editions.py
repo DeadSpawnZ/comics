@@ -74,11 +74,14 @@ def _issues_for_publishing(publishing_id: int) -> list[Issue]:
 
 @management_required
 def edition_list(request: HttpRequest) -> HttpResponse:
-    return render(request, "manage/edition_list.html", edition_catalog_context(request))
+    context = edition_catalog_context(request)
+    context["title_options"] = _distinct_values("publishing__publishing_title")
+    return render(request, "manage/edition_list.html", context)
 
 
 def _distinct_values(field: str) -> QuerySet[Edition, str]:
-    """Non-empty values already used in an Edition text field, sorted (for datalist suggestions)."""
+    """Non-empty values the editions have in a text field (their own or a related one's), sorted (for
+    datalist suggestions)."""
     return Edition.objects.exclude(**{field: ""}).order_by(field).values_list(field, flat=True).distinct()
 
 
